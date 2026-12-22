@@ -1,26 +1,3 @@
-// Prefer the next deadline. If everything is overdue, show the most recent one.
-function firstDeadline(dates, today) {
-  let upcoming;
-  let overdue;
-  for (const day of dates) {
-    if (day >= today) {
-      if (!upcoming || day < upcoming) upcoming = day;
-    } else if (!overdue || day > overdue) {
-      overdue = day;
-    }
-  }
-  return upcoming || overdue || today;
-}
-
-function adjacentMonth(day, offset) {
-  const date = new Date(day);
-  const number = date.getUTCDate();
-  // Clamp the 29th–31st to the last day of a shorter month.
-  date.setUTCMonth(date.getUTCMonth() + offset + 1, 0);
-  date.setUTCDate(Math.min(number, date.getUTCDate()));
-  return date.toISOString().slice(0, 10);
-}
-
 function activeCount(total) {
   if (total === 1) return '1 active task';
   return `${total} active tasks`;
@@ -30,6 +7,8 @@ const calendar = document.querySelector('#calendar');
 const days = document.querySelector('#days');
 const previousMonth = document.querySelector('#previous-month');
 const nextMonth = document.querySelector('#next-month');
+const previousDeadline = document.querySelector('#previous-deadline');
+const nextDeadline = document.querySelector('#next-deadline');
 const planTask = document.querySelector('#plan-task');
 const monthFormat = new Intl.DateTimeFormat('en', {
   month: 'long', year: 'numeric', timeZone: 'UTC'
@@ -38,10 +17,33 @@ const dayFormat = new Intl.DateTimeFormat('en', {
   month: 'short', day: 'numeric', timeZone: 'UTC'
 });
 let selectedDay;
+let preferredDay;
+
+function setCalendarDay(day, preferred = new Date(day).getUTCDate()) {
+  selectedDay = day;
+  preferredDay = preferred;
+}
+
+function showDeadline(button, day) {
+  button.hidden = !day;
+  if (!day) return;
+  button.value = day;
+  const time = button.querySelector('time');
+  time.dateTime = day;
+  time.textContent = dateFormat.format(new Date(day));
+}
 
 function renderCalendar(active) {
   const byDay = Map.groupBy(active, task => task.due);
-  if (!selectedDay) selectedDay = firstDeadline(byDay.keys(), today);
+  if (!selectedDay && byDay.has(today)) setCalendarDay(today);
+  if (!selectedDay) {
+    const { earlier, later } = nearbyDeadlines(byDay.keys(), today);
+    setCalendarDay(later || earlier || today);
+  }
+  const { earlier, later } = nearbyDeadlines(byDay.keys(), selectedDay);
+  const focused = document.activeElement;
+  showDeadline(previousDeadline, earlier);
+  showDeadline(nextDeadline, later);
 
   const month = selectedDay.slice(0, 7);
   const date = new Date(month + '-01');
@@ -50,7 +52,8 @@ function renderCalendar(active) {
   nextMonth.disabled = month === '9999-12';
   planTask.textContent = '+ Add for ' + dayFormat.format(new Date(selectedDay));
 
-  const focusDay = days.contains(document.activeElement);
+  const focusDay = days.contains(focused) ||
+    (focused === previousDeadline && !earlier) || (focused === nextDeadline && !later);
   days.replaceChildren();
   // Work in UTC so daylight saving changes never skip a calendar day.
   const monthIndex = date.getUTCMonth();
@@ -73,15 +76,23 @@ function renderCalendar(active) {
   return byDay.get(selectedDay) || [];
 }
 
-function selectDay(day) {
+function selectDay(day, preferred) {
   if (!validDueDate(day)) return;
-  selectedDay = day;
+  setCalendarDay(day, preferred);
   visibleLimit = batchSize;
   render();
 }
 
 function changeMonth(offset) {
-  selectDay(adjacentMonth(selectedDay, offset));
+  const day = adjacentMonth(selectedDay, offset, preferredDay);
+  selectDay(day, preferredDay);
+}
+
+for (const button of [previousDeadline, nextDeadline]) {
+  button.addEventListener('click', () => {
+    selectDay(button.value);
+    days.querySelector('[aria-pressed="true"]').focus();
+  });
 }
 
 previousMonth.addEventListener('click', () => changeMonth(-1));

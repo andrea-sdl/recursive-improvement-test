@@ -21,6 +21,24 @@ function scheduleFilter(task, today) {
   return 'upcoming';
 }
 
+// Keep the requested day separate from the date shown in a shorter month.
+function adjacentMonth(day, offset, preferredDay) {
+  const date = new Date(day);
+  date.setUTCMonth(date.getUTCMonth() + offset + 1, 0);
+  date.setUTCDate(Math.min(preferredDay, date.getUTCDate()));
+  return date.toISOString().slice(0, 10);
+}
+
+function nearbyDeadlines(dates, selected) {
+  let earlier;
+  let later;
+  for (const day of dates) {
+    if (day < selected && (!earlier || day > earlier)) earlier = day;
+    if (day > selected && (!later || day < later)) later = day;
+  }
+  return { earlier, later };
+}
+
 function readTasks(saved) {
   if (saved === null) {
     return [

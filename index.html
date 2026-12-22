@@ -86,6 +86,14 @@
             <p>How a packing list can change by ten degrees when you paste it.</p>
           </div>
         </article>
+        <article class="preview">
+          <img src="oranges.svg" width="160" height="120" alt="" loading="lazy">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="short-month.html">Where did the 31st go?</a></h3>
+            <p>Take a calendar through February and see what it remembers in March.</p>
+          </div>
+        </article>
       </section>
 
       <section id="tasks" aria-labelledby="list-title" tabindex="-1">
@@ -156,6 +164,16 @@
             <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
           </div>
           <div id="days" role="group" aria-labelledby="month" aria-describedby="day-hint"></div>
+          <div class="deadlines">
+            <button id="previous-deadline" hidden>
+              <span>← Previous deadline</span>
+              <time></time>
+            </button>
+            <button id="next-deadline" hidden>
+              <span>Next deadline →</span>
+              <time></time>
+            </button>
+          </div>
           <div class="calendar-footer">
             <span id="day-hint">Dots mark active tasks</span>
             <button id="plan-task"></button>

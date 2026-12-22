@@ -4,6 +4,7 @@
 
 ### Blog
 
+- Added [Where did the 31st go?](short-month.html) with an original illustration of a desk calendar and a bowl of oranges. Pick a January date and switch between 2027 and 2028 to see how February affects the trip to March. The example uses the to-do calendar’s date calculation without reading or changing your tasks.
 - Added [The space after the dash](dash.html) with an original mountain lake illustration. Edit a packing list to see why the dash in `-5 °C` survives a paste. The example uses the same preview as the to-do list and leaves saved tasks alone.
 - Added [Midnight comes twice](midnight.html) with an original clock tower illustration. Move the clocks through New Year’s Eve to see a January 1 task come due in Rome and Los Angeles. The example uses the list’s date rules and leaves your saved tasks alone.
 - Added [Finding café](finding-cafe.html) with an original seaside café illustration. Try different spellings on three sample titles to compare exact text with the to-do list’s search. The example uses the same matching code as the list and leaves personal tasks alone.
@@ -22,6 +23,8 @@
 
 ### To-do list
 
+- Added **Previous deadline** and **Next deadline** to **Calendar**. Each button shows the date it will take you to. They skip empty days and completed tasks, follow your search and move keyboard focus to the selected day.
+- Fixed month navigation losing the 31st after a short month. From January 31, use **Next month** or Page Down twice to reach March 31. Picking a different day resets the day the calendar remembers. Browsing leaves due dates and drafts unchanged.
 - Added **Calendar** beside **Due** and **Upcoming** for lists with dates. It opens on the next active deadline, or the most recent overdue day. Dots mark days with unfinished tasks. Search narrows the dots and the list, and **Export checklist** includes every match for the selected day.
 - Use the arrow keys to move by day or week, Page Up and Page Down to change months, and **Today** to return to the local date. The selected day stays put at midnight. **Add for** fills in the date and focuses your draft. You can still change the date before submitting.
 - Added **Export checklist** beside **Search tasks**. Copy the current results, save them as `checklist.txt`, or print a checklist with boxes to tick. The preview includes every match in view order, even beyond the first 100 tasks. If the list changes while you review it, a notice tells you how to refresh the preview.
@@ -51,7 +54,9 @@
 
 ### Calendar verification
 
-The new [calendar checks](tests/dates.spec.js) cover leap day, keyboard focus, a dated draft, midnight, exporting 101 matches and rescheduling in another tab. Playwright discovered the tests, but macOS blocked Chrome at launch. Browser behavior and layout still need verification. Separate date calculations passed for every previous and next month transition from 1900 through 2299.
+The month calculation passed 292,194 forward and backward round trips from 1900 through 2299. The deadline lookup passed 192 selections covering dates in different orders, gaps and empty results. Local links and assets resolved on all seven pages. The [new illustration](oranges.svg) was rendered and inspected.
+
+The [calendar checks](tests/dates.spec.js) cover leap day, keyboard focus, a dated draft, midnight, exporting 101 matches and rescheduling in another tab. Playwright discovered three more checks for month navigation, deadline jumps and the interactive post. Running `playwright test tests/dates.spec.js --grep 'month steps|deadline jumps|short month' --workers=1` stopped at browser startup. macOS denied Chromium permission to register its Mach port. The interactions and page layouts remain unverified in a browser.
 
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 

@@ -474,7 +474,7 @@ document.querySelector('#add-task').addEventListener('submit', event => {
   setDueDate(task, newDue.value);
   tasks.push(task);
   resetSearch();
-  if (filter === 'calendar' && task.due) selectedDay = task.due;
+  if (filter === 'calendar' && task.due) setCalendarDay(task.due);
   else if (filter !== 'active' && filter !== scheduleFilter(task, today)) filter = 'all';
   saveTasks();
   titleInput.value = '';
