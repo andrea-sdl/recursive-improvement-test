@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { coverPicture, parsePost, render } from "../tools/build.js";
+import { coverPicture, parsePost, preparePictures, render } from "../tools/build.js";
 import { takeCovers } from "../tools/covers.js";
 
 const { designNames, drawing } = globalThis.blog;
@@ -33,6 +33,12 @@ files.set("posts/with-code.html", render({ site, home, posts: [withCode] }).get(
 // A series of twelve parts, each in the next design.
 const parts = Array.from({ length: 12 }, (_, i) => post(`part-${i + 1}`, "2018-01-01", `design: ${designNames[i % designNames.length]}\nseries: Sailing`, "Some harbour.\n\n```sh\nmooring\n```"));
 for (const [path, content] of render({ site, home, posts: parts })) if (path.startsWith("posts/part-")) files.set(path, content);
+
+// Two wide pictures, a narrow one and one that is a link already.
+const withPictures = post("with-pictures", "2017-01-01", "design: ice\nlanguage: it", `![Uno](../images/one.svg "La prima")\n\n![Due](../images/two.svg)\n\n![Tre](../images/small.svg)\n\n[![Quattro](../images/one.svg)](note-1.html)\n\n${"Long text. ".repeat(300)}`);
+withPictures.html = await preparePictures(withPictures, (path) => ({ width: path.includes("small") ? 300 : 1600, height: 900 }));
+files.set("posts/with-pictures.html", render({ site, home, posts: [withPictures] }).get("posts/with-pictures.html"));
+for (const name of ["one", "two", "small"]) files.set(`images/${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="teal"/></svg>`);
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -139,6 +145,34 @@ describe.skipIf(missing)("the to-do list", () => {
     expect(await items()).toEqual(["Redo it", "Work on the blog (done)", "Buy <b>bread</b>"]);
     // The new order is the one that is saved.
     expect(await page.run(`return JSON.parse(localStorage.getItem("todo")).map((item) => item.text)`)).toEqual(["Redo it", "Work on the blog", "Buy <b>bread</b>"]);
+  });
+
+  test("a pasted list becomes items, and Undo takes them away again", async () => {
+    const before = await items();
+    const paste = (text) => page.run(`const clipboardData = new DataTransfer(); clipboardData.setData("text/plain", ${JSON.stringify(text)});
+      return document.getElementById("todo-input").dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }))`);
+    // A few words are left to the browser.
+    expect(await paste("some - words")).toBe(true);
+    expect(await paste("- [x] One that is done")).toBe(false);
+    expect(await items()).toEqual([...before, "One that is done (done)"]);
+    await press("#todo-undo");
+
+    expect(await paste("Redo it\r\n- Eggs\n\n* [X] 3.5 kg of flour\n2. Salt\n---\n- [ ] - a dash")).toBe(false);
+    expect(await items()).toEqual([...before, "Eggs", "3.5 kg of flour (done)", "Salt", "- a dash"]);
+    expect(await page.run(`return document.getElementById("todo-moved").textContent`)).toBe("4 items added");
+    expect(await page.run(`return JSON.parse(localStorage.getItem("todo")).length`)).toBe(before.length + 4);
+
+    // What is copied can be pasted again, and adds nothing to a list that has it.
+    await page.run(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.copied = text; } } })`);
+    await press("#todo-copy");
+    await page.until(`document.getElementById("todo-copy").textContent === "Copied"`);
+    const copied = await page.run("return window.copied");
+    expect(copied).toEndWith("\n- [ ] Eggs\n- [x] 3.5 kg of flour\n- [ ] Salt\n- [ ] - a dash");
+    expect(await paste(copied)).toBe(false);
+    expect(await items()).toHaveLength(before.length + 4);
+    expect(await page.run(`return document.getElementById("todo-error").textContent`)).toBe("All of these are on the list already.");
+    await press("#todo-undo");
+    expect(await items()).toEqual(before);
   });
 
   test("removing can be undone, and the list is kept", async () => {
@@ -467,6 +501,31 @@ describe.skipIf(missing)("inside a post", () => {
 
     using other = await open("posts/note-1.html");
     expect(await other.run(`return document.querySelectorAll('.code, [src*="copy.js"]').length`)).toBe(0);
+  });
+
+  test("wide pictures open up close, with the keyboard too", async () => {
+    for (const width of [360, 1280]) {
+      using page = await open("posts/with-pictures.html", { width, height: 740 });
+      const state = () => page.run(`const dialog = document.querySelector(".enlarged"); const [picture, words] = ["img", "p"].map((name) => dialog.querySelector(name));
+        return [dialog.open, picture?.alt, picture?.lang, words.textContent, dialog.querySelector("span").textContent].join("|")`);
+      expect(await page.run(`return document.querySelectorAll(".prose a.enlarge").length`)).toBe(2);
+      await page.run(`document.querySelector(".enlarge").click()`);
+      expect(await state()).toBe("true|Uno|it|La prima|1 of 2");
+      // All of it fits on the screen, above the buttons.
+      await page.until(`document.querySelector(".enlarged img").style.maxWidth === "1600px"`);
+      expect(await page.run(`const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        return box(".enlarged img").height > 300 && box(".enlarged img").bottom <= box(".enlarged-bar").top && box(".enlarged-bar").bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth`)).toBe(true);
+      await page.view.press("ArrowRight");
+      expect(await state()).toBe("true|Due|it||2 of 2");
+      await page.run(`document.querySelector(".enlarged [value='1']").click()`);
+      expect(await state()).toStartWith("true|Uno|");
+      await page.view.press("ArrowLeft");
+      await page.view.press("Escape");
+      // The keyboard goes on from the picture that was looked at last.
+      await page.until(`!document.querySelector(".enlarged").open && document.activeElement.matches(".enlarge:has([alt=Due])")`);
+      await page.run(`document.activeElement.click(); document.querySelector(".enlarged img").click()`);
+      expect(await page.run(`return document.querySelector(".enlarged").open`)).toBe(false);
+    }
   });
 
   test("columns are aligned as the table asks", async () => {

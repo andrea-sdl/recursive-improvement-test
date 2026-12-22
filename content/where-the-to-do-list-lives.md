@@ -22,10 +22,18 @@ The blog also notes which posts you have read to the end, in the same place and 
 
 Clearing the browser's site data empties the list, brings back the two items it started with and forgets which posts you have read. A private window forgets everything when it closes. A different browser or device starts its own list.
 
+Safari also empties it when you use it for seven days without coming back to the blog.
+
+## Keeping a copy
+
+Press Copy list under the list, and paste it into a note or a message to yourself. It is plain text with one item on each line, and it says which ones are done.
+
+To put the items back, or to move them to another device, copy that text and paste it into the New item field. Items that are on the list already aren't added twice. This works with any text that has one item on each line, so a shopping list from a message will do too.
+
 ## Changing an item
 
 Press Edit to change the words. Enter saves them, and Escape leaves the item as it was.
 
 To put the items in another order, drag one by the two short lines next to Edit. With a keyboard, go to those lines and press the up or down arrow.
 
-Removed something by mistake? Press Undo under the list before you change anything else.
+Removed something by mistake, or pasted the wrong text? Press Undo under the list before you change anything else.

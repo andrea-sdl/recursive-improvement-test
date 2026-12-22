@@ -481,11 +481,13 @@ describe("parts and pictures", () => {
     const photo = { width: 4000, height: 3000, format: "jpeg" };
     const bytes = new Uint8Array(200_000);
     const copies = copiesOf("images/My Boat (1).JPG", bytes, photo);
-    expect(copies.map(({ width }) => width)).toEqual([640, 1280]);
+    expect(copies.map(({ width }) => width)).toEqual([640, 1280, 2560]);
     expect(copies[0].path).toMatch(/^posts\/pictures\/my-boat-1-[0-9a-f]{10}-640\.webp$/);
     // Another picture under the same name gets other copies.
     expect(copiesOf("images/My Boat (1).JPG", bytes.with(9, 1), photo)[0].path).not.toBe(copies[0].path);
-    // Never larger than the picture itself.
+    // Never larger than the picture itself, nor two that are almost the same.
+    expect(copiesOf("images/a.png", bytes, { width: 2000, format: "png" }).map(({ width }) => width)).toEqual([640, 1280, 2000]);
+    expect(copiesOf("images/a.png", bytes, { width: 1400, format: "png" }).map(({ width }) => width)).toEqual([640, 1280]);
     expect(copiesOf("images/a.png", bytes, { width: 900, format: "png" }).map(({ width }) => width)).toEqual([640, 900]);
     expect(copiesOf("images/a.png", bytes, { width: 500, format: "png" }).map(({ width }) => width)).toEqual([500]);
 
@@ -494,9 +496,28 @@ describe("parts and pictures", () => {
     expect(boat.html).toContain(`srcset="${copies[0].path.slice(6)} 640w, ${copies[1].path.slice(6)} 1280w" sizes="auto,`);
     expect(boat.html).toContain(` src="${copies[1].path.slice(6)}"`);
     expect(boat.html).not.toContain("boat.jpg");
+    // The largest one is only for looking at up close.
+    expect(boat.html).toContain(`<figure><a class="enlarge" href="${copies[2].path.slice(6)}"><img `);
     const files = render({ site: { ...site, url: "https://example.com" }, home, posts: [boat] });
     expect(files.get("feed.xml")).not.toContain("srcset");
     expect(files.get("posts/a.html")).toContain(`og:image" content="https://example.com/${copies[1].path}"`);
+  });
+
+  test("wide pictures can be enlarged, unless they are links already", async () => {
+    const enlarged = async (body, width) => (await preparePictures(post("a", { body }), () => ({ width, height: 600 }))).match(/<a [^>]*>/g) ?? [];
+    expect(await enlarged("![A](../images/a.png)", 1000)).toEqual(['<a class="enlarge" href="../images/a.png">']);
+    expect(await enlarged("![A](../images/a.png)", 500)).toEqual([]);
+    expect(await enlarged("[![A](../images/a.png)](https://example.com) ![](../images/b.png)", 1000)).toEqual([
+      '<a href="https://example.com">',
+      '<a class="enlarge" href="../images/b.png" aria-label="Enlarge the picture" lang="en">',
+    ]);
+    const page = async (width) => {
+      const one = post("a", { body: "![A](../images/a.png)" });
+      one.html = await preparePictures(one, () => ({ width, height: 600 }));
+      return render({ site, home, posts: [one] }).get("posts/a.html");
+    };
+    expect(await page(1000)).toContain('src="../enlarge.js"');
+    expect(await page(500)).not.toContain("enlarge.js");
   });
 
   test("small, moving and other kinds of pictures are used as they are", () => {

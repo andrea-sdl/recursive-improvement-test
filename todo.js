@@ -8,6 +8,7 @@
   const error = $("todo-error");
   const undoButton = $("todo-undo");
   const clearButton = $("todo-clear");
+  const copyButton = $("todo-copy");
 
   // Storage can be blocked or full. The list still works, it just isn't kept.
   const storage = {
@@ -36,12 +37,24 @@
     }
   }
 
+  /** The list as text that notes apps and GitHub understand too: "- [x] Buy milk". */
+  const asText = () => items.map(({ text, done }) => `- [${done ? "x" : " "}] ${text}`).join("\n");
+
+  /** The items in a text with one on each line, with or without a dash, a number or a box in front. */
+  const fromText = (text) =>
+    text
+      .split(/[\r\n]+/)
+      .map((line) => line.match(/^\s*(?:(?:[-*+•]|\d+[.)])\s+)?(?:\[([ x])\]\s+)?(.*?)\s*$/i))
+      .map(([, box, text]) => ({ text, done: box?.toLowerCase() === "x" }))
+      .filter((item) => /[^\s*+•-]/.test(item.text));
+
   const written = [...list.children].map((li) => ({
     text: li.textContent.trim(),
     done: li.querySelector("input").defaultChecked,
   }));
   let items = parse(storage.get(KEY)) ?? written;
-  let beforeRemoval = null;
+  // The list as it was before several items came or went at once, for Undo.
+  let before = null;
 
   function row(item) {
     const li = document.createElement("li");
@@ -181,11 +194,12 @@
     $("todo-count").textContent = items.length ? `${done} of ${items.length} done` : "";
     $("todo-empty").hidden = items.length > 0;
     clearButton.hidden = done === 0;
-    undoButton.hidden = beforeRemoval === null;
+    copyButton.hidden = items.length === 0 || !navigator.clipboard;
+    undoButton.hidden = before === null;
   }
 
   function changed() {
-    beforeRemoval = null;
+    before = null;
     storage.set(KEY, JSON.stringify(items));
     update();
   }
@@ -194,9 +208,44 @@
     const previous = items;
     items = items.filter((item) => !match(item));
     changed();
-    beforeRemoval = previous;
+    before = previous;
     draw();
   }
+
+  // A field has only one line, so the browser would run a pasted list together.
+  input.addEventListener("paste", (event) => {
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    const pasted = fromText(text);
+    // Some words for the item being written, and not a list.
+    if (pasted.length < 2 && !/^\s*[-*+] \[[ x]\]\s/i.test(text)) return;
+    if (!pasted.length) return;
+    event.preventDefault();
+    const there = new Set(items.map((item) => item.text));
+    const added = pasted.filter((item) => !there.has(item.text));
+    error.textContent = added.length ? "" : "All of these are on the list already.";
+    input.removeAttribute("aria-invalid");
+    if (!added.length) return;
+    const previous = items;
+    items = [...items, ...added];
+    changed();
+    before = previous;
+    draw();
+    $("todo-moved").textContent = added.length === 1 ? "1 item added" : `${added.length} items added`;
+  });
+
+  let copied;
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(asText());
+      copyButton.textContent = "Copied";
+    } catch {
+      copyButton.textContent = "The browser didn't allow copying";
+    }
+    clearTimeout(copied);
+    copied = setTimeout(() => {
+      copyButton.textContent = "Copy list";
+    }, 2000);
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -225,7 +274,7 @@
   });
 
   undoButton.addEventListener("click", () => {
-    items = beforeRemoval;
+    items = before;
     changed();
     draw();
     input.focus();
@@ -240,7 +289,7 @@
   addEventListener("storage", (event) => {
     if (event.key !== KEY && event.key !== null) return;
     items = parse(storage.get(KEY)) ?? written.map((item) => ({ ...item }));
-    beforeRemoval = null;
+    before = null;
     draw();
   });
 

@@ -199,7 +199,8 @@
 
 .todo-actions {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
   min-height: 3rem;
   margin-top: 0.5rem;
 }

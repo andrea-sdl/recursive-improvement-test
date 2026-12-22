@@ -25,6 +25,10 @@ const TOPICS_ON_HOME = 12;
 const LONG_OPENING = 160;
 // Wide enough for a phone, and for the text column on a sharp screen.
 const PICTURE_WIDTHS = [640, 1280];
+// For looking at a picture up close, with nothing around it. Only fetched when someone does.
+const LARGE_PICTURE = 2560;
+// Narrower pictures are hardly any larger on their own than in the text.
+const WORTH_ENLARGING = 800;
 const PICTURE_QUALITY = 80;
 // Below this many bytes a picture is used as it is.
 const SMALL_PICTURE = 100_000;
@@ -590,6 +594,7 @@ function postPage(site, post, { parts, before, after, related, mentions }) {
       sharedPicture(site, post) +
       `<script src="../read.js" defer></script>\n` +
       (post.html.includes('<div class="code">') ? `<script src="../copy.js" defer></script>\n` : "") +
+      (post.html.includes('<a class="enlarge"') ? `<script src="../enlarge.js" defer></script>\n` : "") +
       barColour(post) +
       ownStylesheet(post),
     body: `<main id="page_content">
@@ -769,7 +774,8 @@ export async function brokenLinks(posts, exists, read = () => undefined) {
 }
 
 /**
- * The smaller copies of a picture that the pages use, as { path, width }.
+ * The smaller copies of a picture that the pages use, as { path, width }, the
+ * smallest first. One wider than the last of PICTURE_WIDTHS is for looking at up close.
  * The name has a fingerprint of the picture in it, so a changed picture gets new
  * copies, and "bun run check" can tell by the name alone that they are up to date.
  * @param bytes the picture's file
@@ -779,6 +785,8 @@ export function copiesOf(path, bytes, { width, format }) {
   const name = path.split("/").at(-1).replace(/\.\w+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "picture";
   const fingerprint = new Bun.CryptoHasher("sha256").update(`${PICTURE_QUALITY} `).update(bytes).digest("hex").slice(0, 10);
   const widths = new Set(PICTURE_WIDTHS.map((most) => Math.min(most, width)));
+  // Not for a picture that is hardly wider than the copy before it.
+  if (width > PICTURE_WIDTHS.at(-1) * 1.25) widths.add(Math.min(LARGE_PICTURE, width));
   return [...widths].map((width) => ({ path: `posts/pictures/${name}-${fingerprint}-${width}.webp`, width }));
 }
 
@@ -791,13 +799,16 @@ function isAnimated(bytes) {
 
 /**
  * Writes the size of each picture into the page, so the text below it doesn't
- * jump when the picture arrives, and points the page at the smaller copies.
+ * jump when the picture arrives, and points the page at the smaller copies. A
+ * wide picture also becomes a link to its largest copy, which enlarge.js opens
+ * on the page itself.
  * @param look gives { width, height, copies } for a path, or null
  */
 export async function preparePictures({ slug, html }, look) {
-  const picture = /<img (?![^>]*\s(?:width|height)=)[^>]*?src="([^"]*)"/g;
+  const picture = /<img (?![^>]*\s(?:width|height)=)[^>]*?src="([^"]*)"[^>]*>|<a\b|<\/a>/g;
   const found = await Promise.all(
     [...html.matchAll(picture)].map(async ([, link]) => {
+      if (link === undefined) return null;
       try {
         const to = target(slug, link);
         return to && (await look(to.path));
@@ -807,16 +818,25 @@ export async function preparePictures({ slug, html }, look) {
     }),
   );
   let i = 0;
+  let linked = false;
   return html.replace(picture, (img, link) => {
     const about = found[i++];
+    if (link === undefined) linked = img === "<a";
     if (!about) return img;
     const { width, height, copies = [] } = about;
     const size = `<img width="${width}" height="${height}" `;
-    if (!copies.length) return size + img.slice(5);
     const from = ({ path }) => path.replace("posts/", "");
+    // A picture that is a link already leads where the writer wants. Without a description the link would have no name.
+    const enlarge = (img) => {
+      if (linked || width < WORTH_ENLARGING) return img;
+      const name = /\salt="[^"]+"/.test(img) ? "" : ' aria-label="Enlarge the picture" lang="en"';
+      return `<a class="enlarge" href="${copies.length ? from(copies.at(-1)) : link}"${name}>${img}</a>`;
+    };
+    if (!copies.length) return enlarge(size + img.slice(5));
+    const inText = copies.filter((copy) => copy.width <= PICTURE_WIDTHS.at(-1));
     // The browser picks a copy by the room the picture gets. Those that can't tell yet go by the width of the text.
-    const choice = copies.length > 1 ? `srcset="${copies.map((copy) => `${from(copy)} ${copy.width}w`).join(", ")}" sizes="auto, (width < 42rem) 100vw, 38rem" ` : "";
-    return size + choice + img.slice(5).replace(`src="${link}"`, () => `src="${from(copies.at(-1))}"`);
+    const choice = inText.length > 1 ? `srcset="${inText.map((copy) => `${from(copy)} ${copy.width}w`).join(", ")}" sizes="auto, (width < 42rem) 100vw, 38rem" ` : "";
+    return enlarge(size + choice + img.slice(5).replace(`src="${link}"`, () => `src="${from(inText.at(-1))}"`));
   });
 }
 

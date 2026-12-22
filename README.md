@@ -33,7 +33,7 @@ Text goes here.
 
 Link to another post by its file name, `[like this](my-first-post.md)`. Pictures go in a folder called `images`: `![What it shows](../images/picture.jpg "Optional caption")`. On lines that follow each other, they are shown side by side.
 
-The build makes smaller WebP copies of large pictures in `posts/pictures`, and the pages use those. Commit them with the rest. They leave out where and when a photo was taken, but the originals in `images` are published too and still have it. Moving pictures, vector ones and those under 100 KB are used as they are.
+The build makes smaller WebP copies of large pictures in `posts/pictures`, and the pages use those. Pressing a picture that is at least 800 pixels wide opens its largest copy, up to 2560 pixels wide. Commit them with the rest. They leave out where and when a photo was taken, but the originals in `images` are published too and still have it. Moving pictures, vector ones and those under 100 KB are used as they are.
 
 Once the site has an address, the first picture in a post is also the one other sites show next to a link to it. For a post without one, the build takes a picture of its cover and puts it in `posts/covers`. Commit those too. It needs Chrome, Chromium or Edge for this. Without one it says so, and links to those posts are shown without a picture. To make them all again, for example after changing the covers in `styles.css`, delete the folder and build.
 
@@ -83,7 +83,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `content/` | Yes, these are the posts and their own stylesheets |
 | `site.json` | Yes: name, description and address of the site |
 | `styles.css`, `todo.css` | Yes. The typefaces, palettes and breaks of the designs are at the top of `styles.css`, and their covers are under "How each design lays out its cover" |
-| `todo.js`, `archive.js`, `read.js`, `copy.js` | Yes: the to-do list, the All posts page, what marks a post as read, and the button that copies code |
+| `todo.js`, `archive.js`, `read.js`, `copy.js`, `enlarge.js` | Yes: the to-do list, the All posts page, what marks a post as read, the button that copies code, and what shows a picture up close |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
 | `tools/` | Yes: the build, how code is set, the pictures of covers, the local server with its panel of looks, and the command that starts a post |
 | `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |

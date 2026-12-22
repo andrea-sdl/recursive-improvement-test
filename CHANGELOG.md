@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-22, fifteenth round
+
+This round is about two things people try that didn't work: taking the to-do list somewhere else, and looking at a photo up close.
+
+### Added
+
+- **Copy list**, under the to-do list. It copies the items as text, one on each line, with a mark on the ones that are done. Before, the list could not leave the browser it was made in.
+- **Pasting a whole list** into the New item field. Each line becomes an item, with or without a dash, a number or a box in front. Items that are on the list already are left out, and Undo takes the new ones away again. Before, the browser ran all the lines together into one item.
+- **Pictures up close.** Pressing a picture that is at least 800 pixels wide shows it as large as the screen allows, on the colours of the post, with its caption. The buttons or the arrow keys go to the other pictures of the post, and Escape or a press on the picture closes it. It is a small new script, `enlarge.js`, which only posts with such pictures load. Without scripts, the picture is a link to its largest copy.
+- Tests for all of these, in a real browser too.
+
+### Changed
+
+- The build makes a third copy of large photos, up to 2560 pixels wide. It is only downloaded when someone opens the picture. If you have posts with photos, run `bun run build` and commit the new files in `posts/pictures`.
+- A picture that is a link already keeps leading where it did.
+- The post about the to-do list explains how to keep a copy. It also says that Safari empties the list after seven days of use without a visit to the blog, which was missing under "What makes it forget".
+- The post about writing posts and the README mention the pictures.
+
 ## 2026-12-22, fourteenth round
 
 This round is about how posts connect. The blog could guess which posts are alike, but there was no way to write one in several parts, and a post didn't say which others link to it. It was tried with 3,000 made-up posts, whose pages are put together in about a third of a second.
