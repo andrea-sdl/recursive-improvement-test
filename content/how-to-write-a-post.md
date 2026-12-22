@@ -1,0 +1,37 @@
+---
+title: How to write a post
+description: One Markdown file in, one page out.
+date: 2026-12-22
+design: citrus
+---
+
+A post is a single text file in the `content` folder. The file name becomes the address: `how-to-write-a-post.md` turns into `posts/how-to-write-a-post.html`.
+
+## Start with the details
+
+The top of the file, between two lines of dashes, says what the post is:
+
+```yaml
+---
+title: How to write a post
+description: One Markdown file in, one page out.
+date: 2026-12-22
+design: citrus
+---
+```
+
+Only the title and the date are required. Add `draft: true` to keep a post off the site until it is ready.
+
+## Then write
+
+Everything below is [Markdown](https://commonmark.org/help/). Leave an empty line between paragraphs, and use two hash signs for a heading.
+
+> A line that starts with an angle bracket becomes a quote like this one.
+
+Lists, tables, images, code and task lists work too.
+
+## See it, then publish it
+
+1. Run `bun run dev` and open the address it prints. The page reloads each time you save.
+2. Run `bun run build` when you are happy with it.
+3. Commit the changes and push them.

@@ -1,115 +1,152 @@
-/** courtesy of w3schools.com */
-/* Include the padding and border in an element's total width and height */
-* {
-  box-sizing: border-box;
+/* The to-do list on the home page. Shared colours and fields are in styles.css. */
+
+.todo {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2rem var(--gutter);
+  padding: clamp(3rem, 8vw, 7rem) var(--gutter);
+
+  h2 {
+    font-size: clamp(2rem, 4.2vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+
+  @media (width < 48rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-/* Remove margins and padding from the list */
-ul {
+.todo-count {
+  min-height: 1.5em;
+  margin-top: 0.75rem;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  align-items: end;
+}
+
+.todo-error {
+  grid-column: 1 / -1;
+  min-height: 2rem;
+  padding-top: 0.35rem;
+  color: var(--error);
+}
+
+.button {
+  min-height: 3rem;
+  padding: 0.5rem 1.75rem;
+  border: 0;
+  background: var(--text);
+  color: var(--paper);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in oklab, var(--text) 82%, var(--paper));
+  }
+
+  &:focus-visible {
+    outline-color: var(--text);
+  }
+}
+
+.todo-list {
   margin: 0;
   padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: start;
+    border-top: 1px solid var(--line);
+
+    &:last-child {
+      border-bottom: 1px solid var(--line);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &.added {
+        transition: opacity 0.3s, translate 0.3s;
+
+        @starting-style {
+          opacity: 0;
+          translate: 0 -0.5rem;
+        }
+      }
+    }
+  }
+
+  label {
+    display: flex;
+    flex: 1;
+    gap: 1rem;
+    min-width: 0;
+    padding-block: 0.9rem;
+    font-size: 1.25rem;
+    cursor: pointer;
+
+    span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  input {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin: 0.25rem 0 0;
+    accent-color: var(--text);
+  }
+
+  :checked + span {
+    color: var(--quiet);
+    text-decoration: line-through;
+  }
 }
 
-/* Style the list items */
-ul li {
+.todo-remove {
+  flex: none;
+  width: 3rem;
+  height: 3.65rem;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font-size: 1.5rem;
+  line-height: 1;
   cursor: pointer;
-  position: relative;
-  padding: 12px 8px 12px 40px;
-  background: #eee;
-  font-size: 18px;
-  transition: 0.2s;
 
-  /* make the list items unselectable */
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
+  &:hover {
+    color: var(--error);
+  }
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
 }
 
-/* Set all odd list items to a different color (zebra-stripes) */
-ul li:nth-child(odd) {
-  background: #f9f9f9;
+.todo-actions {
+  display: flex;
+  gap: 1.5rem;
+  min-height: 3rem;
+  margin-top: 0.5rem;
 }
 
-/* Darker background-color on hover */
-ul li:hover {
-  background: #ddd;
-}
-
-/* When clicked on, add a background color and strike out text */
-ul li.checked {
-  background: #888;
-  color: #fff;
-  text-decoration: line-through;
-}
-
-/* Add a "checked" mark when clicked on */
-ul li.checked::before {
-  content: '';
-  position: absolute;
-  border-color: #fff;
-  border-style: solid;
-  border-width: 0 2px 2px 0;
-  top: 10px;
-  left: 16px;
-  transform: rotate(45deg);
-  height: 15px;
-  width: 7px;
-}
-
-/* Style the close button */
-.close {
-  position: absolute;
-  right: 0;
-  top: 0;
-  padding: 12px 16px 12px 16px;
-}
-
-.close:hover {
-  background-color: #f44336;
-  color: white;
-}
-
-/* Style the header */
-.header {
-  background-color: #f44336;
-  padding: 30px 40px;
-  color: white;
-  text-align: center;
-}
-
-/* Clear floats after the header */
-.header:after {
-  content: "";
-  display: table;
-  clear: both;
-}
-
-/* Style the input */
-input {
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  width: 75%;
-  padding: 10px;
-  float: left;
-  font-size: 16px;
-}
-
-/* Style the "Add" button */
-.addBtn {
-  padding: 10px;
-  width: 25%;
-  background: #d9d9d9;
-  color: #555;
-  float: left;
-  text-align: center;
-  font-size: 16px;
+.text-button {
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
   cursor: pointer;
-  transition: 0.3s;
-  border-radius: 0;
-}
 
-.addBtn:hover {
-  background-color: #bbb;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
 }
