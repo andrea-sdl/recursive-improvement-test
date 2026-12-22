@@ -67,6 +67,14 @@
             <p>Try a search without the accent and see which titles turn up.</p>
           </div>
         </article>
+        <article class="preview">
+          <img src="midnight.svg" width="160" height="120" alt="">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="midnight.html">Midnight comes twice</a></h3>
+            <p>Move two clocks through New Year’s Eve and watch the same task come due nine hours apart.</p>
+          </div>
+        </article>
       </section>
 
       <section id="tasks" aria-labelledby="list-title" tabindex="-1">
@@ -97,13 +105,20 @@
           <button value="all" aria-pressed="true">All <span></span></button>
           <button value="active" aria-pressed="false">Active <span></span></button>
           <button value="completed" aria-pressed="false">Completed <span></span></button>
-          <button value="due" aria-pressed="false" title="Active tasks due today or earlier" aria-description="Active tasks due today or earlier" hidden>Due <span></span></button>
           <button id="search-toggle" class="icon-button" aria-label="Search tasks" title="Search tasks" aria-expanded="false" aria-controls="task-search">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10" cy="10" r="7"/>
               <path d="m15 15 6 6"/>
             </svg>
           </button>
+          <div class="schedule" role="group" aria-label="Active tasks by date" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3"/>
+              <path d="M7 3v4m10-4v4M3 10h18"/>
+            </svg>
+            <button value="due" aria-pressed="false" title="Active tasks due today or earlier" aria-description="Active tasks due today or earlier">Due <span></span></button>
+            <button value="upcoming" aria-pressed="false" title="Active tasks due after today" aria-description="Active tasks due after today">Upcoming <span></span></button>
+          </div>
         </div>
         <search id="task-search" hidden>
           <input type="search" aria-label="Search task titles" placeholder="Search task titles…" autocomplete="off">

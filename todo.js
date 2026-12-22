@@ -13,6 +13,7 @@ const progress = document.querySelector('progress');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
 const filters = document.querySelectorAll('.filters button[value]');
+const schedule = document.querySelector('.schedule');
 const searchToggle = document.querySelector('#search-toggle');
 const taskSearch = document.querySelector('#task-search');
 const searchInput = taskSearch.querySelector('input');
@@ -106,10 +107,6 @@ function dueLabel(task) {
   if (task.due === today) return 'Due today';
   if (task.due === tomorrow) return 'Due tomorrow';
   return `Due ${date}`;
-}
-
-function isDue(task) {
-  return !task.done && task.due && task.due <= today;
 }
 
 function loadTasks() {
@@ -221,10 +218,21 @@ function render() {
     found = tasks.filter(matchesSearch);
     done = found.filter(task => task.done).length;
   }
-  const due = found.filter(isDue);
-  const totals = { all: found.length, active: found.length - done, completed: done, due: due.length };
+  const byDate = { due: [], upcoming: [] };
+  for (const task of found) {
+    const group = scheduleFilter(task, today);
+    if (group) byDate[group].push(task);
+  }
+  const dateView = filter === 'due' || filter === 'upcoming';
+  schedule.hidden = !dateView && !tasks.some(task => task.due);
+  const totals = {
+    all: found.length,
+    active: found.length - done,
+    completed: done,
+    due: byDate.due.length,
+    upcoming: byDate.upcoming.length
+  };
   for (const button of filters) {
-    if (button.value === 'due') button.hidden = filter !== 'due' && !tasks.some(task => task.due);
     button.setAttribute('aria-pressed', String(button.value === filter));
     button.querySelector('span').textContent = totals[button.value];
   }
@@ -232,8 +240,8 @@ function render() {
   matchingTasks = found;
   if (filter === 'active') matchingTasks = found.filter(task => !task.done);
   if (filter === 'completed') matchingTasks = found.filter(task => task.done);
-  if (filter === 'due') matchingTasks = due.sort((a, b) => a.due.localeCompare(b.due));
-  clearButton.hidden = filter === 'due';
+  if (dateView) matchingTasks = byDate[filter].sort((a, b) => a.due.localeCompare(b.due));
+  clearButton.hidden = dateView;
   clearButton.disabled = done === 0;
   clearButton.textContent = 'Clear completed';
   let description = '';
@@ -244,9 +252,10 @@ function render() {
     description = `${total} matches`;
     if (total === 1) description = '1 match';
   }
-  if (filter === 'due') {
+  if (dateView) {
     if (description) description += ' · ';
-    description += 'Active tasks due today or earlier, oldest first.';
+    if (filter === 'due') description += 'Active tasks due today or earlier, oldest first.';
+    else description += 'Active tasks due after today, soonest first.';
   }
   results.textContent = description;
 
@@ -258,6 +267,7 @@ function render() {
   if (filter === 'completed') empty.textContent = 'No completed tasks yet.';
   if (filter === 'active') empty.textContent = 'No active tasks.';
   if (filter === 'due') empty.textContent = 'You’re caught up for today.';
+  if (filter === 'upcoming') empty.textContent = 'No tasks due after today.';
   if (query) empty.textContent = 'Try another search or change the filter.';
 }
 
@@ -445,7 +455,7 @@ document.querySelector('#add-task').addEventListener('submit', event => {
   setDueDate(task, newDue.value);
   tasks.push(task);
   resetSearch();
-  if (filter === 'completed' || (filter === 'due' && !isDue(task))) filter = 'all';
+  if (filter !== 'active' && filter !== scheduleFilter(task, today)) filter = 'all';
   saveTasks();
   titleInput.value = '';
   resetNewDate();
@@ -576,12 +586,17 @@ function refreshDay() {
   const focused = document.activeElement;
   const row = focused.closest('#list li');
   const position = Array.from(list.children).indexOf(row);
+  const focusedTask = matchingTasks[position];
   render();
+  if (focused === moreButton && moreButton.hidden) focusRow(0);
   if (row) {
     let control = 'input';
     if (focused.matches('.edit')) control = '.edit';
     if (focused.matches('.delete')) control = '.delete';
-    focusRow(position, control);
+    // At midnight the first few upcoming tasks can leave the view together.
+    const updatedPosition = matchingTasks.indexOf(focusedTask);
+    if (updatedPosition >= 0 && updatedPosition < visibleLimit) focusRow(updatedPosition, control);
+    else focusRow(0);
   }
 }
 

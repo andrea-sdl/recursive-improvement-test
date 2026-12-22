@@ -58,7 +58,7 @@ svg {
   height: 20px;
 }
 
-button svg {
+button svg, .schedule svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -500,6 +500,78 @@ h3 {
   font-size: 14px;
 }
 
+.cities {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  text-align: center;
+  color: var(--ink);
+}
+
+.cities > div {
+  background: var(--paper);
+  padding-block: 16px;
+  border-radius: 12px;
+}
+
+.cities .due {
+  background: var(--tint);
+}
+
+.clock {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  margin: 14px auto;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fbb63e 4px, transparent 4px),
+    radial-gradient(circle, var(--card) 59%, transparent 60%),
+    repeating-conic-gradient(var(--muted) 0deg 2deg, var(--card) 2deg 30deg);
+}
+
+.clock::before, .clock::after {
+  content: "";
+  position: absolute;
+  inset: 7px 33px 50%;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.clock::after {
+  top: 15px;
+  transform-origin: bottom;
+  rotate: calc(var(--hour) * 30deg);
+  background: var(--blue);
+}
+
+.cities time, .cities span {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.cities span {
+  margin-top: 6px;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+#midnight label {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+#hour {
+  width: 100%;
+  height: 36px;
+  margin: 8px 0 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
 #tasks, dialog {
   background: var(--card);
   color: var(--ink);
@@ -676,6 +748,21 @@ input::placeholder {
 .filters span {
   margin-left: 3px;
   font-variant-numeric: tabular-nums;
+}
+
+.schedule:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-basis: 100%;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.schedule svg {
+  margin-inline: 9px 3px;
+  width: 18px;
+  color: var(--muted);
 }
 
 #search-toggle {
@@ -983,6 +1070,7 @@ html:has(#notice:not([hidden])) {
   .reading img { float: none; display: block; width: 100%; margin: 0; }
   .reading p:not(.category) { font-size: 18px; }
   .cases label { font-size: 13px; flex: 1; text-align: center; }
+  #midnight { font-size: 14px; }
   #add-task { gap: 8px; margin-block: 18px 12px; }
   .primary { padding: 0 12px; gap: 4px; font-size: 14px; }
   input[type="text"], input[type="search"] { padding-inline: 10px; }
@@ -1003,13 +1091,13 @@ html:has(#notice:not([hidden])) {
 }
 
 @container (width < 396px) {
-  .filters button[value] {
+  .filters > button[value] {
     flex: 1;
     padding-inline: 4px;
     border-radius: 12px;
   }
 
-  .filters span {
+  .filters > button span {
     display: block;
     margin-left: 0;
   }

@@ -4,6 +4,7 @@
 
 ### Blog
 
+- Added [Midnight comes twice](midnight.html) with an original clock tower illustration. Move the clocks through New Year’s Eve to see a January 1 task come due in Rome and Los Angeles. The example uses the list’s date rules and leaves your saved tasks alone.
 - Added [Finding café](finding-cafe.html) with an original seaside café illustration. Try different spellings on three sample titles to compare exact text with the to-do list’s search. The example uses the same matching code as the list and leaves personal tasks alone.
 - Added a day and night comparison to [One coast, two skies](two-skies.html). Drag across the original coastline or use the arrow keys to see the light change. Without JavaScript, both skies remain visible side by side.
 - Added three interactive examples to [Saving an empty list](empty-list.html). The examples use the same code as the to-do list to load sample data. They never read or write your tasks.
@@ -20,6 +21,8 @@
 
 ### To-do list
 
+- Added **Upcoming** next to **Due** for lists with dates. It shows unfinished tasks due after today, soonest first. Search narrows both counts. Tasks with the same deadline keep their original order, and switching views leaves backups unchanged.
+- At local midnight, tasks due today move from **Upcoming** to **Due**. Keyboard focus stays on the same task and control if they remain visible.
 - Added optional due dates. Select the calendar in **New task** to pick a day or use **Today** or **Tomorrow**. Open **Edit task** to change or clear a date. Undated tasks still take just a title and Enter.
 - Added **Due** when the list has dates. It shows unfinished tasks due today or earlier, oldest first, and works with search. **All** and downloads keep the original order. Labels and counts update at local midnight.
 - Kept existing lists and backups compatible. Dated tasks include a `due` field in `YYYY-MM-DD` format. Restore previews show the calendar date. Invalid dates such as `2027-02-29` block replacement.
@@ -42,6 +45,13 @@
 
 Verified in headless Chrome 158 using `index.html` in a temporary browser profile.
 
+#### Upcoming and the midnight post
+
+1. Add **Post the sketch** for January 3, 2030, **Call Anna** for **Today** and **Sketch by the pier** for **Tomorrow**. Press Enter on **Upcoming 2**. The pier sketch appears first, followed by the January 3 task. **Due** shows a count of one.
+2. With the browser clock set to February 29, 2028 at 23:58, restore 100 tasks for March 2 followed by one for March 1. Select **Upcoming 101**. The March 1 task appears first. Focus **Show more tasks** and advance the clock 125 seconds. The button disappears, focus moves to the first remaining checkbox and **Due 1** shows the March 1 task.
+3. Open **Finding café** and follow **Midnight comes twice**. Press Left Arrow on the slider. Both cities show **Upcoming**. Press Right Arrow once and only Rome shows **Due**. Nine more steps bring Los Angeles to midnight and both show **Due**.
+4. Inspect the date filters and clocks at 320, 390 and 1366 pixels. Both fit in light or dark mode. With JavaScript disabled, the article remains readable, the clocks stay hidden and **All posts** returns to the homepage.
+
 #### Due dates
 
 1. Enter **Post a new sketch**, press Enter on **Set due date**, choose **Tomorrow** and click **Add task**. The row shows **Due tomorrow** and the date field closes. Open the calendar again, choose **Tomorrow** and press Enter on **Clear date**. Focus returns to the calendar.
@@ -49,7 +59,7 @@ Verified in headless Chrome 158 using `index.html` in a temporary browser profil
 3. In two tabs, edit **Redo the design**. Choose **Tomorrow** in the first tab and save **Today** in the second. The first tab retains the draft and disables **Save**. Press Escape to see **Due today**. Select **Due** and press Space on the task. The list shows **You’re caught up for today.** Select **All**, **Clear completed** and **Undo**, then reload. Both tasks return with the saved date intact.
 4. Inspect the list at 320, 390, 1024 and 1366 pixels. The page fits without horizontal scrolling. At 320 pixels in dark mode, the three date shortcuts fit on one line in the editor.
 
-The [date tests](tests/dates.spec.js) also check leap day and midnight in Los Angeles, immediate reload after saving, backup validation and sorting across batches. All 14 date, search and backup tests passed, each in a fresh single-process Chrome instance.
+The [date tests](tests/dates.spec.js) also check leap day and midnight in Los Angeles, immediate reload after saving, backup validation and sorting across batches. All 17 date, search and backup tests passed, each in a fresh single-process Chrome instance.
 
 #### Search and the café post
 

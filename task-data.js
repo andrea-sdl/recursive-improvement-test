@@ -15,6 +15,12 @@ function validDueDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+function scheduleFilter(task, today) {
+  if (task.done || !task.due) return;
+  if (task.due <= today) return 'due';
+  return 'upcoming';
+}
+
 function readTasks(saved) {
   if (saved === null) {
     return [
