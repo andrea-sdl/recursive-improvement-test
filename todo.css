@@ -765,6 +765,95 @@ input::placeholder {
   color: var(--muted);
 }
 
+#calendar {
+  margin-top: 14px;
+  padding: 8px clamp(4px, 3cqi, 16px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.month-controls, .calendar-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--blue);
+}
+
+.month-controls h3 {
+  margin: 0 auto 0 6px;
+  font-size: clamp(18px, 5cqi, 23px);
+  color: var(--ink);
+}
+
+.month-controls button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+#go-today, #plan-task {
+  padding: 9px 6px;
+  font-size: 14px;
+}
+
+.weekdays, #days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekdays, .calendar-footer {
+  font-size: 13px;
+}
+
+.weekdays {
+  padding-block: 6px;
+  color: var(--muted);
+}
+
+#days button {
+  position: relative;
+  min-height: 40px;
+  padding-bottom: 5px;
+}
+
+#days .scheduled::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  translate: -50%;
+  border: 2.5px solid var(--blue);
+  border-radius: 50%;
+}
+
+#days [aria-current] {
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+  color: var(--blue);
+}
+
+#days [aria-pressed="true"] {
+  background: var(--blue);
+  color: var(--card);
+  font-weight: 700;
+}
+
+#days [aria-pressed="true"]::after {
+  border-color: currentColor;
+}
+
+.calendar-footer {
+  margin-top: 6px;
+  padding: 4px 0 0 6px;
+  border-top: 1px solid var(--line);
+}
+
+#day-hint {
+  color: var(--text);
+  margin-right: auto;
+}
+
 #search-toggle {
   margin-left: auto;
 }
@@ -1211,6 +1300,10 @@ html:has(#notice:not([hidden])) {
 }
 
 @container (width < 340px) {
+  .schedule svg { display: none; }
+  .schedule button { padding-inline: 6px; }
+  .month-controls .icon-button { width: 32px; }
+  #day-hint, #plan-task { font-size: 12px; }
   #backups svg, #paste-list svg { display: none; }
   #backups, #paste-list, #clear { padding-inline: 5px; font-size: 13px; }
   #paste-list { margin-left: -5px; }
@@ -1228,7 +1321,8 @@ html:has(#notice:not([hidden])) {
 
 @media (forced-colors: active) {
   input[type="checkbox"] { appearance: auto; }
-  .filters [aria-pressed="true"], .cases label:has(:checked) { border: 2px solid; }
+  .filters [aria-pressed="true"], #days [aria-pressed="true"], .cases label:has(:checked) { border: 2px solid; }
+  #days [aria-current] { text-decoration: underline; }
 }
 
 @media print {

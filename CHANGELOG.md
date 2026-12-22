@@ -22,6 +22,8 @@
 
 ### To-do list
 
+- Added **Calendar** beside **Due** and **Upcoming** for lists with dates. It opens on the next active deadline, or the most recent overdue day. Dots mark days with unfinished tasks. Search narrows the dots and the list, and **Export checklist** includes every match for the selected day.
+- Use the arrow keys to move by day or week, Page Up and Page Down to change months, and **Today** to return to the local date. The selected day stays put at midnight. **Add for** fills in the date and focuses your draft. You can still change the date before submitting.
 - Added **Export checklist** beside **Search tasks**. Copy the current results, save them as `checklist.txt`, or print a checklist with boxes to tick. The preview includes every match in view order, even beyond the first 100 tasks. If the list changes while you review it, a notice tells you how to refresh the preview.
 - Copied and downloaded checklists use `- [ ]` and `- [x]` so **Paste list** can read them. Turn off **Include due dates as text** before pasting to keep the original titles. Use **Backups** to preserve editable due dates. If the browser blocks copying, the preview selects the text for manual copying.
 - Added **Paste list** beside **Backups**. Type or paste one task per line, review the first five and the completion count, then choose **Add to list**. Pasting several lines into an empty **New task** field also opens the preview when the date controls are closed.
@@ -46,6 +48,12 @@
 - Saved task titles and completion states in the current browser, including an intentionally empty list. Added warnings for unreadable data and unavailable storage.
 - Added task editing, progress, filters, and a way to clear completed tasks. Undo restores the latest deletion or cleared group in its original order until dismissal, another deletion, a list update from another tab, or reload.
 - Replaced clickable text with labeled controls and forms. Added keyboard focus indicators, blank-title validation, and wrapping for long titles.
+
+### Calendar verification
+
+The new [calendar checks](tests/dates.spec.js) cover leap day, keyboard focus, a dated draft, midnight, exporting 101 matches and rescheduling in another tab. Playwright discovered the tests, but macOS blocked Chrome at launch. Browser behavior and layout still need verification. Separate date calculations passed for every previous and next month transition from 1900 through 2299.
+
+Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
 

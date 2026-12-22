@@ -88,9 +88,13 @@ function resetNewDate() {
   setDateButton.hidden = false;
 }
 
-setDateButton.addEventListener('click', () => {
+function showNewDate() {
   setDateButton.hidden = true;
   newDate.hidden = false;
+}
+
+setDateButton.addEventListener('click', () => {
+  showNewDate();
   newDue.focus();
 });
 
@@ -226,7 +230,9 @@ function render() {
     const group = scheduleFilter(task, today);
     if (group) byDate[group].push(task);
   }
-  const dateView = filter === 'due' || filter === 'upcoming';
+  const dateView = filter === 'due' || filter === 'upcoming' || filter === 'calendar';
+  calendar.hidden = filter !== 'calendar';
+  if (calendar.hidden) selectedDay = undefined;
   schedule.hidden = !dateView && !tasks.some(task => task.due);
   const totals = {
     all: found.length,
@@ -237,13 +243,15 @@ function render() {
   };
   for (const button of filters) {
     button.setAttribute('aria-pressed', String(button.value === filter));
-    button.querySelector('span').textContent = totals[button.value];
+    const total = button.querySelector('span');
+    if (total) total.textContent = totals[button.value];
   }
 
   matchingTasks = found;
   if (filter === 'active') matchingTasks = found.filter(task => !task.done);
   if (filter === 'completed') matchingTasks = found.filter(task => task.done);
-  if (dateView) matchingTasks = byDate[filter].sort((a, b) => a.due.localeCompare(b.due));
+  if (filter === 'calendar') matchingTasks = renderCalendar(byDate.due.concat(byDate.upcoming));
+  else if (dateView) matchingTasks = byDate[filter].sort((a, b) => a.due.localeCompare(b.due));
   exportButton.disabled = matchingTasks.length === 0;
   if (checklist.open) document.querySelector('#checklist-change').hidden = false;
   clearButton.hidden = dateView;
@@ -257,7 +265,10 @@ function render() {
     description = `${total} matches`;
     if (total === 1) description = '1 match';
   }
-  if (dateView) {
+  if (filter === 'calendar') {
+    if (!query) description = activeCount(matchingTasks.length);
+    description = `${dateFormat.format(new Date(selectedDay))} · ${description}`;
+  } else if (dateView) {
     if (description) description += ' · ';
     if (filter === 'due') description += 'Active tasks due today or earlier, oldest first.';
     else description += 'Active tasks due after today, soonest first.';
@@ -273,6 +284,7 @@ function render() {
   if (filter === 'active') empty.textContent = 'No active tasks.';
   if (filter === 'due') empty.textContent = 'You’re caught up for today.';
   if (filter === 'upcoming') empty.textContent = 'No tasks due after today.';
+  if (filter === 'calendar') empty.textContent = 'No active tasks for this day.';
   if (query) empty.textContent = 'Try another search or change the filter.';
 }
 
@@ -341,6 +353,7 @@ function focusRow(position, control = 'input') {
   const row = list.children[position] || list.lastElementChild;
   let target = row?.querySelector(control);
   if (!target && query) target = searchInput;
+  if (!target && filter === 'calendar') target = days.querySelector('[aria-pressed="true"]');
   if (!target) target = titleInput;
   target.focus();
 }
@@ -451,6 +464,7 @@ for (const button of filters) {
     filter = button.value;
     visibleLimit = batchSize;
     render();
+    if (filter === 'calendar') days.querySelector('[aria-pressed="true"]').focus();
   });
 }
 
@@ -460,7 +474,8 @@ document.querySelector('#add-task').addEventListener('submit', event => {
   setDueDate(task, newDue.value);
   tasks.push(task);
   resetSearch();
-  if (filter !== 'active' && filter !== scheduleFilter(task, today)) filter = 'all';
+  if (filter === 'calendar' && task.due) selectedDay = task.due;
+  else if (filter !== 'active' && filter !== scheduleFilter(task, today)) filter = 'all';
   saveTasks();
   titleInput.value = '';
   resetNewDate();
@@ -625,7 +640,7 @@ function refreshDay() {
   }
   today = current;
   tomorrow = localDay(1);
-  if (!tasks.some(task => task.due)) return;
+  if (calendar.hidden && !tasks.some(task => task.due)) return;
   const focused = document.activeElement;
   const row = focused.closest('#list li');
   const position = Array.from(list.children).indexOf(row);

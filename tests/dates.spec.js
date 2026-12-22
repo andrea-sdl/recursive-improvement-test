@@ -200,3 +200,102 @@ test('the sample clocks cross midnight nine hours apart without saving tasks', a
   await page.getByRole('navigation').getByRole('link', { name: 'To-do list' }).click();
   expect(await page.evaluate(() => localStorage.getItem('blog.tasks.v1'))).toBeNull();
 });
+
+test('calendar follows local days, clamps months and plans a draft only on request', async ({ page }) => {
+  await addTask(page, 'Older', '2028-01-31');
+  await addTask(page, 'Next', 'Tomorrow');
+  await addTask(page, 'Leap day', 'Today');
+  const draft = page.getByLabel('New task');
+  await draft.fill('Sketch by the pier');
+  await page.getByRole('button', { name: 'Calendar' }).press('Enter');
+  const selected = page.locator('#days [aria-pressed="true"]');
+  await expect(selected).toBeFocused();
+  await expect(selected).toHaveAccessibleName('Feb 29, 2028, 1 active task');
+  await expect(selected).toHaveAttribute('aria-current', 'date');
+  const titles = page.locator('.task-text span');
+  await expect(titles).toHaveText(['Leap day']);
+  await selected.press('ArrowRight');
+  await expect(selected).toBeFocused();
+  await expect(titles).toHaveText(['Next']);
+  await selected.press('PageUp');
+  await selected.press('PageUp');
+  await page.getByRole('button', { name: 'Jan 31, 2028, 1 active task' }).click();
+  await selected.press('PageDown');
+  await expect(selected).toHaveAccessibleName('Feb 29, 2028, 1 active task');
+  await selected.press('ArrowDown');
+  await expect(page.locator('#results')).toHaveText('Mar 7, 2028 · 0 active tasks');
+  await expect(page.getByRole('button', { name: 'Export checklist' })).toBeDisabled();
+  await expect(page.locator('#new-date')).toBeHidden();
+  await page.getByRole('button', { name: 'Add for Mar 7' }).press('Enter');
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('Sketch by the pier');
+  await expect(page.locator('#new-date input')).toHaveValue('2028-03-07');
+  await draft.press('Enter');
+  await expect(titles).toHaveText(['Sketch by the pier']);
+  await page.getByRole('button', { name: 'Go to today' }).click();
+  await selected.focus();
+  await page.clock.fastForward(125000);
+  await expect(selected).toBeFocused();
+  await expect(titles).toHaveText(['Leap day']);
+  await page.getByRole('button', { name: 'Go to today' }).click();
+  await expect(titles).toHaveText(['Next']);
+  await page.getByRole('checkbox', { name: 'Next' }).press('Space');
+  await expect(selected).toBeFocused();
+  await expect(selected).toHaveAccessibleName('Mar 1, 2028, 0 active tasks');
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Sketch by the pier' }))
+    .toHaveAccessibleDescription('Due Mar 7, 2028');
+});
+
+test('calendar marks every matching deadline and exports only the selected day', async ({ page }) => {
+  const tasks = Array.from({ length: 101 }, (_, index) => ({
+    title: `Café ${index}`, done: false, due: '2028-03-01'
+  }));
+  tasks.push(
+    { title: 'Café closed', done: true, due: '2028-02-29' },
+    { title: 'Undated', done: false },
+    { title: 'Walk', done: false, due: '2028-03-02' },
+    { title: 'Café later', done: false, due: '2028-03-03' }
+  );
+  await page.getByRole('button', { name: 'Backups' }).click();
+  await page.getByLabel('Restore from a backup').setInputFiles({
+    name: 'tasks.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(tasks))
+  });
+  await page.getByRole('button', { name: 'Replace list' }).click();
+  await page.getByRole('button', { name: 'Calendar' }).click();
+  await expect(page.locator('#days .scheduled')).toHaveText(['1', '2', '3']);
+  await page.getByRole('button', { name: 'Search tasks' }).click();
+  await page.getByRole('searchbox').fill('cafe');
+  await expect(page.locator('#days .scheduled')).toHaveText(['1', '3']);
+  await expect(page.locator('#results')).toHaveText('Mar 1, 2028 · 101 matches');
+  await expect(page.locator('#list li')).toHaveCount(100);
+  await page.getByRole('button', { name: 'Export checklist' }).click();
+  await expect(page.locator('#checklist-summary')).toHaveText('Mar 1, 2028 matches · 0 of 101 done');
+  const preview = await page.getByLabel('Checklist preview').inputValue();
+  expect(preview.split('\n')).toEqual(tasks.slice(0, 101).map(task => `- [ ] ${task.title} (due 2028-03-01)`));
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Mar 3, 2028, 1 active task' }).click();
+  await page.getByRole('checkbox', { name: 'Café later' }).press('Space');
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await expect(page.locator('#days .scheduled')).toHaveText(['1']);
+  await expect(page.locator('#results')).toHaveText('Mar 3, 2028 · 0 matches');
+});
+
+test('an overdue calendar stays on the chosen date when another tab reschedules', async ({ page, context }) => {
+  await addTask(page, 'Mail', '2028-02-10');
+  await addTask(page, 'Sketch', '2028-01-31');
+  const other = await context.newPage();
+  await other.goto(home);
+  await page.getByRole('button', { name: 'Calendar' }).click();
+  const selected = page.locator('#days [aria-pressed="true"]');
+  await expect(selected).toHaveAccessibleName('Feb 10, 2028, 1 active task');
+  await other.getByRole('button', { name: 'Edit Mail' }).click();
+  await other.getByRole('button', { name: 'Today' }).click();
+  await other.getByRole('button', { name: 'Save' }).click();
+  await expect(selected).toHaveAccessibleName('Feb 10, 2028, 0 active tasks');
+  await expect(selected).toBeFocused();
+  await expect(page.locator('#days .scheduled')).toHaveText(['29']);
+  await expect(page.locator('#empty')).toHaveText('No active tasks for this day.');
+});

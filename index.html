@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="todo.css">
   <script defer src="task-data.js"></script>
   <script defer src="paste.js"></script>
+  <script defer src="calendar.js"></script>
   <script defer src="todo.js"></script>
   <script defer src="checklist.js"></script>
 </head>
@@ -133,12 +134,33 @@
             </svg>
             <button value="due" aria-pressed="false" title="Active tasks due today or earlier" aria-description="Active tasks due today or earlier">Due <span></span></button>
             <button value="upcoming" aria-pressed="false" title="Active tasks due after today" aria-description="Active tasks due after today">Upcoming <span></span></button>
+            <button value="calendar" aria-pressed="false" aria-controls="calendar">Calendar</button>
           </div>
         </div>
         <search id="task-search" hidden>
           <input type="search" aria-label="Search task titles" placeholder="Search task titles…" autocomplete="off">
           <button id="close-search">Close</button>
         </search>
+        <div id="calendar" hidden>
+          <div class="month-controls">
+            <h3 id="month"></h3>
+            <button id="go-today" aria-label="Go to today">Today</button>
+            <button id="previous-month" class="icon-button" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
+            <button id="next-month" class="icon-button" aria-label="Next month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="weekdays" aria-hidden="true">
+            <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+          </div>
+          <div id="days" role="group" aria-labelledby="month" aria-describedby="day-hint"></div>
+          <div class="calendar-footer">
+            <span id="day-hint">Dots mark active tasks</span>
+            <button id="plan-task"></button>
+          </div>
+        </div>
         <p id="results" role="status"></p>
         <p id="storage-warning" hidden role="alert"></p>
         <button id="download-original" hidden>Download unreadable data</button>

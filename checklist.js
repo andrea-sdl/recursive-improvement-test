@@ -28,6 +28,7 @@ exportButton.addEventListener('click', () => {
   }));
   const completed = checklistItems.filter(item => item.done).length;
   let scope = filter[0].toUpperCase() + filter.slice(1);
+  if (filter === 'calendar') scope = dateFormat.format(new Date(selectedDay));
   if (query) scope += ' matches';
   checklistSummary.textContent = `${scope} · ${completed} of ${checklistItems.length} done`;
   includeDates.checked = checklistItems.some(item => item.due);
