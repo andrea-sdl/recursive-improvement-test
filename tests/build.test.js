@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { byNewest, fillHome, parsePost, render, titleHtml } from "../tools/build.js";
-import { designFor, designNames, drawing } from "../tools/designs.js";
+import { brokenLinks, byNewest, fillHome, parsePost, render, titleHtml } from "../tools/build.js";
+
+const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
 
 const post = (slug, { date = "2026-01-02", meta = "", body = "Hello." } = {}) =>
   parsePost(slug, `---\ntitle: ${slug}\ndate: ${date}\n${meta}\n---\n\n${body}\n`);
-const home = "<!-- feed:start --><!-- feed:end --><!-- posts:start --><!-- posts:end -->";
+const home = "<!-- head:start --><!-- head:end --><!-- posts:start --><!-- posts:end -->";
 const site = { name: "My Blog", description: "Ideas", url: "" };
 
 describe("reading a post", () => {
@@ -49,6 +50,29 @@ describe("writing pages", () => {
     expect(once.match(/class="band"/g)).toHaveLength(6);
     expect(fillHome(once, posts, site)).toBe(once);
     expect(fillHome(once, [], site)).toContain("No posts yet.");
+    expect(once).toContain("See all 9 posts");
+    expect(fillHome(home, posts.slice(0, 6), site)).not.toContain("See all");
+  });
+
+  test("bands of the same design are kept apart when they meet", () => {
+    const posts = ["moss", "moss", "ice"].map((design, i) => post(`p${i}`, { meta: `design: ${design}` }));
+    expect(fillHome(home, posts, site).match(/data-repeated data-design="\w+"/g)).toEqual(['data-repeated data-design="moss"']);
+  });
+
+  test("the word index lists the posts that use each word", () => {
+    const posts = [
+      post("old", { date: "2025-01-01", body: "Caffè & *waves*" }),
+      post("mid", { body: "Nothing" }),
+      post("new", { date: "2026-06-01", body: "Waves, `constructor`" }),
+    ];
+    const read = (list) => {
+      const blog = {};
+      new Function("blog", render({ site, home, posts: list }).get("posts/words.js"))(blog);
+      return blog.words;
+    };
+    // Oldest first, each number as the step from the one before.
+    expect(read(posts)).toEqual({ caffe: "0", constructor: "2", nothing: "1", waves: "0 2" });
+    expect(read([])).toEqual({});
   });
 
   test("dollar signs in a post survive", () => {
@@ -65,6 +89,24 @@ describe("writing pages", () => {
   });
 });
 
+describe("links in posts", () => {
+  test("a link to another post's Markdown file leads to its page", () => {
+    const { html } = post("a", { body: "[b](b.md#part) [c](./c.md) [out](https://example.com/d.md)" });
+    expect(html).toContain('href="b.html#part"');
+    expect(html).toContain('href="./c.html"');
+    expect(html).toContain('href="https://example.com/d.md"');
+  });
+
+  test("links and images that lead nowhere are reported", async () => {
+    const body = "[b](b.md) [gone](gone.md) ![pic](../images/pic.jpg) [out](https://example.com) [top](#top) [home](../#todo) `<a href=\"code.html\">`";
+    const there = ["posts/b.html", "index.html"];
+    const broken = await brokenLinks([post("a", { body })], (path) => there.includes(path));
+    expect(broken).toHaveLength(2);
+    expect(broken[0]).toContain('content/a.md: "gone.html"');
+    expect(broken[1]).toContain("images/pic.jpg");
+  });
+});
+
 describe("designs", () => {
   test("a drawing depends only on the design and the file name", () => {
     for (const name of designNames) {
@@ -73,6 +115,10 @@ describe("designs", () => {
       expect(drawing(name, "a")).not.toContain("NaN");
     }
     expect(designNames).toContain(designFor("anything"));
+  });
+
+  test("words are split the same way for the index and the search", () => {
+    expect(wordsIn("The to-do list's CAFFÈ, 2026")).toEqual(["the", "to", "do", "list", "s", "caffe", "2026"]);
   });
 
   test("text is readable on every design (WCAG AA)", async () => {

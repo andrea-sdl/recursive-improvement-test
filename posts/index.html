@@ -11,7 +11,9 @@
 <meta property="og:description" content="Every post on My Blog, newest first.">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../styles.css">
-<script src="../archive.js" defer></script>
+<script src="../shared.js" defer blocking="render"></script>
+<script src="../archive.js" defer blocking="render"></script>
+<script type="speculationrules">{"prerender":[{"where":{"selector_matches":"a[href$='.html']:not([href*=':'], [aria-current])"},"eagerness":"moderate"}]}</script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -25,7 +27,7 @@
 <main id="content" class="archive">
 <h1>All posts</h1>
 <form class="filters" role="search" hidden>
-  <label class="field"><span>Search titles</span><input type="search" name="q" autocomplete="off"></label>
+  <label class="field"><span>Search posts</span><input type="search" name="q" autocomplete="off"></label>
   <fieldset>
     <legend>Design</legend>
     <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
@@ -33,14 +35,23 @@
     <label class="chip" data-design="citrus"><input type="radio" name="design" value="citrus"><span>Citrus</span></label>
     <label class="chip" data-design="moss"><input type="radio" name="design" value="moss"><span>Moss</span></label>
   </fieldset>
+  <fieldset>
+    <legend>Show as</legend>
+    <label class="chip"><input type="radio" name="view" value="covers" checked><span>Covers</span></label>
+    <label class="chip"><input type="radio" name="view" value="list"><span>List</span></label>
+  </fieldset>
 </form>
-<p class="found" role="status">3 posts</p>
-<section class="year">
+<div class="results">
+  <p class="found" role="status">3 posts</p>
+  <button class="text-button" id="random" type="button" hidden>Open a random one</button>
+</div>
+
+<section class="year" id="y2026">
 <h2>2026</h2>
 <ul>
 <li data-design="harbor"><a href="every-post-has-its-own-design.html"><span class="swatch"></span><span class="row-title">Every post has its own design</span><time datetime="2026-12-22">Dec 22</time></a></li>
 <li data-design="citrus"><a href="how-to-write-a-post.html"><span class="swatch"></span><span class="row-title">How to write a post</span><time datetime="2026-12-22">Dec 22</time></a></li>
-<li data-design="moss"><a href="where-the-to-do-list-lives.html"><span class="swatch"></span><span class="row-title">Where the to-do list lives</span><time datetime="2026-12-22">Dec 22</time></a></li>
+<li data-design="moss"><a href="where-the-to-do-list-lives.html"><span class="swatch"></span><span class="row-title">Where the <span class="whole">to-do</span> list lives</span><time datetime="2026-12-22">Dec 22</time></a></li>
 </ul>
 </section>
 </main>

@@ -1,41 +1,169 @@
-// Filters the list of all posts by title and by design.
+// The All posts page: search, filter by design, covers or list, random post.
 {
+  const { drawing, wordsIn } = globalThis.blog;
   const form = document.querySelector(".filters");
+  const archive = document.querySelector(".archive");
   const found = document.querySelector(".found");
+  const random = document.getElementById("random");
+
   const years = [...document.querySelectorAll(".year")].map((section) => ({
     section,
-    rows: [...section.querySelectorAll("li")].map((row) => ({
-      row,
-      title: plain(row.querySelector(".row-title").textContent),
-      design: row.dataset.design,
-    })),
+    jump: document.querySelector(`.years a[href="#${section.id}"]`),
+    rows: [...section.querySelectorAll("li")].map((row) => {
+      const link = row.querySelector("a");
+      const href = link.getAttribute("href");
+      const title = wordsIn(row.querySelector(".row-title").textContent).join(" ");
+      return { row, link, href, title, slug: href.replace(".html", ""), design: row.dataset.design };
+    }),
   }));
+  const posts = years.flatMap((year) => year.rows);
 
-  /** Lowercase without accents, so "caffe" finds "Caffè". */
-  function plain(text) {
-    return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  // The index of the words inside the posts is only fetched once someone searches.
+  let loading = false;
+  function loadWords() {
+    if (loading) return;
+    loading = true;
+    const script = document.createElement("script");
+    script.src = "words.js";
+    script.addEventListener("load", filter);
+    document.head.append(script);
+  }
+
+  /** Posts using a word that starts with these letters, as a map of post to the word. */
+  function using(start) {
+    const matches = new Map();
+    if (start.length < 2) return matches;
+    for (const [word, numbers] of Object.entries(globalThis.blog.words ?? {})) {
+      if (!word.startsWith(start)) continue;
+      // Posts are numbered from the oldest, each as the step from the one before.
+      // This page lists the newest first.
+      let number = 0;
+      for (const step of numbers.split(" ")) {
+        number += Number.parseInt(step, 36);
+        matches.set(posts[posts.length - 1 - number], word);
+      }
+    }
+    return matches;
   }
 
   function filter() {
-    const words = plain(form.q.value).split(/\s+/).filter(Boolean);
+    const query = wordsIn(form.q.value);
     const design = form.elements.design.value;
+    if (query.length) loadWords();
+    const inside = query.map(using);
     let count = 0;
-    for (const { section, rows } of years) {
+    for (const { section, jump, rows } of years) {
       let shown = 0;
-      for (const { row, title, design: own } of rows) {
-        const match = (!design || own === design) && words.every((word) => title.includes(word));
-        row.hidden = !match;
-        if (match) shown++;
+      for (const post of rows) {
+        const match =
+          (!design || post.design === design) && query.every((word, i) => post.title.includes(word) || inside[i].has(post));
+        post.row.hidden = !match;
+        if (!match) continue;
+        shown++;
+        // Found inside the text: open the post at that word.
+        const first = query.findIndex((word) => !post.title.includes(word));
+        const href = first < 0 ? post.href : `${post.href}#:~:text=${encodeURIComponent(inside[first].get(post))}`;
+        if (post.link.getAttribute("href") !== href) post.link.setAttribute("href", href);
       }
       section.hidden = shown === 0;
+      if (jump) jump.hidden = shown === 0;
       count += shown;
     }
-    found.textContent = count === 0 ? "No posts match. Try fewer words or another design." : count === 1 ? "1 post" : `${count} posts`;
+    found.textContent =
+      count === 0
+        ? "No posts match. Try fewer words or another design."
+        : count === 1
+          ? "1 post"
+          : `${count.toLocaleString("en")} posts`;
+    random.hidden = count < 2;
   }
 
-  form.addEventListener("input", filter);
+  // Covers are drawn when they come near the screen, so thousands of them cost nothing.
+  const byRow = new Map(posts.map((post) => [post.row, post]));
+  const nearby = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        nearby.unobserve(target);
+        draw(byRow.get(target));
+      }
+    },
+    { rootMargin: "600px" },
+  );
+
+  function draw({ row, design, slug }) {
+    const swatch = row.querySelector(".swatch");
+    if (!swatch.firstChild) swatch.innerHTML = drawing(design, slug);
+  }
+
+  function show(view) {
+    archive.classList.toggle("covers", view === "covers");
+    nearby.disconnect();
+    if (view === "covers") for (const { row } of posts) nearby.observe(row);
+  }
+
+  // The search and the design are in the address, so a filtered page can be shared.
+  function readAddress() {
+    const address = new URLSearchParams(location.search);
+    form.q.value = address.get("q") ?? "";
+    form.elements.design.value = address.get("design") ?? "";
+    // Not a design on this page: show everything.
+    if (!form.querySelector("[name=design]:checked")) form.elements.design.value = "";
+    try {
+      form.elements.view.value = localStorage.getItem("view") === "list" ? "list" : "covers";
+    } catch {}
+    show(form.elements.view.value);
+    filter();
+  }
+
+  function writeAddress() {
+    const address = new URLSearchParams();
+    if (form.q.value.trim()) address.set("q", form.q.value.trim());
+    if (form.elements.design.value) address.set("design", form.elements.design.value);
+    try {
+      history.replaceState(null, "", address.size ? `?${address}` : location.pathname);
+    } catch {}
+  }
+
+  form.addEventListener("input", (event) => {
+    if (event.target.name === "view") {
+      show(event.target.value);
+      try {
+        localStorage.setItem("view", event.target.value);
+      } catch {}
+      return;
+    }
+    filter();
+    writeAddress();
+  });
+  form.q.addEventListener("focus", loadWords);
   form.addEventListener("submit", (event) => event.preventDefault());
+
+  random.addEventListener("click", () => {
+    const open = posts.filter(({ row }) => !row.hidden);
+    open[Math.floor(Math.random() * open.length)].link.click();
+  });
+
+  // Moving between this page and a post: its row grows into the cover, and back.
+  function morph(event, url) {
+    if (!event.viewTransition || !url) return;
+    const slug = new URL(url).pathname.split("/").at(-1).replace(".html", "");
+    const post = posts.find((other) => other.slug === slug);
+    const box = post?.row.getBoundingClientRect();
+    if (!box?.height || box.bottom < 0 || box.top > innerHeight) return;
+    if (archive.classList.contains("covers")) draw(post);
+    post.link.style.viewTransitionName = `post-${slug}`;
+    event.viewTransition.finished.finally(() => {
+      post.link.style.viewTransitionName = "";
+    });
+  }
+  addEventListener("pageswap", (event) => morph(event, event.activation?.entry?.url));
+  addEventListener("pagereveal", (event) => morph(event, globalThis.navigation?.activation?.from?.url));
+
   form.hidden = false;
-  // The browser may bring back earlier choices when you return to the page.
-  addEventListener("pageshow", filter);
+  readAddress();
+  // The browser may put back earlier choices after a reload; the address wins.
+  addEventListener("pageshow", (event) => {
+    if (!event.persisted) readAddress();
+  });
 }

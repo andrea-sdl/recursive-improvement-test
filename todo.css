@@ -137,16 +137,3 @@
   min-height: 3rem;
   margin-top: 0.5rem;
 }
-
-.text-button {
-  padding: 0.5rem 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-
-  &:hover {
-    text-decoration-thickness: 2px;
-  }
-}

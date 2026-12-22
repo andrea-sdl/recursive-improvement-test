@@ -20,12 +20,14 @@ draft: true                                        # optional
 Text goes here.
 ```
 
+Link to another post by its file name, `[like this](my-first-post.md)`. Pictures go in a folder called `images`: `![What it shows](../images/picture.jpg)`.
+
 The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac` and `ice`. Without one, the post gets a design based on its file name.
 
 | Command | What it does |
 | --- | --- |
-| `bun run dev` | Shows the site at `localhost:3000`, drafts included, and reloads when you save |
-| `bun run build` | Writes the pages. Run it before you commit |
+| `bun run dev` | Shows the site at `localhost:3000`, drafts included, and reloads when you save. It writes no files |
+| `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit |
 | `bun run check` | Fails if the written pages are out of date |
 | `bun test` | Runs the tests |
 
@@ -37,8 +39,9 @@ The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac` and `ice`. Without
 | `content/` | Yes, these are the posts |
 | `site.json` | Yes: name, description and address of the site |
 | `styles.css`, `todo.css` | Yes. The colours and typefaces of the designs are at the top of `styles.css` |
-| `todo.js`, `archive.js` | Yes: the to-do list, and the search on the All posts page |
-| `tools/` | Yes: the build, the local server and the drawings |
+| `todo.js`, `archive.js` | Yes: the to-do list, and the All posts page |
+| `shared.js` | Yes: the drawings, used by both the build and the All posts page |
+| `tools/` | Yes: the build and the local server |
 | `posts/`, `feed.xml` | No, the build writes these |
 
 ## Put it online

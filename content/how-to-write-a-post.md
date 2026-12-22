@@ -30,6 +30,8 @@ Everything below is [Markdown](https://commonmark.org/help/). Leave an empty lin
 
 Lists, tables, images, code and task lists work too.
 
+To link to another post, use its file name: `[the designs](every-post-has-its-own-design.md)`. Put pictures in a folder called `images` and write `![What it shows](../images/picture.jpg)`. The build stops and tells you if a link or a picture leads nowhere.
+
 ## See it, then publish it
 
 1. Run `bun run dev` and open the address it prints. The page reloads each time you save.

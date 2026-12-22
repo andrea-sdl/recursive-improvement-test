@@ -5,7 +5,7 @@ date: 2026-12-22
 design: harbor
 ---
 
-A post on this blog brings its own look with it. The colours, the typeface of the headings and the drawing on the cover all change from one post to the next. The list of posts shows each one the way its page will look.
+A post on this blog brings its own look with it. The colours, the typeface of the headings and the drawing on the cover all change from one post to the next. [All posts](index.html) shows them side by side, each the way its page will look.
 
 ## The six designs
 

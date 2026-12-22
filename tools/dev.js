@@ -1,20 +1,22 @@
 // Local server with live reload:  bun run dev
 //
-// Drafts are shown here. Stopping the server rebuilds without them, so they
-// don't end up in a commit; "bun run check" catches it if that is skipped.
+// Pages are kept in memory and nothing is written, so drafts can be shown here
+// without ending up in a commit. "bun run build" writes the pages.
 
 import { watch } from "node:fs";
 import { join, normalize } from "node:path";
-import { build } from "./build.js";
+import { pages } from "./build.js";
 
 const root = join(import.meta.dir, "..");
 const open = new Set();
 const encoder = new TextEncoder();
 const reloader = `<script>new EventSource("/__reload").onmessage = () => location.reload()</script>`;
 
+let files = new Map();
+
 async function rebuild() {
   try {
-    await build({ drafts: true });
+    files = await pages({ drafts: true });
   } catch (error) {
     console.error(error.message);
   }
@@ -52,11 +54,13 @@ const server = Bun.serve({
     if (path.endsWith("/")) path += "index.html";
     // Only the site itself: nothing from dot folders such as .git.
     if (path.split("/").some((part) => part.startsWith("."))) return new Response("Not found", { status: 404 });
+    const page = files.get(path.slice(1));
     const file = Bun.file(join(root, path));
-    if (!(await file.exists())) return new Response("Not found", { status: 404 });
-    if (!path.endsWith(".html")) return new Response(file);
-    const html = (await file.text()).replace("</head>", () => `${reloader}</head>`);
-    return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    if (page === undefined || !path.endsWith(".html")) {
+      if (page !== undefined) return new Response(page, { headers: { "Content-Type": file.type } });
+      return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });
+    }
+    return new Response(page.replace("</head>", () => `${reloader}</head>`), { headers: { "Content-Type": "text/html; charset=utf-8" } });
   },
 });
 
@@ -69,12 +73,5 @@ watch(root, { recursive: true }, (_, name) => {
     for (const controller of open) controller.enqueue(encoder.encode("data: reload\n\n"));
   }, 80);
 });
-
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, async () => {
-    await build().catch((error) => console.error(error.message));
-    process.exit(0);
-  });
-}
 
 console.log(`Blog running at ${server.url}`);
