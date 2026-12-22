@@ -21,6 +21,7 @@ const reloader = `<script>{
 
 let files = new Map();
 let problem = "";
+let warned = "";
 
 const problemPage = () => `<!DOCTYPE html>
 <html lang="en">
@@ -48,9 +49,16 @@ async function looks(path) {
   return `<script src="/shared.js" defer></script>\n<script src="/tools/look.js" data-draft="${draft}" defer></script>\n`;
 }
 
+/** Says what may be a mistake, once and not again at every save. */
+function warn(list) {
+  const text = list.map((line) => `\n  ${line}`).join("");
+  if (text && text !== warned) console.warn(`Worth a look:${text}`);
+  warned = text;
+}
+
 async function rebuild() {
   try {
-    files = await pages({ drafts: true });
+    files = await pages({ drafts: true, warn });
     problem = "";
   } catch (error) {
     problem = error.message;

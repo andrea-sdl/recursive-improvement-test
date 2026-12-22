@@ -70,6 +70,18 @@ Something that should stand apart starts with a word in square brackets. The wor
 
 Code goes between two lines of three backticks. Put the name of the language after the first ones, such as `js`, `css` or `sh`, and its comments and keywords are set in italics and bold. Readers get a button to copy it.
 
+Type quote marks, dashes and dots the plain way. The build sets them as a printed book does:
+
+| Typed | Shown |
+| --- | --- |
+| `"It's late," she said` | "It's late," she said |
+| `one thing -- or two` | one thing -- or two |
+| `and then...` | and then... |
+
+Each language gets its own quote marks, so `"ja"` is „ja“ in a German post. Code stays as you typed it.
+
+A comment such as `<!-- check this date -->` is only for you. It isn't on the page, or anywhere in its source.
+
 To link to another post, use its file name: `[the designs](every-post-has-its-own-design.md)`. The build stops and tells you if a link or a picture leads nowhere. The other post then says that yours mentions it, so readers can go both ways.
 
 ## Add pictures
@@ -121,3 +133,7 @@ formerly: [my-old-name]
 1. Run `bun run dev` and open the address it prints. The page reloads each time you save, and tells you if something in a post needs fixing.
 2. Run `bun run build` when you are happy with it.
 3. Commit the changes and push them.
+
+The build also names things that may be a mistake, such as a picture without a description or a date that is still to come. Those don't stop it.
+
+Pages on other sites disappear over the years. Run `bun run links` now and then: it tries every link out of the blog, and lists the ones that are gone or have moved, with the posts they are in.

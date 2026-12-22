@@ -11,6 +11,7 @@
     "dev": "bun --watch --no-clear-screen tools/dev.js",
     "build": "bun tools/build.js",
     "check": "bun tools/build.js --check",
+    "links": "bun tools/links.js",
     "test": "bun test"
   }
 }

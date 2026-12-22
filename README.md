@@ -31,7 +31,7 @@ draft: true                                        # optional, remove it to publ
 Text goes here.
 ```
 
-Link to another post by its file name, `[like this](my-first-post.md)`. Pictures go in a folder called `images`: `![What it shows](../images/picture.jpg "Optional caption")`. On lines that follow each other, they are shown side by side.
+Link to another post by its file name, `[like this](my-first-post.md)`. Pictures go in a folder called `images`: `![What it shows](../images/picture.jpg "Optional caption")`. On lines that follow each other, they are shown side by side. For a picture that is only decoration, write `<img src="../images/picture.jpg" alt="" role="presentation">`, so the build doesn't ask for a description.
 
 The build makes smaller WebP copies of large pictures in `posts/pictures`, and the pages use those. Pressing a picture that is at least 800 pixels wide opens its largest copy, up to 2560 pixels wide. Commit them with the rest. They leave out where and when a photo was taken, but the originals in `images` are published too and still have it. Moving pictures, vector ones and those under 100 KB are used as they are.
 
@@ -44,6 +44,10 @@ Start the headings in the text with `##`. The title is the only one of the first
 Callouts are written as on GitHub: `> [!NOTE]` on the first line of a quote, or `TIP`, `IMPORTANT`, `WARNING` or `CAUTION`. Words after it on the same line replace the label.
 
 Code with the name of its language after the three backticks gets its comments in italics and its keywords in bold. The languages are listed in `tools/code.js`.
+
+Straight quotes, `--` and `...` are set as curly quotes, dashes and an ellipsis, in titles and descriptions too. The quote marks are those of the post's `language`, for the languages listed in `tools/type.js`. Posts in other languages keep what you typed, and so does code.
+
+Comments, `<!-- like this -->`, are left out of the page.
 
 For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other.
 
@@ -65,7 +69,7 @@ To choose by eye, run `bun run dev`, open the post and press "Try other looks". 
 
 A post can be in any language, with `language` set to its code. One that is written from right to left, such as `ar` or `he`, gets a page that is laid out that way. The menu and labels stay in English. A title without any letters from a to z needs a file name of its own: `bun run new "古い地図" --name old-map`.
 
-To rename a post, rename its file and add the old name to `formerly`. The old address then leads to the new one. A post without a `design` or `palette` line may look different with its new name, and its drawing changes.
+To rename a post, rename its file and add the old name to `formerly`. The old address then leads to the new one. With more than one old name, keep the oldest first: feed readers know the post by that one. A post without a `design` or `palette` line may look different with its new name, and its drawing changes.
 
 To go further, add a stylesheet with the same name as the post, such as `content/my-first-post.css`. It applies to that post's page only, and its rules win over the ones in `styles.css`.
 
@@ -73,8 +77,9 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | --- | --- |
 | `bun run new "Title"` | Starts a post. `--name my-file` picks the file name |
 | `bun run dev` | Shows the site at `localhost:3000`, drafts included, reloads when you save, and says what is wrong if a post has a mistake. It writes no files |
-| `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit |
+| `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit. It also lists what may be a mistake: a date still to come, a picture without a description, a file in `content` that isn't a post |
 | `bun run check` | Fails if the written pages are out of date |
+| `bun run links` | Tries every link to another site and lists the ones that are gone or have moved. It needs a connection, and changes nothing |
 | `bun test` | Runs the tests. Some need Chrome, Chromium or Edge and are skipped without it |
 
 ## What is where
@@ -87,7 +92,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `styles.css`, `todo.css` | Yes. The typefaces, palettes and breaks of the designs are at the top of `styles.css`, and their covers are under "How each design lays out its cover" |
 | `todo.js`, `archive.js`, `read.js`, `copy.js`, `enlarge.js` | Yes: the to-do list, the All posts page, what marks a post as read, the button that copies code, and what shows a picture up close |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
-| `tools/` | Yes: the build, how code is set, the pictures of covers, the local server with its panel of looks, and the command that starts a post |
+| `tools/` | Yes: the build, how code and words are set, the pictures of covers, the check of links to other sites, the local server with its panel of looks, and the command that starts a post |
 | `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |
 | `posts/`, `feed.xml`, `sitemap.xml`, `404.html` | No, the build writes these |
 

@@ -41,7 +41,7 @@
 <div class="prose">
 <p>A post is a single text file in the <code>content</code> folder. The file name becomes the address: <code>how-to-write-a-post.md</code> turns into <code>posts/how-to-write-a-post.html</code>.</p>
 <h2 id="start-with-the-details">Start with the details</h2>
-<p><code>bun run new &quot;How to write a post&quot;</code> makes the file for you, as a draft with today's date.</p>
+<p><code>bun run new &quot;How to write a post&quot;</code> makes the file for you, as a draft with today’s date.</p>
 <p>The top of the file, between two lines of dashes, says what the post is:</p>
 <div class="code"><pre tabindex="0" translate="no"><code>---
 <b>title</b>: How to write a post
@@ -82,14 +82,27 @@
 <p>Its links break unless you add the old name to the post.</p>
 </div>
 <p>Code goes between two lines of three backticks. Put the name of the language after the first ones, such as <code>js</code>, <code>css</code> or <code>sh</code>, and its comments and keywords are set in italics and bold. Readers get a button to copy it.</p>
+<p>Type quote marks, dashes and dots the plain way. The build sets them as a printed book does:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th>Typed</th><th>Shown</th></tr>
+</thead>
+<tbody>
+<tr><td><code>&quot;It's late,&quot; she said</code></td><td>“It’s late,” she said</td></tr>
+<tr><td><code>one thing -- or two</code></td><td>one thing – or two</td></tr>
+<tr><td><code>and then...</code></td><td>and then…</td></tr>
+</tbody>
+</table></div>
+<p>Each language gets its own quote marks, so <code>&quot;ja&quot;</code> is „ja“ in a German post. Code stays as you typed it.</p>
+<p>A comment such as <code>&lt;!-- check this date --&gt;</code> is only for you. It isn’t on the page, or anywhere in its source.</p>
 <p>To link to another post, use its file name: <code>[the designs](every-post-has-its-own-design.md)</code>. The build stops and tells you if a link or a picture leads nowhere. The other post then says that yours mentions it, so readers can go both ways.</p>
 <h2 id="add-pictures">Add pictures</h2>
-<p>Put them in a folder called <code>images</code>. The words in square brackets are for people who can't see the picture. The ones in quotes are the caption, and can be left out:</p>
+<p>Put them in a folder called <code>images</code>. The words in square brackets are for people who can’t see the picture. The ones in quotes are the caption, and can be left out:</p>
 <div class="code"><pre tabindex="0" translate="no"><code>![A boat at low tide](../images/boat.jpg &quot;The harbour in March&quot;)
 </code></pre></div>
 <p>Pictures on lines that follow each other, with no empty line between them, are shown side by side.</p>
 <p>Readers can press a wide picture to see it as large as their screen, and go from there to the others in the post. A picture that is a link leads where you say instead.</p>
-<p>Photos can go in straight from a camera or a phone. The build makes smaller copies of the large ones, and readers get the copy that suits their screen. The copies don't say where and when the photo was taken. The original still does if the camera noted it, and it is online with the rest of the folder, so take that out first if it should stay private.</p>
+<p>Photos can go in straight from a camera or a phone. The build makes smaller copies of the large ones, and readers get the copy that suits their screen. The copies don’t say where and when the photo was taken. The original still does if the camera noted it, and it is online with the rest of the folder, so take that out first if it should stay private.</p>
 <p>The first picture is also the one that messaging apps and social networks can show next to a link to the post. A post without pictures is shown with its cover.</p>
 <h2 id="write-in-another-language">Write in another language</h2>
 <p>The pages are in English, but a post can be in any language. Say which one with its short code:</p>
@@ -111,6 +124,8 @@
 <li>Run <code>bun run build</code> when you are happy with it.</li>
 <li>Commit the changes and push them.</li>
 </ol>
+<p>The build also names things that may be a mistake, such as a picture without a description or a date that is still to come. Those don’t stop it.</p>
+<p>Pages on other sites disappear over the years. Run <code>bun run links</code> now and then: it tries every link out of the blog, and lists the ones that are gone or have moved, with the posts they are in.</p>
 <section class="notes" aria-label="Notes">
 <ol>
 <li id="note_1"><p>This one is written as <code>notes[^note]</code> in the text, and as <code>[^note]: This one is…</code> on a line of its own. The name can be any word. Readers see numbers. <a class="back" href="#mark_1" aria-label="Back to where note 1 is mentioned" lang="en">Back</a></p></li>

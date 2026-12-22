@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-22, seventeenth round
+
+This round is about the words of a post, and about keeping older posts in good order. Trial posts showed that quotes looked typewritten, and that a few kinds of mistakes went online without a word. No browser could be started this time, so the browser tests were skipped and the pages were only checked through the build and its tests.
+
+### Added
+
+- **Quotes, dashes and dots as in a printed book.** `"It's late"` becomes “It’s late”, `--` becomes – and `...` becomes …, in the text, titles, descriptions and captions. It knows apostrophes from quotes, as in rock ’n’ roll and the ’90s, and leaves 5'10" and code alone. Fifteen languages have their own marks, such as „so“ in German and « ainsi » in French. Posts in other languages keep what you typed. The build does this, so your files stay the same and there is no new script on the page.
+- **`bun run links`** tries every link to another site and lists the ones that are gone or have moved for good, with the posts they are in. For one that is gone it gives the address where the Internet Archive may have a copy from around the day of the post. When a site refuses programs or doesn't answer, it says so and doesn't call the link broken.
+- **"Worth a look"**, a list the build prints of what may be a mistake: a post with a date still to come, a picture without a description, and a file in `content` that isn't read as a post, such as `post.markdown` or one in a folder. It doesn't stop the build.
+- Tests for all of these.
+
+### Changed
+
+- The build stops at a comment that has no end. The browser would have hidden the rest of the page.
+- The RSS feed has its own address in it, as feed readers advise.
+- The post about writing posts and the README explain the new parts.
+
+### Fixed
+
+- **Comments in a post were published.** `<!-- ask Marco first -->` could be read in the source of the page and in the feed. They are left out now.
+- Links and pictures written as HTML with single quotes, or none, were not checked, and a link to another post's `.md` file written that way led nowhere.
+- A renamed post showed up as a new one in feed readers. It keeps its first name there now.
+
 ## 2026-12-22, sixteenth round
 
 This round is about posts in other languages. The blog said that a post can be in any language, but trial posts in Arabic and Japanese showed that this was only true for alphabets like the English one.

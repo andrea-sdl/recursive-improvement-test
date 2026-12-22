@@ -210,7 +210,7 @@
         ? query.length && words === "loading"
           ? "Searching inside posts…"
           : query.length && words === "failed"
-            ? "No titles match, and the search inside posts didn't load."
+            ? "No titles match, and the search inside posts didn’t load."
             : unread.checked && posts.some((post) => chosen(post) && fits(post, query, inside))
               ? "You have read all of these."
               : "No posts match."

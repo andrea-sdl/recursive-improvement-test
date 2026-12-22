@@ -242,7 +242,7 @@
       await navigator.clipboard.writeText(asText());
       copyButton.textContent = "Copied";
     } catch {
-      copyButton.textContent = "The browser didn't allow copying";
+      copyButton.textContent = "The browser didn’t allow copying";
     }
     clearTimeout(copied);
     copied = setTimeout(() => {

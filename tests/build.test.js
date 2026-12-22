@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { aroundOf, brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, fillHome, mentionsOf, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
+import { aroundOf, brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, doubts, fillHome, mentionsOf, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
 import { setCode } from "../tools/code.js";
+import { linksOut, report, tryLinks } from "../tools/links.js";
 import { slugOf, starter } from "../tools/new.js";
+import { setText, setType } from "../tools/type.js";
 
 const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globalThis.blog;
 
@@ -211,7 +213,7 @@ describe("notes", () => {
 describe("pictures", () => {
   test("a title is shown as the caption, and pictures on following lines go side by side", () => {
     const { html } = post("a", { body: '![A](a.jpg "Fish & \\"chips\\"")\n\n![B](b.jpg)\n\n![C](c.jpg)\n![D](d.jpg "Dee")\n\nText ![E](e.jpg "Eee") text' });
-    expect(html).toContain("<figcaption>Fish &amp; &quot;chips&quot;</figcaption></figure>");
+    expect(html).toContain("<figcaption>Fish &amp; “chips”</figcaption></figure>");
     expect(html).toMatch(/<p><img [^>]*src="b\.jpg"[^>]*><\/p>/);
     expect(html).toMatch(/<div class="pictures">\n<figure><img [^>]*c\.jpg[^>]*><\/figure>\n<figure><img [^>]*d\.jpg[^>]*><figcaption>Dee<\/figcaption><\/figure>\n<\/div>/);
     expect(html).toContain('title="Eee"');
@@ -439,7 +441,7 @@ describe("starting a post", () => {
   test("the post is a valid draft, whatever is in the title", () => {
     const title = 'A "quoted": title # with \\ signs';
     const { slug, text } = starter(title, "2026-01-02");
-    expect(parsePost(slug, text)).toMatchObject({ title, date: "2026-01-02", description: "", draft: true });
+    expect(parsePost(slug, text)).toMatchObject({ title: "A “quoted”: title # with \\ signs", date: "2026-01-02", description: "", draft: true });
     expect(() => starter("日本", "2026-01-02")).toThrow("--name");
     expect(starter("日本", "2026-01-02", "japan")).toMatchObject({ slug: "japan", text: expect.stringContaining('title: "日本"') });
     expect(() => starter("日本", "2026-01-02", "Ja pan")).toThrow("lowercase");
@@ -701,6 +703,153 @@ describe("code", () => {
       expect(text).toBe(code);
       const post = parsePost("a", `---\ntitle: A\ndate: 2026-01-01\n---\n\n\`\`\`${name}\n${code}\`\`\`\n`);
       expect(post.html).toContain(setCode(code, name));
+    }
+  });
+});
+
+describe("the words of a post", () => {
+  test.each([
+    [`"Hello," she said.`, "“Hello,” she said."],
+    ["It's the dogs' day, isn't it?", "It’s the dogs’ day, isn’t it?"],
+    [`"He said 'no' twice"`, "“He said ‘no’ twice”"],
+    [`"'No,' he said"`, "“‘No,’ he said”"],
+    [`("yes")--"no"`, "(“yes”)—“no”"],
+    [`"wait--"`, "“wait—”"],
+    [`"...and then"`, "“…and then”"],
+    ["'Tis the '90s, rock 'n' roll in the summer of '68", "’Tis the ’90s, rock ’n’ roll in the summer of ’68"],
+    [`born in "1984"`, "born in “1984”"],
+    // Feet and inches, signs on their own, options of commands and paths are something else.
+    [`5'10" tall, a 12" record, 6' deep`, `5'10" tall, a 12" record, 6' deep`],
+    [`the " key and the ' key`, `the " key and the ' key`],
+    ["one -- two, 2019--2020, a---b, --name, ../..", "one – two, 2019–2020, a—b, --name, ../.."],
+    ["“Curly” already, and it’s fine", "“Curly” already, and it’s fine"],
+  ])("%s", (typed, shown) => expect(setText(typed)).toBe(shown));
+
+  test.each([
+    ["it", `L'ora "giusta"`, "L’ora “giusta”"],
+    ["de", `"Das ist 'gut'", sagt sie`, "„Das ist ‚gut‘“, sagt sie"],
+    ["de-CH", `"Ja"`, "«Ja»"],
+    ["de-AT", `"Ja"`, "„Ja“"],
+    ["fr", `"L'eau"`, "«\u00A0L’eau\u00A0»"],
+    ["nl", "'s Avonds en 't huis", "’s Avonds en ’t huis"],
+    ["sv", `"Ja"`, "”Ja”"],
+    // In Hebrew these signs are part of words, and Japanese has no marks here.
+    ["he", `צה"ל`, `צה"ל`],
+    ["ja", `"a" -- b`, `"a" -- b`],
+  ])("has the marks of its language: %s", (language, typed, shown) => expect(setText(typed, language)).toBe(shown));
+
+  test("are set across tags, and code, addresses and attributes are left alone", () => {
+    const { html } = post("a", { body: `"*Hi*," said "\`a "b" -- c\`" [and "so"](https://example.com/it's "It's")[^n].\n\nhttps://example.com/a--b\n\n\`\`\`js\nlet a = "b"; // it's...\n\`\`\`\n\n[^n]: A "note"` });
+    expect(html).toContain("“<em>Hi</em>,” said “<code>a &quot;b&quot; -- c</code>”");
+    expect(html).toContain("and “so”</a>");
+    expect(html).toContain('href="https://example.com/it&#x27;s" title="It\'s"');
+    expect(html).toContain(">https://example.com/a--b</a>");
+    expect(html).toContain("it&#x27;s...");
+    expect(html).toContain("A “note”");
+    expect(setType("<p>'a'<sup class=\"mark\"><a>1</a></sup></p>", "de")).toBe("<p>‚a‘<sup class=\"mark\"><a>1</a></sup></p>");
+  });
+
+  test("keep everything else on the page", async () => {
+    const straight = (html) => html.replace(/[“”]|&quot;/g, '"').replace(/[‘’]/g, "'").replaceAll("—", "--").replaceAll("–", "--").replaceAll("…", "...");
+    for (const name of ["how-to-write-a-post", "every-post-has-its-own-design", "where-the-to-do-list-lives"]) {
+      const { html } = parsePost(name, await Bun.file(join(import.meta.dir, "../content", `${name}.md`)).text());
+      expect(straight(setType(html))).toBe(straight(html));
+    }
+  });
+
+  test("are set in titles, descriptions and captions, without changing addresses", () => {
+    const result = parsePost("a", `---\ntitle: "It's \\"on\\""\ndescription: Don't\ndate: 2026-01-02\n---\n\n## It's here\n\n![A](../images/a.jpg "It's low tide")\n`);
+    expect(result).toMatchObject({ title: "It’s “on”", description: "Don’t" });
+    expect(result.html).toContain('<h2 id="its-here">It’s here</h2>');
+    expect(result.html).toContain("<figcaption>It’s low tide</figcaption>");
+  });
+});
+
+describe("HTML in a post", () => {
+  test("comments are left out, except in code", () => {
+    const { html } = post("a", { body: "One <!-- ask Marco --> two.\n\n<!--\n<a href='gone.md'>x</a>\n-->\n\n`<!-- shown -->`[^n]\n\n[^n]: Note <!-- hidden -->" });
+    expect(html).not.toMatch(/Marco|gone|hidden/);
+    expect(html).toContain("&lt;!-- shown --&gt;");
+    expect(() => post("a", { body: "One\n\n<!-- two\n\nThree" })).toThrow('no "-->"');
+  });
+
+  test("tags with single quotes or none are treated like the others", async () => {
+    const written = post("a", { body: `<a href='b.md' title='"x"'>b</a>\n\n<img src=c.png hidden>\n\n<script>if (a<b) c = '<i id=d>';</script>` });
+    expect(written.html).toContain('<a href="b.html" title="&quot;x&quot;">');
+    expect(written.html).toContain('src="c.png" hidden>');
+    expect(written.html).toContain("c = '<i id=d>'");
+    expect(await brokenLinks([written], () => false)).toHaveLength(2);
+  });
+});
+
+describe("what may be a mistake", () => {
+  test("is a date to come, a picture without a description or a file that isn't a post", () => {
+    const posts = [
+      post("later", { date: "2027-01-01" }),
+      post("draft", { date: "2027-01-01", meta: "draft: true" }),
+      post("pictures", { body: '![](a.jpg)\n\n![Boat](b.jpg)\n\n<img src="c.jpg" alt="" role="presentation">\n\n<img src=d.jpg>' }),
+    ];
+    const found = doubts(posts, ["later.md", "later.css", "old.markdown", "2026/post.md", "LOUD.MD", ".DS_Store"], "2026-12-22");
+    expect(found.map((line) => line.match(/^content\/([^:]+):(?: the picture (\S+))?/).slice(1).filter(Boolean).join(" "))).toEqual([
+      "old.markdown", "2026/post.md", "LOUD.MD", "later.md", "pictures.md a.jpg", "pictures.md d.jpg",
+    ]);
+  });
+});
+
+test("a renamed post stays the same one in the feed", () => {
+  const files = render({ site: { ...site, url: "https://example.com" }, home, posts: [post("new-name", { meta: "formerly: [first, second]" }), post("other")] });
+  expect(files.get("feed.xml")).toContain('<link>https://example.com/posts/new-name.html</link><guid isPermaLink="false">https://example.com/posts/first.html</guid>');
+  expect(files.get("feed.xml")).toContain("<guid>https://example.com/posts/other.html</guid>");
+  expect(files.get("feed.xml")).toContain('<atom:link href="https://example.com/feed.xml" rel="self"');
+});
+
+describe("links to other sites", () => {
+  test("are tried once each, and only the gone ones are called gone", async () => {
+    let visits = 0;
+    let now = 0;
+    let most = 0;
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(request) {
+        visits++;
+        most = Math.max(most, ++now);
+        await Bun.sleep(5);
+        now--;
+        const { pathname } = new URL(request.url);
+        if (pathname === "/slow") await Bun.sleep(1000);
+        const to = (status, location) => new Response(null, { status, headers: { Location: location } });
+        return {
+          "/fine": () => new Response("Hello"),
+          "/moved": () => to(301, "/fine"),
+          "/for-now": () => to(302, "/fine"),
+          "/moved-away": () => to(301, "/gone"),
+          "/round": () => to(302, "/round"),
+          "/private": () => new Response("", { status: 403 }),
+        }[pathname]?.() ?? new Response("", { status: pathname === "/slow" ? 200 : 404 });
+      },
+    });
+    const at = (path) => `http://127.0.0.1:${server.port}${path}`;
+    try {
+      const links = linksOut([
+        post("b", { date: "2026-02-01", body: `[x](${at("/gone")}#part) [own](a.md)` }),
+        post("a", { date: "2020-03-04", body: ["/gone", "/fine", "/fine#part", "/moved", "/for-now", "/moved-away", "/round", "/private", "/slow"].map((path) => `[x](${at(path)})`).join(" ") }),
+      ]);
+      expect(links.size).toBe(8);
+      const results = await tryLinks(links, 200);
+      const states = Object.fromEntries(results.map(({ url, state }) => [new URL(url).pathname, state]));
+      expect(states).toEqual({ "/gone": "gone", "/fine": "fine", "/moved": "moved", "/for-now": "fine", "/moved-away": "gone", "/round": "unclear", "/private": "unclear", "/slow": "unclear" });
+      // One page at a time on each site.
+      expect(most).toBe(1);
+      expect(visits).toBe(1 + 1 + 2 + 2 + 2 + 10 + 1 + 1);
+
+      const text = report(results);
+      expect(text).toContain("in content/a.md, content/b.md");
+      expect(text).toContain(`https://web.archive.org/web/20200304/${at("/gone")}`);
+      expect(text).toContain(`now at ${at("/fine")}`);
+      expect(text).not.toContain("/for-now");
+    } finally {
+      server.stop(true);
     }
   });
 });

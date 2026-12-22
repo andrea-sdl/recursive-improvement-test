@@ -13,6 +13,7 @@ import { join } from "node:path";
 import "../shared.js";
 import { setCode } from "./code.js";
 import { COVER_STYLE, takeCovers } from "./covers.js";
+import { setText, setType } from "./type.js";
 
 const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globalThis.blog;
 
@@ -91,7 +92,7 @@ const barColour = (post) => `<meta name="theme-color" content="${coloursOf(post)
 /** A topic as it is written in addresses: "Getting started" becomes "getting-started". */
 export const topicKey = (topic) => topic.normalize("NFC").toLowerCase().replace(/[\s-]+/g, "-");
 
-const markdown = (text, ids) => Bun.markdown.html(text, { headings: { ids }, autolinks: true });
+const markdown = (text, ids, fail) => tidyTags(Bun.markdown.html(text, { headings: { ids }, autolinks: true }), fail);
 
 /**
  * Bun leaves everything but a to z out of the address of a section, which makes
@@ -171,7 +172,7 @@ function addNotes(html, notes, fail) {
   for (const name of order) {
     const number = items.length + 1;
     const back = `<a class="back" href="#mark_${number}" aria-label="Back to where note ${number} is mentioned" lang="en">Back</a>`;
-    const note = mark(markdown(notes.get(name).join("\n"), false)).trim();
+    const note = mark(markdown(notes.get(name).join("\n"), false, fail)).trim();
     items.push(`<li id="note_${number}">${note.endsWith("</p>") ? `${note.slice(0, -4)} ${back}</p>` : `${note}\n${back}`}</li>`);
   }
   const unused = [...notes.keys()].find((name) => !seen.has(name));
@@ -227,6 +228,24 @@ const markOpening = (html) =>
   html.replace(/^<p>(?=((?:<(?:a|em|strong)\b[^>]*>)*\p{L}[\s\S]*?)<\/p>)/u, (all, text) =>
     text.replace(/<[^>]*>/g, "").length < LONG_OPENING ? all : '<p class="opening">',
   );
+
+/**
+ * Leaves out the comments in a post, which are for whoever writes it, and puts
+ * the attributes of tags written by hand between double quotes, where the rest
+ * of the build looks for them.
+ */
+function tidyTags(html, fail) {
+  return html.replace(
+    /<(script|style|textarea)\b[\s\S]*?<\/\1>|<!--[\s\S]*?(-->|$)|<[a-z][^\s>/]*(?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)+\s*\/?>/gi,
+    (all, _, end) => {
+      // The browser would take everything after it for the comment, the end of the page included.
+      if (end === "") fail('a comment that starts with "<!--" has no "-->" at its end');
+      if (end || /^<(?:script|style|textarea)\b/i.test(all)) return end ? "" : all;
+      return all.replace(/(\s[^\s"'>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g, (_, name, double, single, bare) =>
+        `${name}="${double ?? (single ?? bare).replaceAll('"', "&quot;")}"`);
+    },
+  );
+}
 
 /** Splits a Markdown file into its front matter and body, and checks both. */
 export function parsePost(slug, source) {
@@ -292,20 +311,21 @@ export function parsePost(slug, source) {
   }
 
   const { text, notes } = splitNotes(match[2], fail);
-  const body = nameSections(markdown(text, true));
+  const body = nameSections(markdown(text, true, fail));
   const rtl = isRtl(language);
-  const opened = arrangePictures(addNotes(body, notes, fail));
+  // Last, so that quote marks change neither the address of a section nor the name of a note.
+  const opened = setType(arrangePictures(addNotes(body, notes, fail)), language);
   if (body.includes("<h1 id=")) fail('the title is the only heading of the first level, start the ones in the text with "##"');
 
   return {
     slug,
-    title: String(title),
-    description: String(description),
+    title: setText(String(title), language),
+    description: setText(String(description), language),
     date: day,
     // Changed on the day it came out says nothing new.
     updated: updated === day ? "" : updated,
     topics: [...new Set(topics.map((topic) => String(topic).trim()))],
-    series: String(series).trim(),
+    series: setText(String(series).trim(), language),
     design,
     palette,
     colours,
@@ -740,7 +760,7 @@ ${
 <div class="results">
   <p class="found" role="status">${countPosts(posts.length)}</p>
   <button class="text-button" id="meant" type="button" hidden></button>
-  <label class="unread" hidden><input type="checkbox" id="unread"><span>Only ones I haven't read</span></label>
+  <label class="unread" hidden><input type="checkbox" id="unread"><span>Only ones I haven’t read</span></label>
   <button class="text-button" id="random" type="button" hidden>Open a random one</button>
   <button class="text-button" id="clear" type="button" hidden>Show all posts</button>
 </div>
@@ -827,6 +847,26 @@ export function copiesOf(path, bytes, { width, format }) {
   return [...widths].map((width) => ({ path: `posts/pictures/${name}-${fingerprint}-${width}.webp`, width }));
 }
 
+/**
+ * Things in posts that may be mistakes, as readable messages. They don't stop the build.
+ * @param names the files in the content folder
+ * @param today as YYYY-MM-DD
+ */
+export function doubts(posts, names, today) {
+  const found = names
+    .filter((name) => /\.(md|mdx|markdown)$/i.test(name) && !/^[^/\\]*\.md$/.test(name))
+    .map((name) => `content/${name}: isn't a post, because those are right in the content folder and end in .md`);
+  for (const { slug, date, draft, html } of posts) {
+    if (date > today && !draft) found.push(`content/${slug}.md: is on the site already, although its date is ${date}. Add "draft: true" to keep it off until then`);
+    for (const [img] of html.matchAll(/<img [^>]*>/g)) {
+      // Said to be only decoration.
+      if (/\srole="(presentation|none)"/.test(img) || /\salt="[^"]*[^"\s][^"]*"/.test(img)) continue;
+      found.push(`content/${slug}.md: the picture ${img.match(/\ssrc="([^"]*)"/)?.[1] ?? ""} has no description for people who can't see it`);
+    }
+  }
+  return found;
+}
+
 /** Whether a PNG or WebP picture moves. A copy would only have its first frame. */
 function isAnimated(bytes) {
   // Both formats say so near the start of the file.
@@ -884,11 +924,14 @@ function feed(site, posts) {
     // One size of each picture is enough there.
     const html = post.html.replace(/ srcset="[^"]*" sizes="[^"]*"/g, "").replace(/(<[a-z][^>]*?\s(?:href|src)=")([^"]*)(?=")/g, (_, before, link) => before + escape(new URL(link.replaceAll("&amp;", "&"), url)));
     const text = post.language ? `<div${inLanguage(post)}>${html}</div>` : html;
-    return `<item><title>${escape(post.title)}</title><link>${escape(url)}</link><guid>${escape(url)}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate>${post.topics.map((topic) => `<category>${escape(topic)}</category>`).join("")}<description>${escape(post.description)}</description><content:encoded>${escape(text)}</content:encoded></item>`;
+    // A post keeps the name it came out with, or feed readers would show it as new after it is renamed.
+    const [first] = post.formerly;
+    const guid = first ? `<guid isPermaLink="false">${escape(`${site.url}/posts/${first}.html`)}</guid>` : `<guid>${escape(url)}</guid>`;
+    return `<item><title>${escape(post.title)}</title><link>${escape(url)}</link>${guid}<pubDate>${new Date(post.date).toUTCString()}</pubDate>${post.topics.map((topic) => `<category>${escape(topic)}</category>`).join("")}<description>${escape(post.description)}</description><content:encoded>${escape(text)}</content:encoded></item>`;
   };
   return `<?xml version="1.0" encoding="UTF-8"?>
 ${WRITTEN} -->
-<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>${escape(site.name)}</title><link>${escape(site.url)}/</link><description>${escape(site.description)}</description>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${escape(site.name)}</title><link>${escape(site.url)}/</link><description>${escape(site.description)}</description><atom:link href="${escape(site.url)}/feed.xml" rel="self" type="application/rss+xml"/>
 ${posts.slice(0, 20).map(item).join("\n")}
 </channel></rss>
 `;
@@ -987,27 +1030,35 @@ export function render({ site, home, posts }) {
 /** Turns a picture the right way up, leaves out where and when it was taken, and keeps its colours. */
 const shrink = async (path, width) => new Bun.Image(await Bun.file(path).bytes()).resize(width).webp({ quality: PICTURE_QUALITY }).bytes();
 
-/**
- * Reads the posts and settings and renders every page, without writing anything.
- * The copies of pictures are functions that make them, because that takes a moment
- * and most of them are there already.
- * @param takeCovers makes missing pictures of covers and gives back their paths. Without it only those that are there are used.
- */
-export async function pages({ drafts = false, takeCovers = () => new Set() } = {}) {
-  const content = await readdir(join(root, "content"));
-  const named = (extension) => content.filter((name) => name.endsWith(extension)).map((name) => name.slice(0, -extension.length));
+/** Reads every post, and gives them back with the names of all files in the content folder. */
+export async function readPosts() {
+  const names = await readdir(join(root, "content"), { recursive: true });
+  const named = (extension) => names.filter((name) => name.endsWith(extension) && !/[/\\]/.test(name)).map((name) => name.slice(0, -extension.length));
   const slugs = named(".md");
   const stylesheets = new Set(named(".css"));
   const lost = [...stylesheets].find((name) => !slugs.includes(name));
   if (lost !== undefined) throw new Error(`content/${lost}.css: there is no post called ${lost}.md`);
 
-  const all = await Promise.all(
+  const posts = await Promise.all(
     slugs.map(async (slug) => ({
       ...parsePost(slug, await Bun.file(join(root, "content", `${slug}.md`)).text()),
       stylesheet: stylesheets.has(slug),
     })),
   );
+  return { posts, names };
+}
+
+/**
+ * Reads the posts and settings and renders every page, without writing anything.
+ * The copies of pictures are functions that make them, because that takes a moment
+ * and most of them are there already.
+ * @param warn gets a list of what may be mistakes
+ * @param takeCovers makes missing pictures of covers and gives back their paths. Without it only those that are there are used.
+ */
+export async function pages({ drafts = false, warn = () => {}, takeCovers = () => new Set() } = {}) {
+  const { posts: all, names } = await readPosts();
   const posts = all.filter((post) => drafts || !post.draft);
+  warn(doubts(posts, names, Temporal.Now.plainDateISO().toString()));
   const copies = new Map();
   const look = async (path) => {
     // Vector pictures and anything else Bun can't read are left as they are.
@@ -1053,7 +1104,8 @@ export async function pages({ drafts = false, takeCovers = () => new Set() } = {
 }
 
 export async function build({ check = false } = {}) {
-  const files = await pages(check ? {} : { takeCovers });
+  let warnings = [];
+  const files = await pages({ warn: (list) => (warnings = list), ...(check ? {} : { takeCovers }) });
 
   await mkdir(join(root, "posts"), { recursive: true });
   const existing = (await readdir(join(root, "posts"))).filter((name) => name.endsWith(".html")).map((name) => `posts/${name}`);
@@ -1082,13 +1134,14 @@ export async function build({ check = false } = {}) {
     }
     await Promise.all(removed.map((path) => rm(join(root, path))));
   }
-  return { changed, removed, count: files.size };
+  return { changed, removed, warnings, count: files.size };
 }
 
 if (import.meta.main) {
   const check = process.argv.includes("--check");
   try {
-    const { changed, removed, count } = await build({ check });
+    const { changed, removed, warnings, count } = await build({ check });
+    if (warnings.length) console.warn(`Worth a look:\n  ${warnings.join("\n  ")}`);
     const stale = [...changed, ...removed];
     if (check && stale.length) {
       console.error(`Out of date, run "bun run build":\n  ${stale.join("\n  ")}`);
