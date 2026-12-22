@@ -22,6 +22,8 @@
 
 ### To-do list
 
+- Added **Export checklist** beside **Search tasks**. Copy the current results, save them as `checklist.txt`, or print a checklist with boxes to tick. The preview includes every match in view order, even beyond the first 100 tasks. If the list changes while you review it, a notice tells you how to refresh the preview.
+- Copied and downloaded checklists use `- [ ]` and `- [x]` so **Paste list** can read them. Turn off **Include due dates as text** before pasting to keep the original titles. Use **Backups** to preserve editable due dates. If the browser blocks copying, the preview selects the text for manual copying.
 - Added **Paste list** beside **Backups**. Type or paste one task per line, review the first five and the completion count, then choose **Add to list**. Pasting several lines into an empty **New task** field also opens the preview when the date controls are closed.
 - The preview recognizes bullets and Markdown checkboxes such as `- [x]` and `- [ ]`. Turn off **Read bullets and checkboxes** to keep those characters. Blank lines are skipped, repeated titles stay in order and each new task starts without a due date.
 - Adding a list returns to **All** and keeps any single-task draft and date. **Undo** removes the whole pasted group until the next list change, dismissal or reload.
@@ -48,6 +50,13 @@
 ### Browser checks
 
 Verified in headless Chrome 158 using `index.html` in a temporary browser profile.
+
+#### Exporting a checklist
+
+1. Add **Sketch Café Luna** for **Tomorrow**. Type **Personal draft** without submitting. Press Enter on **Export checklist** and then **Copy**. The clipboard contains both starter tasks and the café task with its date. The draft stays in the input. Escape returns focus to **Export checklist**.
+2. Restore the 104 tasks from the [checklist test](tests/checklist.spec.js). Choose **Upcoming 103**, search for `cafe` and open **Export checklist**. The preview shows 102 matches, with the March 1 task first. Turn off **Include due dates as text** and choose **Save .txt**. The file matches the undated preview. Escape and **Undo** bring back the starter list.
+3. With the same filter and dates included, print to an A4 PDF. All 102 matches appear across five pages. The unrelated task, completed task, unsent draft and blog posts stay out of the PDF.
+4. Open the dialog at 320, 390, 1024 and 1366 pixels. It fits without horizontal scrolling. With JavaScript disabled at 320 pixels, the export controls stay hidden and all five post links remain visible.
 
 #### Pasting a list
 

@@ -16,6 +16,8 @@ const empty = document.querySelector('#empty');
 const filters = document.querySelectorAll('.filters button[value]');
 const schedule = document.querySelector('.schedule');
 const searchToggle = document.querySelector('#search-toggle');
+const exportButton = document.querySelector('#export');
+const checklist = document.querySelector('#checklist');
 const taskSearch = document.querySelector('#task-search');
 const searchInput = taskSearch.querySelector('input');
 const results = document.querySelector('#results');
@@ -242,6 +244,8 @@ function render() {
   if (filter === 'active') matchingTasks = found.filter(task => !task.done);
   if (filter === 'completed') matchingTasks = found.filter(task => task.done);
   if (dateView) matchingTasks = byDate[filter].sort((a, b) => a.due.localeCompare(b.due));
+  exportButton.disabled = matchingTasks.length === 0;
+  if (checklist.open) document.querySelector('#checklist-change').hidden = false;
   clearButton.hidden = dateView;
   clearButton.disabled = done === 0;
   clearButton.textContent = 'Clear completed';
@@ -503,9 +507,9 @@ pasteDialog.querySelector('form').addEventListener('submit', event => {
   offerUndo(before, message);
 });
 
-function downloadFile(contents, filename) {
+function downloadFile(contents, filename, type = 'application/json') {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
+  link.href = URL.createObjectURL(new Blob([contents], { type }));
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);

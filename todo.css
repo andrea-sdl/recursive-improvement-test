@@ -767,8 +767,17 @@ input::placeholder {
 
 #search-toggle {
   margin-left: auto;
+}
+
+#search-toggle, #export {
   padding: 0;
   color: var(--blue);
+}
+
+#export:disabled {
+  color: var(--muted);
+  opacity: .55;
+  cursor: default;
 }
 
 #search-toggle[aria-expanded="true"] {
@@ -963,7 +972,7 @@ dialog form h2 {
   color: var(--text);
 }
 
-.paste-preview textarea {
+.paste-preview textarea, #checklist textarea {
   display: block;
   margin-block: 8px;
   width: 100%;
@@ -974,7 +983,7 @@ dialog form h2 {
   color: var(--ink);
 }
 
-.paste-preview label:has(input) {
+.paste-preview label:has(input), #checklist label:not([hidden]) {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -983,8 +992,54 @@ dialog form h2 {
   padding-block: 6px;
 }
 
-.paste-preview input[type="checkbox"] {
+.paste-preview input[type="checkbox"], #checklist input[type="checkbox"] {
   border-radius: 6px;
+}
+
+#checklist form {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+#checklist h2 {
+  font-size: clamp(24px, 6vw, 30px);
+}
+
+#checklist p, #checklist label {
+  color: var(--text);
+  font-size: 14px;
+  text-wrap: balance;
+}
+
+#checklist textarea {
+  margin-top: 16px;
+  font: 14px/1.65 ui-monospace, monospace;
+  background: var(--paper);
+}
+
+#checklist p[role="status"]:not(:empty) {
+  margin-top: 8px;
+  color: var(--blue);
+}
+
+.checklist-actions, .checklist-actions button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.checklist-actions {
+  justify-content: space-between;
+  margin-top: 16px;
+  color: var(--blue);
+}
+
+.checklist-actions button:not(.primary) {
+  padding: 12px 6px;
+}
+
+#print-sheet {
+  display: none;
 }
 
 .paste-preview [role="status"] {
@@ -1132,14 +1187,17 @@ html:has(#notice:not([hidden])) {
   .brand { font-size: 18px; }
   .preview { gap: 12px; }
   .dates button { padding-inline: 5px; font-size: 13px; }
-  #paste { padding: 18px; }
+  #paste, #checklist { padding: 18px; }
+  .checklist-actions button { font-size: 14px; gap: 4px; }
+  .checklist-actions button:not(.primary) { padding-inline: 2px; }
+  .checklist-actions .primary { padding-inline: 10px; }
 }
 
 @media (max-width: 359px) {
   .brand img { display: none; }
 }
 
-@container (width < 396px) {
+@container (width < 436px) {
   .filters > button[value] {
     flex: 1;
     padding-inline: 4px;
@@ -1158,6 +1216,11 @@ html:has(#notice:not([hidden])) {
   #paste-list { margin-left: -5px; }
 }
 
+@container (width < 295px) {
+  .filters > button[value] { flex-basis: auto; }
+  #search-toggle, #export { width: 34px; }
+}
+
 @media (scripting: none) {
   #theme, .progress, #add-task, .filters, .list-actions { display: none; }
   noscript { display: block; margin-top: 12px; }
@@ -1166,4 +1229,66 @@ html:has(#notice:not([hidden])) {
 @media (forced-colors: active) {
   input[type="checkbox"] { appearance: auto; }
   .filters [aria-pressed="true"], .cases label:has(:checked) { border: 2px solid; }
+}
+
+@media print {
+  body:has(#checklist[open]) {
+    background: white;
+    color: #152e4a;
+    color-scheme: light;
+  }
+
+  body:has(#checklist[open]) > :not(#print-sheet),
+  #checklist::backdrop {
+    display: none;
+  }
+
+  #checklist[open] + #print-sheet {
+    display: block;
+    margin: 1cm;
+    font-size: 12pt;
+  }
+
+  #print-sheet h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #print-sheet p {
+    margin: 6px 0 18px;
+    color: #385069;
+  }
+
+  #print-sheet li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 12px;
+    padding-block: 10px;
+    break-inside: avoid;
+    border-bottom: 1px solid #ccd5de;
+    overflow-wrap: anywhere;
+  }
+
+  #print-sheet li::before {
+    content: "";
+    width: 1em;
+    height: 1em;
+    border: 1.5px solid;
+    border-radius: 3px;
+    align-self: start;
+    margin-top: .15em;
+    line-height: 1;
+    text-align: center;
+  }
+
+  #print-sheet .done::before {
+    content: "✓";
+  }
+
+  #print-sheet time {
+    white-space: nowrap;
+    font-size: 10pt;
+  }
 }
