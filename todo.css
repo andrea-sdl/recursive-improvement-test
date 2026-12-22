@@ -999,12 +999,12 @@ input::placeholder {
   margin-left: auto;
 }
 
-#search-toggle, #export {
+#search-toggle, #plan, #export {
   padding: 0;
   color: var(--blue);
 }
 
-#export:disabled {
+#plan:disabled, #export:disabled {
   color: var(--muted);
   opacity: .55;
   cursor: default;
@@ -1162,7 +1162,7 @@ li button svg {
   color: var(--muted);
 }
 
-#storage-warning, #edit-warning, #backup-error {
+#storage-warning, #edit-warning, #plan-warning, #backup-error {
   color: var(--danger);
 }
 
@@ -1190,6 +1190,94 @@ dialog form {
 
 dialog form h2 {
   width: 100%;
+}
+
+#planner h2 + p {
+  color: var(--text);
+  font-size: 14px;
+  margin-top: 6px;
+}
+
+#planner fieldset {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+
+.plan-summary, .plan-summary label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plan-summary {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 6px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.plan-summary label {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+#skip-to-date {
+  font-size: 14px;
+  color: var(--blue);
+}
+
+#skip-to-date:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+#skip-to-date:focus + span {
+  display: none;
+}
+
+.plan-options {
+  max-height: clamp(96px, 34dvh, 288px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+
+.plan-options label {
+  gap: 10px;
+  padding: 10px 6px;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.plan-options label:has(:checked), #planner [aria-pressed="true"] {
+  background: var(--tint);
+}
+
+.plan-options time {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#plan-more {
+  margin: 8px;
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+#plan-all:indeterminate::before {
+  content: "";
+  display: block;
+  margin: 9px auto;
+  width: 11px;
+  border-top: 2px solid var(--blue);
 }
 
 #paste form {
@@ -1271,7 +1359,7 @@ dialog form h2 {
   padding-block: 6px;
 }
 
-.paste-preview input[type="checkbox"], #checklist input[type="checkbox"] {
+.paste-preview input[type="checkbox"], #planner input[type="checkbox"], #checklist input[type="checkbox"] {
   border-radius: 6px;
 }
 
@@ -1472,7 +1560,7 @@ html:has(#notice:not([hidden])) {
   .brand { font-size: 18px; }
   .preview { gap: 12px; }
   .dates button { padding-inline: 5px; font-size: 13px; }
-  #paste, #checklist { padding: 18px; }
+  #paste, #planner, #checklist { padding: 18px; }
   .checklist-actions button { font-size: 14px; gap: 4px; }
   .checklist-actions button:not(.primary) { padding-inline: 2px; }
   .checklist-actions .primary { padding-inline: 10px; }
@@ -1509,7 +1597,7 @@ html:has(#notice:not([hidden])) {
 
 @container (width < 295px) {
   .filters > button[value] { flex-basis: auto; }
-  #search-toggle, #export { width: 34px; }
+  #search-toggle, #plan, #export { width: 34px; }
 }
 
 @media (scripting: none) {

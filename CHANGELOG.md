@@ -25,6 +25,8 @@
 
 ### To-do list
 
+- Added **Plan tasks** between **Search tasks** and **Export checklist**. Pick unfinished tasks from the current view and set one due date for the group. **Select all** includes matches beyond the first 100. Press Tab from **Select all** to skip straight to the date controls.
+- Choose **No date** and **Remove dates** to clear deadlines. Leaving the field blank keeps existing dates safe. Changes preserve task order, search and the new task draft. **Undo** restores the previous list until the next list change, dismissal or reload. If another tab updates the list during selection, reopen the planner before applying changes.
 - **Paste list** now opens UTF-8 `.txt` and `.md` checklists up to 1 MiB on your device. If you’ve already typed some lines, **Append file** adds the file below them. Review the preview before choosing **Add to list**. **Undo** removes the whole group.
 - Turn on **Read dates** to import `Visit Café Luna (due 2028-02-29)` as **Visit Café Luna** with an editable deadline. The preview counts due dates across all lines and highlights them in the first five. Invalid dates and lines consisting only of a date stay as text. The option is off by default so ordinary pastes keep their titles.
 - Added **Previous deadline** and **Next deadline** to **Calendar**. Each button shows the date it will take you to. They skip empty days and completed tasks, follow your search and move keyboard focus to the selected day.
@@ -65,6 +67,14 @@ All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, i
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
+
+#### Planning several tasks
+
+Opened `index.html` directly in headless Chromium 161. The [planner checks](tests/planner.spec.js) cover selection across batches, calendar scope, cancellation, undo and changes from another tab.
+
+1. Use **Paste list** with **Read dates** on. Include `Visit Café Luna (due 2028-02-29)`, `Sketch café`, `- [x] Café review` and `Send invitations to the opening at the café (due 2028-03-01)` on separate lines. Search tasks for `cafe` and type `Draft` in **New task**. Open **Plan tasks** with Enter, press Space on **Select all**, then choose **Tomorrow** and **Apply date**. Three tasks show **Due tomorrow**. The completed review and draft stay unchanged. Press Enter on **Undo** and reload. The two original dates return and the sketch stays undated.
+2. Select all in a list with two dated and two undated tasks. Press Tab and Enter on **Skip to due date**. Focus moves to the date field. Choose **No date**, then **Remove dates**. The notice reports two updates and all four tasks are undated after reload.
+3. Inspected light and dark screenshots and checked widths from 320 to 1440 pixels. A 160-character title wrapped without horizontal scrolling. The planner and its actions fit at 320 × 568 pixels.
 
 #### Opening saved checklists
 

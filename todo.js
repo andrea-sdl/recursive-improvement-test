@@ -16,6 +16,8 @@ const empty = document.querySelector('#empty');
 const filters = document.querySelectorAll('.filters button[value]');
 const schedule = document.querySelector('.schedule');
 const searchToggle = document.querySelector('#search-toggle');
+const planButton = document.querySelector('#plan');
+const planner = document.querySelector('#planner');
 const exportButton = document.querySelector('#export');
 const checklist = document.querySelector('#checklist');
 const taskSearch = document.querySelector('#task-search');
@@ -195,7 +197,7 @@ function writeTasks(items) {
 }
 
 function saveTasks() {
-  // Undoing an import after an edit would discard the new work.
+  // Restoring an old list after an edit would discard the new work.
   if (previousTasks) clearNotice();
   unsaved = true;
   if (!unreadable) {
@@ -252,6 +254,8 @@ function render() {
   if (filter === 'completed') matchingTasks = found.filter(task => task.done);
   if (filter === 'calendar') matchingTasks = renderCalendar(byDate.due.concat(byDate.upcoming));
   else if (dateView) matchingTasks = byDate[filter].sort((a, b) => a.due.localeCompare(b.due));
+  planButton.disabled = !matchingTasks.some(task => !task.done);
+  if (planner.open) invalidatePlan();
   exportButton.disabled = matchingTasks.length === 0;
   if (checklist.open) document.querySelector('#checklist-change').hidden = false;
   clearButton.hidden = dateView;

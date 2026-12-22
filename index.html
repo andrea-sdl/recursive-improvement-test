@@ -13,6 +13,7 @@
   <script defer src="paste.js"></script>
   <script defer src="calendar.js"></script>
   <script defer src="todo.js"></script>
+  <script defer src="planner.js"></script>
   <script defer src="checklist.js"></script>
 </head>
 <body id="home">
@@ -147,6 +148,12 @@
               <path d="m15 15 6 6"/>
             </svg>
           </button>
+          <button id="plan" class="icon-button" aria-label="Plan tasks" title="Plan tasks" aria-haspopup="dialog" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3"/>
+              <path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>
+            </svg>
+          </button>
           <button id="export" class="icon-button" aria-label="Export checklist" title="Export checklist" aria-haspopup="dialog" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 15V3m-5 5 5-5 5 5M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>
@@ -256,6 +263,27 @@
       <p id="edit-warning" hidden role="alert">The list changed in another tab. Copy your draft, then cancel and reopen the task to edit the latest version.</p>
       <button type="button" id="cancel">Cancel</button>
       <button class="primary" value="save">Save</button>
+    </form>
+  </dialog>
+  <dialog id="planner" aria-labelledby="planner-title">
+    <h2 id="planner-title">Plan tasks</h2>
+    <p>Choose active tasks from this view.</p>
+    <p id="plan-warning" role="alert" hidden>The list changed. Reopen Plan tasks to review it.</p>
+    <form method="dialog">
+      <fieldset>
+        <div class="plan-summary">
+          <label><input id="plan-all" type="checkbox" autofocus> Select all</label>
+          <button id="skip-to-date" type="button">Skip to due date</button>
+          <span role="status"></span>
+        </div>
+        <div class="plan-options">
+          <ul aria-label="Active tasks in this view"></ul>
+          <button id="plan-more" type="button">Show more active tasks</button>
+        </div>
+        <div class="dates"></div>
+      </fieldset>
+      <button id="cancel-plan" type="button">Cancel</button>
+      <button class="primary" disabled>Apply date</button>
     </form>
   </dialog>
   <dialog id="paste" aria-labelledby="paste-title">
