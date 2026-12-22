@@ -21,6 +21,9 @@ function restoreTheme() {
 // Set the palette before loading the stylesheet to avoid a flash on navigation.
 restoreTheme();
 systemTheme.addEventListener('change', applyTheme);
+window.addEventListener('storage', event => {
+  if (event.key === themeKey || event.key === null) restoreTheme();
+});
 window.addEventListener('pageshow', event => {
   if (event.persisted) restoreTheme();
 });

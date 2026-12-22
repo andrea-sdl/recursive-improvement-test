@@ -8,6 +8,7 @@
   <link rel="icon" href="sunrise.svg">
   <script src="scripts.js"></script>
   <link rel="stylesheet" href="todo.css">
+  <script defer src="comparison.js"></script>
 </head>
 <body>
   <header>
@@ -33,9 +34,20 @@
     <article>
       <p class="category">Design</p>
       <h1>One coast, two skies</h1>
-      <img src="moonlight.svg" alt="A sailboat crossing a moonlit bay." width="320" height="240">
+      <figure class="comparison">
+        <div class="bay">
+          <div class="coast" role="img" aria-label="The same sailboat and lighthouse in daylight on the left and moonlight on the right."></div>
+          <input type="range" min="0" max="100" value="36" aria-label="Daylight visible" aria-describedby="compare-hint" hidden>
+          <div class="divider" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="m8 7-5 5 5 5m8-10 5 5-5 5"/>
+            </svg>
+          </div>
+        </div>
+        <figcaption id="compare-hint" hidden>Drag the divider or use the arrow keys to compare day and night.</figcaption>
+      </figure>
       <p>There’s a small trick in the illustration at the top of this blog. The sun and the moon are the same circle.</p>
-      <p>Try switching themes on the <a href="index.html">home page</a>. Keep an eye on the hills behind the water. As the sky gets darker, the hills start to disappear into it. That change in contrast does a lot of the work of making the bay feel farther away.</p>
+      <p>Look at the hills behind the water. On the night side, they almost disappear into the sky. That change in contrast does a lot of the work of making the bay feel farther away.</p>
       <h2>Painting with light</h2>
       <p>The daytime sky fades from pale blue to cream. At night, those two colors change to navy and a dusty blue. The circle goes from gold to the color of warm paper. A handful of stars appear, and the clouds almost vanish.</p>
       <p>Look closely at the broken line of light on the water. Those little strokes stay exactly the same color. Against a bright sea they look like sun glare. Against a dark one they become a path of moonlight.</p>

@@ -1,4 +1,5 @@
 const storageKey = 'blog.tasks.v1';
+const conflictWarning = 'Another tab changed the list. Copy your unsaved changes before reloading.';
 const storageWarning = document.querySelector('#storage-warning');
 const list = document.querySelector('#list');
 const template = document.querySelector('#task');
@@ -10,38 +11,58 @@ const filters = document.querySelectorAll('.filters button');
 const clearButton = document.querySelector('#clear');
 const dialog = document.querySelector('dialog');
 const editInput = dialog.querySelector('input');
+const editWarning = dialog.querySelector('#edit-warning');
+const saveButton = dialog.querySelector('[value="save"]');
 const notice = document.querySelector('#notice');
 
-let tasks = loadTasks();
+let savedList;
+let unsaved = false;
+let tasks = loadTasks() ?? readTasks(null);
 let filter = 'all';
 let removed = [];
 
 function loadTasks() {
-  const starterTasks = [
-    { title: 'Redo the design', done: false },
-    { title: 'Work on the blog', done: true }
-  ];
-
   let saved;
   try {
     saved = localStorage.getItem(storageKey);
   } catch {
     showWarning('Browser storage is unavailable. Changes will last until you reload.');
-    return starterTasks;
+    return;
   }
-  if (saved === null) return starterTasks;
+  if (saved === savedList) return;
+  if (unsaved) {
+    showWarning(conflictWarning);
+    return;
+  }
 
+  savedList = saved;
   try {
-    const items = JSON.parse(saved);
-    const valid = Array.isArray(items) && items.every(item =>
-      typeof item?.title === 'string' && item.title.trim() && typeof item.done === 'boolean'
-    );
-    if (valid) return items;
+    const items = readTasks(saved);
+    storageWarning.hidden = true;
+    return items;
   } catch {
-    // Treat unreadable JSON and invalid task records the same way.
+    showWarning('Couldn’t read the saved list. Changing this list will replace it.');
   }
-  showWarning('Couldn’t read the saved list. Changing the starter tasks will replace it.');
-  return starterTasks;
+}
+
+function refreshTasks() {
+  const updated = loadTasks();
+  if (!updated) return;
+  tasks = updated;
+
+  // Row positions and deleted task indexes belong to the previous list.
+  const focused = document.activeElement;
+  const lostFocus = list.contains(focused) || notice.contains(focused);
+  removed = [];
+  notice.hidden = true;
+  if (dialog.open) {
+    editWarning.hidden = false;
+    saveButton.disabled = true;
+  }
+  render();
+  if (lostFocus || (focused === clearButton && clearButton.disabled)) {
+    titleInput.focus({ preventScroll: true });
+  }
 }
 
 function showWarning(message) {
@@ -50,9 +71,18 @@ function showWarning(message) {
 }
 
 function saveTasks() {
+  unsaved = true;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(tasks));
-    storageWarning.hidden = true;
+    // A storage event can still be queued when the user acts.
+    if (localStorage.getItem(storageKey) !== savedList) {
+      showWarning(conflictWarning);
+    } else {
+      const saved = JSON.stringify(tasks);
+      localStorage.setItem(storageKey, saved);
+      savedList = saved;
+      unsaved = false;
+      storageWarning.hidden = true;
+    }
   } catch {
     showWarning('Couldn’t save your changes. They’ll last until you reload.');
   }
@@ -103,10 +133,16 @@ function createRow(task, position) {
   });
   edit.addEventListener('click', () => {
     editInput.value = task.title;
+    editWarning.hidden = true;
+    saveButton.disabled = false;
     dialog.returnValue = '';
     dialog.showModal();
     editInput.select();
     dialog.onclose = () => {
+      if (!edit.isConnected) {
+        titleInput.focus();
+        return;
+      }
       if (dialog.returnValue !== 'save') return;
       task.title = editInput.value.trim();
       saveTasks();
@@ -177,6 +213,13 @@ document.querySelector('#add-task').addEventListener('submit', event => {
   saveTasks();
   titleInput.value = '';
   titleInput.focus();
+});
+
+window.addEventListener('storage', event => {
+  if (event.key === storageKey || event.key === null) refreshTasks();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) refreshTasks();
 });
 
 render();

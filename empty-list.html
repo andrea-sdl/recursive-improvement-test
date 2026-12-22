@@ -8,6 +8,8 @@
   <link rel="icon" href="sunrise.svg">
   <script src="scripts.js"></script>
   <link rel="stylesheet" href="todo.css">
+  <script defer src="task-data.js"></script>
+  <script defer src="storage-example.js"></script>
 </head>
 <body>
   <header>
@@ -39,6 +41,20 @@
       <h2>Two kinds of empty</h2>
       <p>On a first visit, the browser has no saved list. Ask for it with <code>localStorage.getItem()</code> and the answer is <code>null</code>. This is a good time to show examples.</p>
       <p>After the last task is deleted, the browser has a list with zero items. The browser stores it as <code>[]</code>. Those two brackets are a record of a decision. Loading the examples again would undo it.</p>
+      <fieldset class="example" hidden>
+        <legend>Try a sample list</legend>
+        <div class="cases">
+          <label><input type="radio" name="example" value="new" checked>First visit</label>
+          <label><input type="radio" name="example" value="saved">One task</label>
+          <label><input type="radio" name="example" value="empty">Empty list</label>
+        </div>
+        <div role="status" aria-atomic="true">
+          <strong>What getItem() returns</strong>
+          <code></code>
+          <strong>After reload</strong>
+          <div class="result"></div>
+        </div>
+      </fieldset>
       <h2>The last step of the test</h2>
       <p>In a fresh browser profile, open the <a href="index.html#tasks">to-do list</a>, check “Redo the design” and choose “Clear completed.” The list should be empty. Now reload the page.</p>
       <p>That last step is the interesting one. It tells you whether the page remembers what you did after all the checkboxes are gone.</p>

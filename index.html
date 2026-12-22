@@ -8,6 +8,7 @@
   <link rel="icon" href="sunrise.svg">
   <script src="scripts.js"></script>
   <link rel="stylesheet" href="todo.css">
+  <script defer src="task-data.js"></script>
   <script defer src="todo.js"></script>
 </head>
 <body id="home">
@@ -112,6 +113,7 @@
     <form id="edit-task" method="dialog">
       <h2 id="edit-title">Edit task</h2>
       <input type="text" aria-label="Task title" required pattern=".*\S.*" title="Enter a task with at least one non-space character." autofocus>
+      <p id="edit-warning" hidden role="alert">The list changed in another tab. Copy your draft, then cancel and reopen the task to edit the latest version.</p>
       <button type="button" id="cancel">Cancel</button>
       <button class="primary" value="save">Save</button>
     </form>
