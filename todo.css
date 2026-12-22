@@ -481,12 +481,12 @@ h3 {
   min-width: 0;
 }
 
-.summary, .progress, #add-task, .primary, .toolbar, .filters, li, li label {
+.summary, .progress, #add-task, .primary, .filters, #list li, li label, .list-actions {
   display: flex;
   align-items: center;
 }
 
-.summary, .toolbar {
+.summary, .list-actions {
   justify-content: space-between;
 }
 
@@ -561,20 +561,42 @@ input::placeholder {
   color: var(--card);
 }
 
-.toolbar {
+.filters {
+  gap: 4px;
+  flex-wrap: wrap;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
 }
 
-.filters {
-  gap: 2px;
-}
-
-.toolbar button {
+.filters button, .list-actions button {
   color: var(--muted);
   font-size: 14px;
   padding: 7px 10px;
   border-radius: 24px;
+}
+
+.filters span {
+  margin-left: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.list-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+#backups, #download {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+  padding: 9px;
+  margin-left: -9px;
+}
+
+#backups svg, #download svg {
+  width: 18px;
+  height: 18px;
 }
 
 .filters [aria-pressed="true"] {
@@ -603,7 +625,7 @@ ul {
   padding: 0;
 }
 
-li + li {
+#list li + li {
   border-top: 1px solid var(--line);
 }
 
@@ -666,7 +688,7 @@ li button svg {
   color: var(--muted);
 }
 
-#storage-warning, #edit-warning {
+#storage-warning, #edit-warning, #backup-error {
   color: var(--danger);
 }
 
@@ -684,7 +706,7 @@ dialog::backdrop {
   background: #0b1c3080;
 }
 
-#edit-task {
+dialog form {
   display: flex;
   align-items: center;
   justify-content: end;
@@ -692,8 +714,67 @@ dialog::backdrop {
   gap: 20px;
 }
 
-#edit-task h2 {
+dialog form h2 {
   width: 100%;
+}
+
+#backup p, #sample {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+#backup > h2 + p, #preview, #sample {
+  color: var(--text);
+}
+
+#download {
+  margin-top: 6px;
+}
+
+#backup label {
+  display: block;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  margin: 12px 0;
+  font-weight: 600;
+}
+
+#backup-file {
+  width: 100%;
+  font-size: 14px;
+}
+
+#backup-file::file-selector-button {
+  color: var(--blue);
+  background: var(--tint);
+  padding: 10px 14px;
+  margin-right: 10px;
+  border-radius: 9px;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+#sample {
+  max-height: 8em;
+  overflow: auto;
+  padding-left: 24px;
+  margin-bottom: 0;
+  font-size: 14px;
+}
+
+#backup form {
+  margin-top: 24px;
+}
+
+#download-original, #more {
+  color: var(--blue);
+  text-decoration: underline;
+  margin-bottom: 14px;
+}
+
+html:has(#notice:not([hidden])) {
+  scroll-padding-bottom: 80px;
 }
 
 #notice {
@@ -743,7 +824,7 @@ dialog::backdrop {
   #tasks { padding: 22px 20px 10px; border-radius: 17px; }
   h2 { font-size: 28px; }
   .filters { gap: 0; }
-  .toolbar button { padding: 7px 10px; font-size: 13px; }
+  .filters button, .list-actions button { padding: 7px 8px; font-size: 13px; }
   li label { gap: 10px; font-size: 16px; }
 }
 
@@ -762,10 +843,9 @@ dialog::backdrop {
   #add-task { gap: 8px; margin-block: 18px 12px; }
   .primary { padding: 0 12px; gap: 4px; font-size: 14px; }
   input[type="text"] { padding-inline: 10px; }
-  .toolbar { padding-bottom: 10px; }
-  #tasks { padding-inline: 15px; padding-bottom: 48px; }
-  #clear { position: absolute; bottom: 10px; right: 15px; }
-  li { margin-right: -6px; }
+  .filters { padding-bottom: 10px; }
+  #tasks { padding-inline: 15px; }
+  #list li { margin-right: -6px; }
 }
 
 @media (max-width: 389px) {
@@ -779,7 +859,7 @@ dialog::backdrop {
 }
 
 @media (scripting: none) {
-  #theme, .progress, #add-task, .toolbar { display: none; }
+  #theme, .progress, #add-task, .filters, .list-actions { display: none; }
   noscript { display: block; margin-top: 12px; }
 }
 

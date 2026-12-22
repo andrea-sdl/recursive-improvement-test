@@ -19,6 +19,10 @@
 
 ### To-do list
 
+- Added **Backups** below the list. **Download list** saves every task in order, including completed, filtered and unsaved tasks, to a local JSON file. The file stays on your device.
+- Added a restore preview for JSON files up to 8 MiB. **Replace list** shows a warning for empty backups. You can undo a replacement until you change the list, dismiss the notice or reload. If another tab changes the list during preview, choose the file again.
+- Protected unreadable saved data from accidental overwrites. You can download the original data and keep working in the current tab. Explicitly replacing unreadable data is permanent.
+- Added counts to **All**, **Active** and **Completed**. Large lists show 100 matches at a time. **Show more tasks** moves keyboard focus to the first newly displayed task. **Clear completed** still applies to the whole list.
 - Fixed a bug where adding a task in a second tab could erase changes from the first. Open tabs now pick up saved changes while keeping the current filter and new task draft.
 - Protected open edits when another tab updates the list. The editor keeps the draft available to copy and disables **Save** until you reopen the task. If a save fails, a warning explains that the changes are still in the current tab.
 - Fixed startup so the two original tasks can be checked, edited, and deleted as soon as the page loads.
@@ -29,6 +33,18 @@
 ### Browser checks
 
 Verified in headless Chrome 158 using `index.html` in a temporary browser profile.
+
+#### Backups and recovery
+
+1. Select **Active**, open **Backups** with Enter and choose **Download list**. The file contains both starter tasks. Press Escape, add a third task, then choose the downloaded file under **Restore from a backup**. **Cancel** keeps all three. **Replace list** restores the two starter tasks and focuses **Undo**. Press Enter to bring the third task back.
+2. Choose a file containing `[]`, then choose a file with a blank task title. **Replace list** becomes disabled. Choose `[]` again, confirm the warning and reload. The list stays empty.
+3. Preview a file in one tab and add a task in another. The first tab disables **Replace list** and shows the new task after Escape.
+4. In a disposable profile, set `blog.tasks.v1` in local storage to `{broken`, reload and add a task. **Download unreadable data** returns the original text. **Backups** → **Download list** includes the new task. Restoring that download and reloading clears the warning and keeps the new task.
+5. Fill the test profile’s local storage and try to replace the list with a larger backup. The dialog reports the save failure and keeps the previous list. A new task added in that tab still appears in the download.
+6. Restore 302 tasks, half completed. **Show more tasks** reveals another 100 and focuses task 101. Select **Completed**, clear all 151 completed tasks, then undo and download. The file contains all 302 tasks.
+7. Check the dialog and list at widths from 320 to 1440 pixels in light and dark modes. Long titles wrap and neither the page nor the dialog scrolls horizontally.
+
+The [browser regression tests](tests/backups.spec.js) use Playwright and Chromium. With both available, run `playwright test tests/backups.spec.js`. The site still opens directly without installing anything.
 
 #### Interactive posts
 

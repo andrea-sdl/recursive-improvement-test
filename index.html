@@ -76,17 +76,25 @@
             Add task
           </button>
         </form>
-        <div class="toolbar">
-          <div class="filters" role="group" aria-label="Filter tasks">
-            <button value="all" aria-pressed="true">All</button>
-            <button value="active" aria-pressed="false">Active</button>
-            <button value="completed" aria-pressed="false">Completed</button>
-          </div>
+        <div class="filters" role="group" aria-label="Filter tasks">
+          <button value="all" aria-pressed="true">All <span></span></button>
+          <button value="active" aria-pressed="false">Active <span></span></button>
+          <button value="completed" aria-pressed="false">Completed <span></span></button>
+        </div>
+        <p id="storage-warning" hidden role="alert"></p>
+        <button id="download-original" hidden>Download unreadable data</button>
+        <ul id="list" aria-label="Tasks"></ul>
+        <button id="more" hidden>Show more tasks</button>
+        <p id="empty" hidden></p>
+        <div class="list-actions">
+          <button id="backups" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 4h18v5H3zM5 9v11h14V9m-9 4h4"/>
+            </svg>
+            Backups
+          </button>
           <button id="clear" disabled>Clear completed</button>
         </div>
-        <ul id="list" aria-label="Tasks"></ul>
-        <p id="empty" hidden></p>
-        <p id="storage-warning" hidden role="alert"></p>
         <noscript>Enable JavaScript to use the to-do list.</noscript>
       </section>
     </div>
@@ -109,13 +117,34 @@
       </button>
     </li>
   </template>
-  <dialog aria-labelledby="edit-title">
+  <dialog id="editor" aria-labelledby="edit-title">
     <form id="edit-task" method="dialog">
       <h2 id="edit-title">Edit task</h2>
       <input type="text" aria-label="Task title" required pattern=".*\S.*" title="Enter a task with at least one non-space character." autofocus>
       <p id="edit-warning" hidden role="alert">The list changed in another tab. Copy your draft, then cancel and reopen the task to edit the latest version.</p>
       <button type="button" id="cancel">Cancel</button>
       <button class="primary" value="save">Save</button>
+    </form>
+  </dialog>
+  <dialog id="backup" aria-labelledby="backup-title">
+    <h2 id="backup-title">Task backups</h2>
+    <p>Save all tasks as a JSON file, including those hidden by a filter.</p>
+    <button id="download" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+      </svg>
+      Download list
+    </button>
+    <label for="backup-file">Restore from a backup</label>
+    <input id="backup-file" type="file" accept=".json,application/json">
+    <div role="status" aria-atomic="true">
+      <p id="preview"></p>
+      <ol id="sample"></ol>
+    </div>
+    <p id="backup-error" role="alert" hidden></p>
+    <form method="dialog">
+      <button>Cancel</button>
+      <button id="restore" class="primary" type="button" disabled>Replace list</button>
     </form>
   </dialog>
   <div id="notice" hidden>
