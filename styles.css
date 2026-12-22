@@ -131,7 +131,8 @@
   }
 
   button,
-  input {
+  input,
+  select {
     font: inherit;
     color: inherit;
   }
@@ -377,11 +378,12 @@
     display: grid;
     gap: 0.35rem;
 
-    span {
+    > span {
       color: var(--quiet);
     }
 
-    input {
+    input,
+    select {
       width: 100%;
       min-height: 3rem;
       padding: 0.5rem 0.85rem;
@@ -426,6 +428,10 @@
       max-width: 26rem;
     }
 
+    .topic {
+      flex: 0 1 14rem;
+    }
+
     fieldset {
       display: flex;
       flex-wrap: wrap;
@@ -443,6 +449,40 @@
     }
   }
 
+  /* The list of topics. Browsers that can't style it show their own. */
+  .topic select {
+    cursor: pointer;
+
+    @supports (appearance: base-select) {
+      &,
+      &::picker(select) {
+        appearance: base-select;
+      }
+
+      align-items: center;
+
+      &::picker(select) {
+        margin-block: 0.35rem;
+        padding: 0;
+        border: 1px solid var(--control-line);
+        border-radius: 0;
+        background: var(--paper);
+        color: var(--text);
+      }
+
+      option {
+        min-height: 2.75rem;
+        padding: 0.5rem 0.85rem;
+
+        &:is(:hover, :focus-visible) {
+          outline: 0;
+          background: var(--text);
+          color: var(--paper);
+        }
+      }
+    }
+  }
+
   .chip {
     position: relative;
     display: grid;
@@ -453,6 +493,11 @@
     color: var(--ink, var(--text));
     font-family: var(--face, inherit);
     cursor: pointer;
+
+    span {
+      /* Centres the letters themselves, whatever room the typeface leaves around them. */
+      text-box: trim-both cap alphabetic;
+    }
 
     input {
       position: absolute;
@@ -682,6 +727,69 @@
     }
   }
 
+  /* The sections of a longer post, beside the text where there is room. */
+  .contents {
+    display: none;
+  }
+
+  @media (width >= 72rem) {
+    article:has(> .contents) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, calc(38rem + 2 * var(--gutter))) minmax(0, 1fr);
+
+      > .cover {
+        grid-column: 1 / -1;
+      }
+
+      > .prose {
+        grid-column: 2;
+        width: 100%;
+      }
+    }
+
+    .contents {
+      display: block;
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: 100vh;
+      padding: clamp(2.5rem, 6vw, 5rem) var(--gutter) 2rem 0;
+      overflow-y: auto;
+
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        /* The browser keeps track of the section on screen. */
+        scroll-target-group: auto;
+      }
+
+      a {
+        display: block;
+        padding: 0.4rem 0 0.4rem 1rem;
+        border-left: 3px solid var(--line);
+        color: var(--quiet);
+        text-decoration: none;
+        overflow-wrap: break-word;
+
+        &:hover {
+          color: var(--text);
+          text-decoration: underline;
+          text-underline-offset: 0.25em;
+        }
+
+        &:focus-visible {
+          outline-offset: -3px;
+        }
+
+        &:target-current {
+          border-color: var(--link);
+          color: var(--text);
+        }
+      }
+    }
+  }
+
   .prose {
     max-width: calc(38rem + 2 * var(--gutter));
     margin-inline: auto;
@@ -692,8 +800,10 @@
       margin-top: 1.25em;
     }
 
-    .same-design {
+    .similar {
       margin-top: 3rem;
+      padding: 0;
+      list-style: none;
       font: 1.0625rem/1.5 var(--ui);
     }
 
@@ -813,7 +923,8 @@
 @media print {
   .site-header,
   .around,
-  .same-design,
+  .contents,
+  .similar,
   .drawing {
     display: none;
   }

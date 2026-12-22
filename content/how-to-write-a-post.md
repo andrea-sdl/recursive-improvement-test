@@ -2,6 +2,7 @@
 title: How to write a post
 description: One Markdown file in, one page out.
 date: 2026-12-22
+topics: [Writing, Getting started]
 design: citrus
 ---
 
@@ -18,17 +19,22 @@ The top of the file, between two lines of dashes, says what the post is:
 title: How to write a post
 description: One Markdown file in, one page out.
 date: 2026-12-22
+topics: [Writing, Getting started]
 design: citrus
 ---
 ```
 
 Only the title and the date are required. Add `draft: true` to keep a post off the site until it is ready. The [design](every-post-has-its-own-design.md#the-eight-designs) can be left out too.
 
+Topics say what a post is about. Each one leads to all the posts that share it, and a new topic exists as soon as a post uses it. Write it the same way every time: the build stops if one post says `Food` and another `food`.
+
 ## Then write
 
 Everything below is [Markdown](https://commonmark.org/help/). Leave an empty line between paragraphs, and use two hash signs for a heading.
 
 > A line that starts with an angle bracket becomes a quote like this one.
+
+With three headings or more, the post also shows a list of its sections beside the text on wide screens.
 
 Lists, tables, images, code and task lists work too.
 

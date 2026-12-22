@@ -2,6 +2,7 @@
 title: Every post has its own design
 description: Eight designs to start from, and how a post makes one its own.
 date: 2026-12-22
+topics: [Design, Getting started]
 design: harbor
 ---
 

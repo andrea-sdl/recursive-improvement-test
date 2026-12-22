@@ -28,6 +28,13 @@
 <h1>All posts</h1>
 <form class="filters" role="search" hidden>
   <label class="field"><span>Search posts</span><input type="search" name="q" autocomplete="off"></label>
+  <label class="field topic"><span>Topic</span><select name="topic">
+    <option value="">All</option>
+    <option value="design">Design</option>
+    <option value="getting-started">Getting started</option>
+    <option value="privacy">Privacy</option>
+    <option value="writing">Writing</option>
+  </select></label>
   <fieldset>
     <legend>Design</legend>
     <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
@@ -44,14 +51,15 @@
 <div class="results">
   <p class="found" role="status">3 posts</p>
   <button class="text-button" id="random" type="button" hidden>Open a random one</button>
+  <button class="text-button" id="clear" type="button" hidden>Show all posts</button>
 </div>
 
 <section class="year" id="y2026">
 <h2>2026</h2>
 <ul>
-<li data-design="harbor"><a href="every-post-has-its-own-design.html"><span class="swatch"></span><span class="row-title">Every post has its own design</span><time datetime="2026-12-22">Dec 22</time></a></li>
-<li data-design="citrus"><a href="how-to-write-a-post.html"><span class="swatch"></span><span class="row-title">How to write a post</span><time datetime="2026-12-22">Dec 22</time></a></li>
-<li data-design="moss"><a href="where-the-to-do-list-lives.html"><span class="swatch"></span><span class="row-title">Where the <span class="whole">to-do</span> list lives</span><time datetime="2026-12-22">Dec 22</time></a></li>
+<li data-design="harbor" data-topics="design getting-started"><a href="every-post-has-its-own-design.html"><span class="swatch"></span><span class="row-title">Every post has its own design</span><time datetime="2026-12-22">Dec 22</time></a></li>
+<li data-design="citrus" data-topics="writing getting-started"><a href="how-to-write-a-post.html"><span class="swatch"></span><span class="row-title">How to write a post</span><time datetime="2026-12-22">Dec 22</time></a></li>
+<li data-design="moss" data-topics="privacy getting-started"><a href="where-the-to-do-list-lives.html"><span class="swatch"></span><span class="row-title">Where the <span class="whole">to-do</span> list lives</span><time datetime="2026-12-22">Dec 22</time></a></li>
 </ul>
 </section>
 </main>

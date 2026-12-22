@@ -14,7 +14,8 @@ import "../shared.js";
 const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
 
 const POSTS_ON_HOME = 6;
-const SETTINGS = ["title", "date", "description", "design", "colours", "draft"];
+const SECTIONS_FOR_CONTENTS = 3;
+const SETTINGS = ["title", "date", "description", "topics", "design", "colours", "draft"];
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
 const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
@@ -44,6 +45,9 @@ export function contrast(a, b) {
   return (bright + 0.05) / (dark + 0.05);
 }
 
+/** A topic as it is written in addresses: "Getting started" becomes "getting-started". */
+export const topicKey = (topic) => topic.normalize("NFC").toLowerCase().replace(/[\s-]+/g, "-");
+
 /** Splits a Markdown file into its front matter and body, and checks both. */
 export function parsePost(slug, source) {
   const fail = (why) => {
@@ -70,6 +74,7 @@ export function parsePost(slug, source) {
   const { title, date, colours, draft = false } = meta;
   const description = meta.description ?? "";
   const design = meta.design ?? designFor(slug);
+  const topics = meta.topics ?? [];
   if (!title) fail("needs a title");
   const day = String(date ?? "");
   const parsed = new Date(`${day}T00:00:00Z`);
@@ -77,6 +82,9 @@ export function parsePost(slug, source) {
     fail("needs a real date written as YYYY-MM-DD");
   }
   if (!designNames.includes(design)) fail(`unknown design "${design}", pick one of ${designNames.join(", ")}`);
+  if (!Array.isArray(topics) || !topics.every((topic) => ["string", "number"].includes(typeof topic) && String(topic).trim())) {
+    fail('"topics" must be a list, such as [Food, Travel]');
+  }
   if (typeof draft !== "boolean") fail(`"draft" must be true or false, not "${draft}"`);
   if (colours !== undefined) {
     if (!Array.isArray(colours) || colours.length !== 3 || !colours.every((colour) => /^#[0-9a-f]{6}$/i.test(colour))) {
@@ -93,6 +101,7 @@ export function parsePost(slug, source) {
     title: String(title),
     description: String(description),
     date: day,
+    topics: [...new Set(topics.map((topic) => String(topic).trim()))],
     design,
     colours,
     draft,
@@ -109,6 +118,22 @@ export function parsePost(slug, source) {
 
 /** Newest first; same-day posts by file name, so the order never wobbles. */
 export const byNewest = (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug);
+
+/** Every topic in use, as a sorted map of address to name. Stops at a topic spelt in two ways, which would split it. */
+export function topicsOf(posts) {
+  const first = new Map();
+  for (const { slug, topics } of posts) {
+    for (const name of topics) {
+      const key = topicKey(name);
+      const seen = first.get(key);
+      if (!seen) first.set(key, { name, slug });
+      else if (seen.name !== name) {
+        throw new Error(`content/${slug}.md: the topic "${name}" is written "${seen.name}" in content/${seen.slug}.md, use the same spelling`);
+      }
+    }
+  }
+  return new Map([...first].map(([key, { name }]) => [key, name]).sort((a, b) => a[1].localeCompare(b[1], "en")));
+}
 
 const longDate = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -173,6 +198,15 @@ ${body}
 `;
 }
 
+/** Links to the sections of a post, for posts long enough to need them. */
+function contents(html) {
+  const sections = [...html.matchAll(/<h2 id="([^"]*)">([\s\S]*?)<\/h2>/g)];
+  if (sections.length < SECTIONS_FOR_CONTENTS) return "";
+  const items = sections.map(([, id, text]) => `<li><a href="#${id}">${text.replace(/<[^>]*>/g, "")}</a></li>`);
+  // After the text, so that a search that opens a post at a word finds it in the text first.
+  return `<nav class="contents" aria-label="In this post">\n<ul>\n${items.join("\n")}\n</ul>\n</nav>\n`;
+}
+
 function postPage(site, post, newer, older) {
   const around = [
     { post: older, label: "Older post" },
@@ -198,9 +232,11 @@ function postPage(site, post, newer, older) {
   ${drawing(post.design, post.slug)}
 </header>
 <div class="prose">
-${post.html}<p class="same-design"><a href="index.html?design=${post.design}">All posts in the ${designTitle(post.design)} design</a></p>
+${post.html}<ul class="similar">
+${post.topics.map((topic) => `<li><a href="index.html?topic=${escape(encodeURIComponent(topicKey(topic)))}">All posts about ${escape(topic)}</a></li>\n`).join("")}<li><a href="index.html?design=${post.design}">All posts in the ${designTitle(post.design)} design</a></li>
+</ul>
 </div>
-</article>
+${contents(post.html)}</article>
 </main>
 ${around.length ? `<nav class="bands around" aria-label="More posts">\n${bands(around)}\n</nav>` : ""}`,
   });
@@ -228,11 +264,11 @@ function missingPage(site) {
   });
 }
 
-function archivePage(site, posts) {
+function archivePage(site, posts, topics) {
   const years = Map.groupBy(posts, (post) => post.date.slice(0, 4));
   const used = designNames.filter((name) => posts.some((post) => post.design === name));
   const row = (post) =>
-    `<li ${look(post)}><a href="${post.slug}.html"><span class="swatch"></span><span class="row-title">${titleHtml(post.title)}</span>${time(post, shortDate)}</a></li>`;
+    `<li ${look(post)}${post.topics.length ? ` data-topics="${escape(post.topics.map(topicKey).join(" "))}"` : ""}><a href="${post.slug}.html"><span class="swatch"></span><span class="row-title">${titleHtml(post.title)}</span>${time(post, shortDate)}</a></li>`;
 
   return page({
     site,
@@ -245,7 +281,14 @@ function archivePage(site, posts) {
 <h1>All posts</h1>
 <form class="filters" role="search" hidden>
   <label class="field"><span>Search posts</span><input type="search" name="q" autocomplete="off"></label>
-  <fieldset>
+${
+    topics.size
+      ? `  <label class="field topic"><span>Topic</span><select name="topic">
+    <option value="">All</option>
+    ${[...topics].map(([key, name]) => `<option value="${escape(key)}">${escape(name)}</option>`).join("\n    ")}
+  </select></label>\n`
+      : ""
+  }  <fieldset>
     <legend>Design</legend>
     <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
     ${used.map((name) => `<label class="chip" data-design="${name}"><input type="radio" name="design" value="${name}"><span>${designTitle(name)}</span></label>`).join("\n    ")}
@@ -259,6 +302,7 @@ function archivePage(site, posts) {
 <div class="results">
   <p class="found" role="status">${countPosts(posts.length)}</p>
   <button class="text-button" id="random" type="button" hidden>Open a random one</button>
+  <button class="text-button" id="clear" type="button" hidden>Show all posts</button>
 </div>
 ${years.size > 1 ? `<nav class="years" aria-label="Years">\n${[...years.keys()].map((year) => `<a href="#y${year}">${year}</a>`).join("\n")}\n</nav>` : ""}
 ${[...years].map(([year, list]) => `<section class="year" id="y${year}">\n<h2>${year}</h2>\n<ul>\n${list.map(row).join("\n")}\n</ul>\n</section>`).join("\n")}
@@ -352,7 +396,7 @@ function feed(site, posts) {
     const url = `${site.url}/posts/${post.slug}.html`;
     // Feed readers show the post somewhere else, so its links need the full address.
     const html = post.html.replace(/(<[a-z][^>]*?\s(?:href|src)=")([^"]*)(?=")/g, (_, before, link) => before + escape(new URL(link.replaceAll("&amp;", "&"), url)));
-    return `<item><title>${escape(post.title)}</title><link>${escape(url)}</link><guid>${escape(url)}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate><description>${escape(post.description)}</description><content:encoded>${escape(html)}</content:encoded></item>`;
+    return `<item><title>${escape(post.title)}</title><link>${escape(url)}</link><guid>${escape(url)}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate>${post.topics.map((topic) => `<category>${escape(topic)}</category>`).join("")}<description>${escape(post.description)}</description><content:encoded>${escape(html)}</content:encoded></item>`;
   };
   return `<?xml version="1.0" encoding="UTF-8"?>
 ${WRITTEN} -->
@@ -399,7 +443,7 @@ export function render({ site, home, posts }) {
   const sorted = posts.toSorted(byNewest);
   const files = new Map([
     ["index.html", fillHome(home, sorted, settings)],
-    ["posts/index.html", archivePage(settings, sorted)],
+    ["posts/index.html", archivePage(settings, sorted, topicsOf(sorted))],
     ["posts/words.js", wordIndex(sorted)],
   ]);
   sorted.forEach((post, i) => files.set(`posts/${post.slug}.html`, postPage(settings, post, sorted[i - 1], sorted[i + 1])));

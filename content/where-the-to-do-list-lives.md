@@ -2,6 +2,7 @@
 title: Where the to-do list lives
 description: What the list on the home page remembers, and who can see it.
 date: 2026-12-22
+topics: [Privacy, Getting started]
 design: moss
 ---
 

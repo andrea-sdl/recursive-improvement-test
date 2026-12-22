@@ -17,6 +17,7 @@ This adds a draft to `content/`. You can also add the Markdown file yourself. It
 title: My first post
 date: 2026-12-22
 description: One sentence for the list of posts.   # optional
+topics: [Food, Travel]                             # optional
 design: harbor                                     # optional
 colours: ["#111111", "#f5f5f0", "#ff4b2b"]         # optional: background, text, accent
 draft: true                                        # optional, remove it to publish
@@ -26,6 +27,8 @@ Text goes here.
 ```
 
 Link to another post by its file name, `[like this](my-first-post.md)`. Pictures go in a folder called `images`: `![What it shows](../images/picture.jpg)`.
+
+Topics are what the post is about. All posts can be narrowed down to one, and a post links to the others that share its topics. A topic needs no setting up, but it has to be written the same way everywhere, capitals included.
 
 The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac`, `ice`, `rose` and `cocoa`. Without one, the post gets a design based on its file name.
 

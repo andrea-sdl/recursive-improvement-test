@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { brokenLinks, byNewest, contrast, fillHome, parsePost, render, sizePictures, titleHtml } from "../tools/build.js";
+import { brokenLinks, byNewest, contrast, fillHome, parsePost, render, sizePictures, titleHtml, topicsOf } from "../tools/build.js";
 import { slugOf, starter } from "../tools/new.js";
 
 const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
@@ -31,6 +31,7 @@ describe("reading a post", () => {
     ["a draft that isn't true or false", "a", "---\ntitle: A\ndate: 2026-01-02\ndraft: yes\n---\n", "true or false"],
     ["a misspelt setting", "a", "---\ntitle: A\ndate: 2026-01-02\nDraft: true\n---\n", 'unknown setting "Draft"'],
     ["front matter that isn't settings", "a", "---\nhello\n---\n", "must be lines"],
+    ["topics that aren't a list", "a", "---\ntitle: A\ndate: 2026-01-02\ntopics: Food\n---\n", "must be a list"],
     ["colours without quotes", "a", "---\ntitle: A\ndate: 2026-01-02\ncolours: #fff\n---\n", "three colours in quotes"],
     ["colours that can't be read", "a", '---\ntitle: A\ndate: 2026-01-02\ncolours: ["#ffffff", "#888888", "#ff0000"]\n---\n', "contrast 3.5"],
   ])("explains %s", (_, slug, source, message) => {
@@ -92,6 +93,40 @@ describe("writing pages", () => {
     expect(files.get("feed.xml")).toContain("<link>https://example.com/blog/posts/a.html</link>");
     expect(files.get("posts/a.html")).toContain('rel="canonical" href="https://example.com/blog/posts/a.html"');
     expect(files.get("index.html")).toContain('href="feed.xml"');
+  });
+});
+
+describe("topics and sections", () => {
+  test("topics are sorted, and one spelt in two ways is reported", () => {
+    const a = post("a", { meta: "topics: [Travel, C++, 2026]" });
+    expect([...topicsOf([a, post("b", { meta: "topics: [Getting started, Travel]" })])]).toEqual([
+      ["2026", "2026"],
+      ["c++", "C++"],
+      ["getting-started", "Getting started"],
+      ["travel", "Travel"],
+    ]);
+    expect(() => topicsOf([a, post("b", { meta: "topics: [travel]" })])).toThrow('content/b.md: the topic "travel" is written "Travel" in content/a.md');
+  });
+
+  test("a post links to its topics, and All posts can filter by them", () => {
+    const posts = [post("a", { meta: "topics: [C++ & <b>, Getting started]" }), post("b")];
+    const files = render({ site: { ...site, url: "https://example.com" }, home, posts });
+    expect(files.get("posts/a.html")).toContain('<a href="index.html?topic=c%2B%2B-%26-%3Cb%3E">All posts about C++ &amp; &lt;b&gt;</a>');
+    expect(files.get("posts/index.html")).toContain('data-topics="c++-&amp;-&lt;b&gt; getting-started"');
+    expect(files.get("posts/index.html")).toContain('<option value="getting-started">Getting started</option>');
+    expect(files.get("feed.xml")).toContain("<category>Getting started</category>");
+    expect(render({ site, home, posts: [post("b")] }).get("posts/index.html")).not.toContain("<select");
+  });
+
+  test("only posts with three sections or more list them", () => {
+    const page = (body) => render({ site, home, posts: [post("a", { body })] }).get("posts/a.html");
+    expect(page("## One\n\n## Two")).not.toContain('class="contents"');
+    const long = page("## One\n\n## Two & `code`\n\n### Not this\n\n## [Three](a.md)");
+    expect(long.match(/<li><a href="#.*/g)).toEqual([
+      '<li><a href="#one">One</a></li>',
+      expect.stringMatching(/>Two &amp; code<\/a>/),
+      '<li><a href="#three">Three</a></li>',
+    ]);
   });
 });
 

@@ -43,15 +43,18 @@
 title: How to write a post
 description: One Markdown file in, one page out.
 date: 2026-12-22
+topics: [Writing, Getting started]
 design: citrus
 ---
 </code></pre>
 <p>Only the title and the date are required. Add <code>draft: true</code> to keep a post off the site until it is ready. The <a href="every-post-has-its-own-design.html#the-eight-designs">design</a> can be left out too.</p>
+<p>Topics say what a post is about. Each one leads to all the posts that share it, and a new topic exists as soon as a post uses it. Write it the same way every time: the build stops if one post says <code>Food</code> and another <code>food</code>.</p>
 <h2 id="then-write">Then write</h2>
 <p>Everything below is <a href="https://commonmark.org/help/">Markdown</a>. Leave an empty line between paragraphs, and use two hash signs for a heading.</p>
 <blockquote>
 <p>A line that starts with an angle bracket becomes a quote like this one.</p>
 </blockquote>
+<p>With three headings or more, the post also shows a list of its sections beside the text on wide screens.</p>
 <p>Lists, tables, images, code and task lists work too.</p>
 <p>To link to another post, use its file name: <code>[the designs](every-post-has-its-own-design.md)</code>. Put pictures in a folder called <code>images</code> and write <code>![What it shows](../images/picture.jpg)</code>. The build stops and tells you if a link or a picture leads nowhere.</p>
 <h2 id="see-it-then-publish-it">See it, then publish it</h2>
@@ -60,8 +63,19 @@ design: citrus
 <li>Run <code>bun run build</code> when you are happy with it.</li>
 <li>Commit the changes and push them.</li>
 </ol>
-<p class="same-design"><a href="index.html?design=citrus">All posts in the Citrus design</a></p>
+<ul class="similar">
+<li><a href="index.html?topic=writing">All posts about Writing</a></li>
+<li><a href="index.html?topic=getting-started">All posts about Getting started</a></li>
+<li><a href="index.html?design=citrus">All posts in the Citrus design</a></li>
+</ul>
 </div>
+<nav class="contents" aria-label="In this post">
+<ul>
+<li><a href="#start-with-the-details">Start with the details</a></li>
+<li><a href="#then-write">Then write</a></li>
+<li><a href="#see-it-then-publish-it">See it, then publish it</a></li>
+</ul>
+</nav>
 </article>
 </main>
 <nav class="bands around" aria-label="More posts">

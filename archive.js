@@ -1,10 +1,13 @@
-// The All posts page: search, filter by design, covers or list, random post.
+// The All posts page: search, filter by topic and design, covers or list, random post.
 {
   const { drawing, wordsIn } = globalThis.blog;
   const form = document.querySelector(".filters");
   const archive = document.querySelector(".archive");
   const found = document.querySelector(".found");
   const random = document.getElementById("random");
+  const clear = document.getElementById("clear");
+  // Missing when no post has a topic.
+  const topics = form.elements.topic;
 
   const years = [...document.querySelectorAll(".year")].map((section) => ({
     section,
@@ -12,8 +15,10 @@
     rows: [...section.querySelectorAll("li")].map((row) => {
       const link = row.querySelector("a");
       const href = link.getAttribute("href");
-      const title = wordsIn(row.querySelector(".row-title").textContent).join(" ");
-      return { row, link, href, title, slug: href.replace(".html", ""), design: row.dataset.design };
+      const about = row.dataset.topics ?? "";
+      // Topics are searched together with the title.
+      const title = wordsIn(`${row.querySelector(".row-title").textContent} ${about}`).join(" ");
+      return { row, link, href, title, slug: href.replace(".html", ""), design: row.dataset.design, topics: about.split(" ") };
     }),
   }));
   const posts = years.flatMap((year) => year.rows);
@@ -59,6 +64,7 @@
   function filter() {
     const query = wordsIn(form.q.value);
     const design = form.elements.design.value;
+    const topic = topics?.value ?? "";
     if (query.length && words !== "failed") loadWords();
     const inside = query.map(using);
     let count = 0;
@@ -66,7 +72,9 @@
       let shown = 0;
       for (const post of rows) {
         const match =
-          (!design || post.design === design) && query.every((word, i) => post.title.includes(word) || inside[i].has(post));
+          (!design || post.design === design) &&
+          (!topic || post.topics.includes(topic)) &&
+          query.every((word, i) => post.title.includes(word) || inside[i].has(post));
         post.row.hidden = !match;
         if (!match) continue;
         shown++;
@@ -85,11 +93,12 @@
           ? "Searching inside posts…"
           : query.length && words === "failed"
             ? "No titles match, and the search inside posts didn't load."
-            : "No posts match. Try fewer words or another design."
+            : "No posts match."
         : count === 1
           ? "1 post"
           : `${count.toLocaleString("en")} posts`;
     random.hidden = count < 2;
+    clear.hidden = !(form.q.value.trim() || design || topic);
   }
 
   // Covers are drawn when they come near the screen, so thousands of them cost nothing.
@@ -116,13 +125,17 @@
     if (view === "covers") for (const { row } of posts) nearby.observe(row);
   }
 
-  // The search and the design are in the address, so a filtered page can be shared.
+  // The search, the topic and the design are in the address, so a filtered page can be shared.
   function readAddress() {
     const address = new URLSearchParams(location.search);
     form.q.value = address.get("q") ?? "";
     form.elements.design.value = address.get("design") ?? "";
     // Not a design on this page: show everything.
     if (!form.querySelector("[name=design]:checked")) form.elements.design.value = "";
+    if (topics) {
+      topics.value = address.get("topic") ?? "";
+      if (topics.selectedIndex < 0) topics.value = "";
+    }
     try {
       form.elements.view.value = localStorage.getItem("view") === "list" ? "list" : "covers";
     } catch {}
@@ -133,6 +146,7 @@
   function writeAddress() {
     const address = new URLSearchParams();
     if (form.q.value.trim()) address.set("q", form.q.value.trim());
+    if (topics?.value) address.set("topic", topics.value);
     if (form.elements.design.value) address.set("design", form.elements.design.value);
     try {
       history.replaceState(null, "", address.size ? `?${address}` : location.pathname);
@@ -152,6 +166,16 @@
   });
   form.q.addEventListener("focus", loadWords);
   form.addEventListener("submit", (event) => event.preventDefault());
+
+  clear.addEventListener("click", () => {
+    form.q.value = "";
+    form.elements.design.value = "";
+    if (topics) topics.value = "";
+    filter();
+    writeAddress();
+    // This button is gone now, so the keyboard needs somewhere to go on from.
+    form.q.focus();
+  });
 
   random.addEventListener("click", () => {
     const open = posts.filter(({ row }) => !row.hidden);

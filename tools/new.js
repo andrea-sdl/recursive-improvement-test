@@ -22,7 +22,7 @@ export function starter(title, date) {
   const slug = slugOf(title);
   if (!slug) throw new Error("The title needs some letters from a to z or numbers, because the address is made from it.");
   // Text in JSON quotes is valid YAML, whatever is in the title.
-  const text = `---\ntitle: ${JSON.stringify(title)}\ndescription:\ndate: ${date}\ndesign: ${designFor(slug)}\ndraft: true\n---\n\n`;
+  const text = `---\ntitle: ${JSON.stringify(title)}\ndescription:\ndate: ${date}\ntopics: []\ndesign: ${designFor(slug)}\ndraft: true\n---\n\n`;
   parsePost(slug, text);
   return { slug, text };
 }

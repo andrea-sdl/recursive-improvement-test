@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-22, fourth round
+
+This round is about finding posts by what they are about, and finding your place inside a long one. It was tried with 3,000 made-up posts, which still build in under a second.
+
+### Added
+
+- **Topics.** `topics: [Food, Travel]` says what a post is about. All posts can be narrowed down to one topic, together with the search and the design, and the address can be shared like the others. Searching for a topic's name finds its posts too.
+- **Links to similar posts.** Each post ends with a link to all posts on each of its topics, next to the one for its design.
+- **A list of sections beside longer posts**, on wide screens, for posts with three headings or more. In browsers that support it, the section you are reading is marked. This is done in CSS, with no script.
+- **"Show all posts"**, a button that clears the search and the filters.
+- Topics are in the RSS feed as categories, once the site has an address.
+
+### Changed
+
+- The build stops if a topic is spelt in two ways, such as `Food` and `food`, and names both posts.
+- `bun run new` adds an empty `topics` line to the post.
+- The three starter posts have topics, and the one about writing a post explains them.
+- The menu of topics follows the look of the site in browsers that allow it. The others show their own menu.
+
+### Fixed
+
+- The names on the design buttons sat at different heights, because each typeface leaves different room around its letters. They are centred now.
+
 ## 2026-12-22, third round
 
 This round is about making each post look like itself, and about catching mistakes before they are published.
