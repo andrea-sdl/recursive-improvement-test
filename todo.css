@@ -216,16 +216,89 @@ section {
   padding-top: 30px;
 }
 
+.post-heading, #bookmarks:not([hidden]), .reading .bookmark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+}
+
+.post-heading {
+  flex-wrap: wrap;
+}
+
+.post-heading h2 {
+  margin-right: auto;
+  color: var(--ink);
+}
+
+#bookmarks, .reading .bookmark {
+  padding: 9px 12px;
+  border: 1px solid var(--outline);
+  border-radius: 24px;
+  font-size: 14px;
+}
+
+#bookmarks[aria-pressed="true"] {
+  color: var(--card);
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.reading .bookmark[aria-pressed="true"], #find-posts[aria-expanded="true"] {
+  background: var(--tint);
+  border-color: var(--blue);
+}
+
+.bookmark[aria-pressed="true"] svg, #bookmarks[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.reading .bookmark {
+  float: right;
+  margin-block: -12px 12px;
+}
+
+.bookmark-warning:empty {
+  display: none;
+}
+
+.bookmark-warning {
+  color: var(--danger);
+  margin-block: 12px;
+}
+
 .preview {
   position: relative;
-  display: flex;
   gap: 24px;
   align-items: center;
   padding-block: 22px;
 }
 
-.preview + .preview {
+.preview:not([hidden]) {
+  display: flex;
+}
+
+.preview:not([hidden]) ~ .preview {
   border-top: 1px solid var(--outline);
+}
+
+.preview > div {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.preview .bookmark {
+  position: relative;
+  grid-area: 1 / 2;
+  margin: -10px -8px -4px 0;
+  color: var(--blue);
+}
+
+.preview h3, .preview p:last-of-type {
+  grid-column: 1 / -1;
 }
 
 .preview img {
@@ -260,7 +333,7 @@ h3 {
   text-underline-offset: .15em;
 }
 
-.preview p:last-child {
+.preview p:last-of-type {
   color: var(--text);
   text-wrap: pretty;
 }
@@ -271,6 +344,7 @@ h3 {
 }
 
 .reading h1 {
+  clear: both;
   font-size: clamp(38px, 6vw, 62px);
   margin-block: 10px 32px;
 }
@@ -630,7 +704,7 @@ h3 {
   min-width: 0;
 }
 
-.summary, .progress, .primary, .filters, #task-search:not([hidden]), #list li, li label, .list-actions {
+.summary, .progress, .primary, .filters, search:not([hidden]), #list li, li label, .list-actions {
   display: flex;
   align-items: center;
 }
@@ -940,21 +1014,21 @@ input::placeholder {
   background: var(--tint);
 }
 
-#task-search {
+search {
   gap: 12px;
   padding-top: 14px;
 }
 
-#task-search input {
+search input[type="search"] {
   height: 42px;
 }
 
-#close-search {
+search button {
   padding: 9px;
   color: var(--blue);
 }
 
-#results:not(:empty) {
+#results:not(:empty), #post-results:not(:empty) {
   margin-top: 10px;
   font-size: 14px;
   color: var(--text);
@@ -1325,7 +1399,8 @@ html:has(#notice:not([hidden])) {
   .preview img { width: 30%; }
   h3 { font-size: 22px; margin-block: 3px; }
   .category { font-size: 11px; }
-  .preview p:last-child { font-size: 14px; }
+  .preview p:last-of-type { font-size: 14px; }
+  #bookmarks { padding: 8px; gap: 4px; }
   .reading img { float: none; display: block; width: 100%; margin: 0; }
   .reading p:not(.category) { font-size: 18px; }
   .cases label { font-size: 13px; flex: 1; text-align: center; }
@@ -1336,6 +1411,11 @@ html:has(#notice:not([hidden])) {
   .filters { padding-bottom: 10px; }
   #tasks { padding-inline: 15px; }
   #list li { margin-right: -6px; }
+}
+
+@media (max-width: 413px) {
+  .post-heading { gap: 2px; }
+  #bookmarks svg { display: none; }
 }
 
 @media (max-width: 389px) {
@@ -1351,6 +1431,8 @@ html:has(#notice:not([hidden])) {
 
 @media (max-width: 359px) {
   .brand img { display: none; }
+  .post-heading h2 { font-size: 24px; }
+  #bookmarks { font-size: 13px; padding-inline: 6px; }
 }
 
 @container (width < 436px) {

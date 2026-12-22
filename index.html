@@ -9,6 +9,7 @@
   <script src="scripts.js"></script>
   <link rel="stylesheet" href="todo.css">
   <script defer src="task-data.js"></script>
+  <script defer src="posts.js"></script>
   <script defer src="paste.js"></script>
   <script defer src="calendar.js"></script>
   <script defer src="todo.js"></script>
@@ -45,7 +46,23 @@
 
     <div class="wrap columns">
       <section id="posts" aria-labelledby="posts-title" tabindex="-1">
-        <h2 id="posts-title">Latest posts</h2>
+        <div class="post-heading">
+          <h2 id="posts-title">Latest posts</h2>
+          <button id="bookmarks" aria-pressed="false" title="Show bookmarked posts only" hidden>
+            Bookmarks <span>0</span>
+          </button>
+          <button id="find-posts" class="icon-button" aria-label="Search posts" title="Search posts" aria-expanded="false" aria-controls="post-search" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/>
+              <path d="m15 15 6 6"/>
+            </svg>
+          </button>
+        </div>
+        <search id="post-search" aria-label="Posts" hidden>
+          <input type="search" aria-label="Search posts" placeholder="Title, topic or summary…" autocomplete="off">
+          <button aria-label="Close post search">Close</button>
+        </search>
+        <p id="post-results" role="status"></p>
         <article class="preview">
           <img src="moonlight.svg" width="160" height="120" alt="">
           <div>
@@ -145,9 +162,9 @@
             <button value="calendar" aria-pressed="false" aria-controls="calendar">Calendar</button>
           </div>
         </div>
-        <search id="task-search" hidden>
+        <search id="task-search" aria-label="Tasks" hidden>
           <input type="search" aria-label="Search task titles" placeholder="Search task titles…" autocomplete="off">
-          <button id="close-search">Close</button>
+          <button id="close-search" aria-label="Close task search">Close</button>
         </search>
         <div id="calendar" hidden>
           <div class="month-controls">

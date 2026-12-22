@@ -4,6 +4,8 @@
 
 ### Blog
 
+- Added **Search posts** beside **Latest posts**. Search titles, topics and summaries together. For example, `cafe accent` finds [Finding café](finding-cafe.html). Escape clears the search and returns focus to the search button. Task searches and drafts stay in place.
+- Added a bookmark ribbon to each preview and a **Bookmark** button on every article. Select **Bookmarks** on the homepage to search just the posts you kept. Bookmarks stay in browser storage, separate from tasks and backups. Tabs that share storage pick up changes automatically. If saving fails, the button keeps its previous state and a warning appears.
 - Added [Where did the 31st go?](short-month.html) with an original illustration of a desk calendar and a bowl of oranges. Pick a January date and switch between 2027 and 2028 to see how February affects the trip to March. The example uses the to-do calendar’s date calculation without reading or changing your tasks.
 - Added [The space after the dash](dash.html) with an original mountain lake illustration. Edit a packing list to see why the dash in `-5 °C` survives a paste. The example uses the same preview as the to-do list and leaves saved tasks alone.
 - Added [Midnight comes twice](midnight.html) with an original clock tower illustration. Move the clocks through New Year’s Eve to see a January 1 task come due in Rome and Los Angeles. The example uses the list’s date rules and leaves your saved tasks alone.
@@ -56,13 +58,21 @@
 
 The month calculation passed 292,194 forward and backward round trips from 1900 through 2299. The deadline lookup passed 192 selections covering dates in different orders, gaps and empty results. Local links and assets resolved on all seven pages. The [new illustration](oranges.svg) was rendered and inspected.
 
-The [calendar checks](tests/dates.spec.js) cover leap day, keyboard focus, a dated draft, midnight, exporting 101 matches and rescheduling in another tab. Playwright discovered three more checks for month navigation, deadline jumps and the interactive post. Running `playwright test tests/dates.spec.js --grep 'month steps|deadline jumps|short month' --workers=1` stopped at browser startup. macOS denied Chromium permission to register its Mach port. The interactions and page layouts remain unverified in a browser.
+All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, including the previously blocked month navigation, deadline jumps and interactive post checks. At 390 pixels, adding deadlines for January 31 and March 8, 2029, then pressing Page Down twice from January 31 showed February 28 and March 31. **Previous deadline** selected March 8.
 
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
 
-Verified in headless Chrome 158 using `index.html` in a temporary browser profile.
+#### Finding and bookmarking posts
+
+Opened `index.html` directly in headless Chromium 161. The [post checks](tests/posts.spec.js), task search, calendar and backup checks passed. Each check ran in a fresh browser with `--single-process --no-zygote` to fit the macOS sandbox.
+
+1. Type **My draft** in **New task**. Open **Search posts** with Enter and type `CAFE accent`. Only **Finding café** appears. Press Space on its bookmark, select **Bookmarks** and press Escape in the search field. The post stays visible, focus returns to **Search posts** and the draft is unchanged.
+2. Open **Finding café**, remove its bookmark and follow **All posts**. The count returns to zero. Open each of the six articles, press Space on **Bookmark** and follow **All posts**. The count increases once per article. With **Bookmarks** on, searching for `development` shows five of the six posts.
+3. Checked the homepage in light and dark mode. The post controls fit on one line from 320 to 1440 pixels at the widths tested. All six articles fit without horizontal scrolling at 320, 390, 768 and 1280 pixels.
+
+The following checks originally ran in headless Chrome 158 using `index.html` in a temporary browser profile.
 
 #### Exporting a checklist
 
@@ -134,7 +144,7 @@ The [backup tests](tests/backups.spec.js) and [search tests](tests/search.spec.j
 
 1. With no saved theme, emulate a dark color scheme and reload. Switch the device to light. The page follows both changes. Select dark mode, then change the device setting again. The page stays dark.
 2. At 390 pixels, select **To-do list**, press Tab, type **Write a post** and press Enter. The counter shows 1 of 3 done.
-3. Select **Posts**, press Tab and then Enter. **One coast, two skies** opens in dark mode. Follow the footer link to **Saving an empty list**, select light mode and follow **To-do list**. The homepage opens in light mode with all three tasks.
+3. Select **Posts**, press Tab three times to move past **Bookmarks** and **Search posts**, then press Enter. **One coast, two skies** opens in dark mode. Follow the footer link to **Saving an empty list**, select light mode and follow **To-do list**. The homepage opens in light mode with all three tasks.
 4. Open the second post by clicking the notebook illustration. Choose **All posts**. The browser returns to `index.html#posts`.
 5. Disable JavaScript and reopen `index.html`. Follow both post links and return via **All posts**. Both articles remain readable. The task section displays a message in place of its controls.
 6. Check a 160-character task title at widths from 320 to 1920 pixels. The page fits without horizontal scrolling. At 360 and 375 pixels, both navigation links fit on one line.
