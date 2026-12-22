@@ -1,12 +1,12 @@
 // Starts a post:  bun run new "My first post"
 //
-// Writes content/my-first-post.md as a draft, with today's date and a design.
+// Writes content/my-first-post.md as a draft, with today's date and a look.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parsePost } from "./build.js";
 
-const { designFor } = globalThis.blog;
+const { designFor, paletteFor } = globalThis.blog;
 
 /** A title as a file name: "Caffè, twice a day" becomes "caffe-twice-a-day". */
 export const slugOf = (title) =>
@@ -22,7 +22,7 @@ export function starter(title, date) {
   const slug = slugOf(title);
   if (!slug) throw new Error("The title needs some letters from a to z or numbers, because the address is made from it.");
   // Text in JSON quotes is valid YAML, whatever is in the title.
-  const text = `---\ntitle: ${JSON.stringify(title)}\ndescription:\ndate: ${date}\ntopics: []\ndesign: ${designFor(slug)}\ndraft: true\n---\n\n`;
+  const text = `---\ntitle: ${JSON.stringify(title)}\ndescription:\ndate: ${date}\ntopics: []\ndesign: ${designFor(slug)}\npalette: ${paletteFor(slug)}\ndraft: true\n---\n\n`;
   parsePost(slug, text);
   return { slug, text };
 }

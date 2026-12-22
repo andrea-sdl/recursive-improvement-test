@@ -19,6 +19,7 @@ date: 2026-12-22
 description: One sentence for the list of posts.   # optional
 topics: [Food, Travel]                             # optional
 design: harbor                                     # optional
+palette: 3                                         # optional: 1 to 4
 colours: ["#111111", "#f5f5f0", "#ff4b2b"]         # optional: background, text, accent
 formerly: [my-old-name]                            # optional: earlier file names
 updated: 2027-01-15                                # optional: the day of a later change
@@ -40,9 +41,11 @@ With more than six posts, the home page also has a link to each design and to th
 
 Topics are what the post is about. All posts can be narrowed down to one, and a post links to the others that share its topics. A topic needs no setting up, but it has to be written the same way everywhere, capitals included.
 
-The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac`, `ice`, `rose` and `cocoa`. Without one, the post gets a design based on its file name.
+The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac`, `ice`, `rose` and `cocoa`. Each has four palettes, which makes 32 looks. What a post leaves out is picked from its file name. `colours` takes the place of the palette.
 
-To rename a post, rename its file and add the old name to `formerly`. The old address then leads to the new one. A post without a `design` line may get a different design with its new name, and its drawing changes.
+To choose by eye, run `bun run dev`, open the post and press "Try other looks". The panel shows the lines to copy into the post.
+
+To rename a post, rename its file and add the old name to `formerly`. The old address then leads to the new one. A post without a `design` or `palette` line may look different with its new name, and its drawing changes.
 
 To go further, add a stylesheet with the same name as the post, such as `content/my-first-post.css`. It applies to that post's page only, and its rules win over the ones in `styles.css`.
 
@@ -61,10 +64,10 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `index.html` | Yes, except between the `start` and `end` comments, which the build fills in |
 | `content/` | Yes, these are the posts and their own stylesheets |
 | `site.json` | Yes: name, description and address of the site |
-| `styles.css`, `todo.css` | Yes. The colours and typefaces of the designs are at the top of `styles.css` |
+| `styles.css`, `todo.css` | Yes. The typefaces and palettes of the designs are at the top of `styles.css` |
 | `todo.js`, `archive.js`, `read.js` | Yes: the to-do list, the All posts page, and what marks a post as read |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
-| `tools/` | Yes: the build, the local server and the command that starts a post |
+| `tools/` | Yes: the build, the local server with its panel of looks, and the command that starts a post |
 | `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |
 | `posts/`, `feed.xml`, `sitemap.xml`, `404.html` | No, the build writes these |
 

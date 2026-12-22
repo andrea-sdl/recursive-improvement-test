@@ -1,7 +1,8 @@
 @layer base, site, post;
 
 /* The designs. A post picks one with "design:" in its front matter.
-   To add one: colours and typeface here, a drawing in shared.js. */
+   To add one: colours and typeface here, three more sets of colours below,
+   and a drawing in shared.js. */
 
 [data-design="harbor"] {
   --ground: #1f3bb3;
@@ -67,6 +68,154 @@
   --face: Futura, "Century Gothic", "URW Gothic", Jost, sans-serif;
   --weight: 700;
   --leading: 1.16;
+}
+
+/* Three more sets of colours for each design. A post picks one with "palette:",
+   or gets one based on its file name. ":where" keeps these rules as weak as the
+   ones above, so a post's own stylesheet still wins. */
+
+:where([data-design="harbor"])[data-palette="2"] {
+  --ground: #f3e3c8;
+  --ink: #16325c;
+  --mark: #d9482b;
+}
+
+:where([data-design="harbor"])[data-palette="3"] {
+  --ground: #0d5358;
+  --ink: #f6e7c1;
+  --mark: #ffb000;
+}
+
+:where([data-design="harbor"])[data-palette="4"] {
+  --ground: #ff8f6b;
+  --ink: #1a1f5c;
+  --mark: #fff1d6;
+}
+
+:where([data-design="citrus"])[data-palette="2"] {
+  --ground: #b8d430;
+  --ink: #143d2b;
+  --mark: #ff5a36;
+}
+
+:where([data-design="citrus"])[data-palette="3"] {
+  --ground: #ff7a3d;
+  --ink: #3b0a2a;
+  --mark: #ffe08a;
+}
+
+:where([data-design="citrus"])[data-palette="4"] {
+  --ground: #f6f0dc;
+  --ink: #7a1f3d;
+  --mark: #f2a900;
+}
+
+:where([data-design="moss"])[data-palette="2"] {
+  --ground: #dfe6c6;
+  --ink: #2f4a24;
+  --mark: #d1495b;
+}
+
+:where([data-design="moss"])[data-palette="3"] {
+  --ground: #3a2a4d;
+  --ink: #e9c9f0;
+  --mark: #b7e36a;
+}
+
+:where([data-design="moss"])[data-palette="4"] {
+  --ground: #123a5a;
+  --ink: #a9e5d4;
+  --mark: #ffc857;
+}
+
+:where([data-design="signal"])[data-palette="2"] {
+  --ground: #ffd400;
+  --ink: #141414;
+  --mark: #e63322;
+}
+
+:where([data-design="signal"])[data-palette="3"] {
+  --ground: #16161a;
+  --ink: #f4f1ea;
+  --mark: #ff4a2f;
+}
+
+:where([data-design="signal"])[data-palette="4"] {
+  --ground: #1fae6b;
+  --ink: #06231a;
+  --mark: #f7ffd9;
+}
+
+:where([data-design="lilac"])[data-palette="2"] {
+  --ground: #2a1150;
+  --ink: #dcc8ff;
+  --mark: #ffb238;
+}
+
+:where([data-design="lilac"])[data-palette="3"] {
+  --ground: #ffd3e0;
+  --ink: #6a0f3c;
+  --mark: #3d7bff;
+}
+
+:where([data-design="lilac"])[data-palette="4"] {
+  --ground: #bfe3d0;
+  --ink: #123f4a;
+  --mark: #ff6f91;
+}
+
+:where([data-design="ice"])[data-palette="2"] {
+  --ground: #ffe0cf;
+  --ink: #5b2350;
+  --mark: #ff7f50;
+}
+
+:where([data-design="ice"])[data-palette="3"] {
+  --ground: #14233f;
+  --ink: #b9d2f2;
+  --mark: #fff0b8;
+}
+
+:where([data-design="ice"])[data-palette="4"] {
+  --ground: #e6e1f4;
+  --ink: #3b3470;
+  --mark: #f28fa6;
+}
+
+:where([data-design="rose"])[data-palette="2"] {
+  --ground: #0d4f4a;
+  --ink: #ffb7c9;
+  --mark: #ffe28a;
+}
+
+:where([data-design="rose"])[data-palette="3"] {
+  --ground: #cfe0ff;
+  --ink: #1d2f7a;
+  --mark: #ff7d5c;
+}
+
+:where([data-design="rose"])[data-palette="4"] {
+  --ground: #f2c14e;
+  --ink: #3a2352;
+  --mark: #fff6df;
+}
+
+:where([data-design="cocoa"])[data-palette="2"] {
+  --ground: #f0d9b5;
+  --ink: #5a2a1a;
+  --mark: #2f8f83;
+}
+
+:where([data-design="cocoa"])[data-palette="3"] {
+  --ground: #34401f;
+  --ink: #f0dc9a;
+  --mark: #ff8a5c;
+}
+
+:where([data-design="cocoa"])[data-palette="4"] {
+  --ground: #a63a2a;
+  --ink: #ffe3c2;
+  --mark: #ffc23d;
 }
 
 /* Moving between pages: a band on the list grows into the post's cover. */
@@ -1291,6 +1440,11 @@
       border-bottom: 1px solid var(--line);
       text-align: left;
       vertical-align: top;
+
+      /* The table scrolls when it is too wide, so short names needn't be broken up. */
+      code {
+        overflow-wrap: break-word;
+      }
     }
   }
 }

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { brokenLinks, byNewest, contrast, copiesOf, fillHome, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
 import { slugOf, starter } from "../tools/new.js";
 
-const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
+const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globalThis.blog;
 
 const post = (slug, { date = "2026-01-02", meta = "", body = "Hello." } = {}) =>
   parsePost(slug, `---\ntitle: ${slug}\ndate: ${date}\n${meta}\n---\n\n${body}\n`);
@@ -28,6 +28,7 @@ describe("reading a post", () => {
     ["an update on a date that doesn't exist", "a", "---\ntitle: A\ndate: 2026-01-02\nupdated: soon\n---\n", '"updated" must be'],
     ["an update before the post", "a", "---\ntitle: A\ndate: 2026-01-02\nupdated: 2026-01-01\n---\n", "before the date"],
     ["an unknown design", "a", "---\ntitle: A\ndate: 2026-01-02\ndesign: plaid\n---\n", "unknown design"],
+    ["an unknown palette", "a", "---\ntitle: A\ndate: 2026-01-02\npalette: 9\n---\n", "unknown palette"],
     ["a file name with spaces", "My post", "---\ntitle: A\ndate: 2026-01-02\n---\n", "lowercase"],
     ["the reserved name", "index", "---\ntitle: A\ndate: 2026-01-02\n---\n", "taken"],
     ["a draft that isn't true or false", "a", "---\ntitle: A\ndate: 2026-01-02\ndraft: yes\n---\n", "true or false"],
@@ -76,8 +77,11 @@ describe("writing pages", () => {
   });
 
   test("bands of the same design are kept apart when they meet", () => {
-    const posts = ["moss", "moss", "ice"].map((design, i) => post(`p${i}`, { meta: `design: ${design}` }));
-    expect(fillHome(home, posts, site).match(/data-repeated data-design="\w+"/g)).toEqual(['data-repeated data-design="moss"']);
+    const posts = ["moss", "moss", "ice"].map((design, i) => post(`p${i}`, { meta: `design: ${design}\npalette: 1` }));
+    const repeated = (list) => fillHome(home, list, site).match(/data-repeated data-design="\w+"/g);
+    expect(repeated(posts)).toEqual(['data-repeated data-design="moss"']);
+    // In other colours they can be told apart as they are.
+    expect(repeated(posts.with(1, { ...posts[1], palette: 2 }))).toBe(null);
   });
 
   test("the word index lists the posts that use each word", () => {
@@ -242,6 +246,15 @@ describe("a post's own look", () => {
     }
   });
 
+  test("its palette follows it too, unless it has its own colours", () => {
+    const files = render({ site, home, posts: [post("a", { meta: "design: ice\npalette: 3" }), post("b", { meta: "palette: 1" })] });
+    for (const path of ["index.html", "posts/index.html", "posts/a.html", "posts/b.html"]) {
+      expect(files.get(path).split('data-design="ice" data-palette="3"'), path).toHaveLength(2);
+      expect(files.get(path).split("data-palette"), path).toHaveLength(2);
+    }
+    expect(render({ site, home, posts: [post("a", { meta: `palette: 3\n${colours}` })] }).get("posts/a.html")).not.toContain("data-palette");
+  });
+
   test("its stylesheet comes last and only on its page", () => {
     const files = render({ site, home, posts: [{ ...post("a"), stylesheet: true }, post("b")] });
     expect(files.get("posts/a.html")).toMatch(/styles\.css[\s\S]*content\/a\.css/);
@@ -387,6 +400,18 @@ describe("designs", () => {
     for (const name of designNames) expect(before.filter((other) => other === name).length, name).toBeGreaterThan(60);
   });
 
+  test("every palette gets its share of the posts, whatever the design", () => {
+    const looks = Object.groupBy(Array.from({ length: 3200 }, (_, i) => `post-${i}`), (slug) => `${designFor(slug)} ${paletteFor(slug)}`);
+    expect(Object.keys(looks)).toHaveLength(designNames.length * palettes.length);
+    for (const [name, slugs] of Object.entries(looks)) expect(slugs.length, name).toBeGreaterThan(50);
+  });
+
+  test("every drawing has its accent, at every scale", () => {
+    for (const name of designNames) {
+      for (let i = 0; i < 200; i++) expect(drawing(name, `post-${i}`), `${name} ${i}`).toMatch(/(?<!d="" )(?:fill|stroke)="var\(--mark\)"/);
+    }
+  });
+
   test("a drawing depends only on the design and the file name", () => {
     for (const name of designNames) {
       expect(drawing(name, "a")).toBe(drawing(name, "a"));
@@ -403,9 +428,13 @@ describe("designs", () => {
   test("text is readable on every design (WCAG AA)", async () => {
     const css = await Bun.file(join(import.meta.dir, "../styles.css")).text();
     for (const name of designNames) {
-      const block = css.match(new RegExp(`\\[data-design="${name}"\\] \\{([^}]*)\\}`))?.[1] ?? "";
-      const [ground, ink] = ["ground", "ink"].map((key) => block.match(new RegExp(`--${key}: (#[0-9a-f]{6})`))[1]);
-      expect(contrast(ground, ink), name).toBeGreaterThanOrEqual(4.5);
+      for (const palette of palettes) {
+        const rule = palette === 1 ? `[data-design="${name}"] {` : `:where([data-design="${name}"])[data-palette="${palette}"] {`;
+        const block = css.split(`\n${rule}`)[1]?.split("}")[0] ?? "";
+        const [ground, ink, mark] = ["ground", "ink", "mark"].map((key) => block.match(new RegExp(`--${key}: (#[0-9a-f]{6})`))?.[1]);
+        expect([ground, ink, mark], `${name} ${palette}`).not.toContain(undefined);
+        expect(contrast(ground, ink), `${name} ${palette}`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 });

@@ -12,7 +12,7 @@ import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import "../shared.js";
 
-const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
+const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globalThis.blog;
 
 const POSTS_ON_HOME = 6;
 const SECTIONS_FOR_CONTENTS = 3;
@@ -23,7 +23,7 @@ const PICTURE_WIDTHS = [640, 1280];
 const PICTURE_QUALITY = 80;
 // Below this many bytes a picture is used as it is.
 const SMALL_PICTURE = 100_000;
-const SETTINGS = ["title", "date", "updated", "description", "topics", "design", "colours", "formerly", "draft"];
+const SETTINGS = ["title", "date", "updated", "description", "topics", "design", "palette", "colours", "formerly", "draft"];
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
 const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
@@ -166,6 +166,7 @@ export function parsePost(slug, source) {
   const { title, date, colours, draft = false } = meta;
   const description = meta.description ?? "";
   const design = meta.design ?? designFor(slug);
+  const palette = meta.palette ?? paletteFor(slug);
   const topics = meta.topics ?? [];
   const formerly = meta.formerly ?? [];
   if (!title) fail("needs a title");
@@ -175,6 +176,7 @@ export function parsePost(slug, source) {
   if (updated && !isDay(updated)) fail('"updated" must be a real date written as YYYY-MM-DD');
   if (updated && updated < day) fail(`"updated" is ${updated}, which is before the date of the post`);
   if (!designNames.includes(design)) fail(`unknown design "${design}", pick one of ${designNames.join(", ")}`);
+  if (!palettes.includes(palette)) fail(`unknown palette "${palette}", pick one of ${palettes.join(", ")}`);
   if (!Array.isArray(topics) || !topics.every((topic) => ["string", "number"].includes(typeof topic) && String(topic).trim())) {
     fail('"topics" must be a list, such as [Food, Travel]');
   }
@@ -203,6 +205,7 @@ export function parsePost(slug, source) {
     updated: updated === day ? "" : updated,
     topics: [...new Set(topics.map((topic) => String(topic).trim()))],
     design,
+    palette,
     colours,
     formerly: formerly.map(String),
     draft,
@@ -242,14 +245,15 @@ const mediumDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone
 const time = ({ date }, format) => `<time datetime="${date}">${format.format(new Date(date))}</time>`;
 
 /** The design of a post as attributes, with its own colours if it has them. */
-function look({ design, colours }, style = "") {
+function look({ design, palette, colours }, style = "") {
   const own = colours ? `--ground:${colours[0]};--ink:${colours[1]};--mark:${colours[2]}` : "";
   const all = [own, style].filter(Boolean).join(";");
-  return `data-design="${design}"${all ? ` style="${all}"` : ""}`;
+  // The first set of colours is the one a design has by itself.
+  return `data-design="${design}"${palette > 1 && !colours ? ` data-palette="${palette}"` : ""}${all ? ` style="${all}"` : ""}`;
 }
 
 /** Whether two posts would run together when one follows the other. */
-const sameGround = (a, b) => a?.design === b.design && String(a.colours) === String(b.colours);
+const sameGround = (a, b) => a?.design === b.design && a.palette === b.palette && String(a.colours) === String(b.colours);
 
 /** Posts as full-width bands, each in its own design. */
 const bands = (list) =>

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-22, ninth round
+
+This round is about the promise that every post has its own design. There were eight looks, so with 33 made-up posts the newest six already had the same blue waves twice and the same green rings twice. It was tried again with 3,000 posts, which still build in about a second.
+
+### Added
+
+- **Four palettes for each design**, which makes 32 looks instead of eight. `palette: 3` chooses one, and a post that doesn't say gets one based on its file name. Text is readable on all of them (WCAG AA), and a test keeps it that way.
+- **Drawings at three scales.** Some covers are now large and bold and others small and fine, also based on the file name.
+- **"Try other looks"**, a button on every post while `bun run dev` is running. It opens a panel with all 32, shows each one on the post itself, and gives the lines to copy. On a draft the button says so. It is not on the published pages.
+- Tests for all of these. The panel is tested in a real browser.
+
+### Changed
+
+- **The drawings of the three starter posts are different**, because of the new scales. Their colours are the same: each now has `palette: 1`, the colours its design had before. Any other post you have can be kept in its old colours the same way.
+- `bun run new` writes the palette into the post, next to the design.
+- The post about the designs shows every palette in its table. It uses a stylesheet of its own for that, `content/every-post-has-its-own-design.css`, which is also an example of how to make one.
+- Two posts in a row with the same design are only kept apart by a gap when their colours are the same too.
+
+### Fixed
+
+- On phones, short names in tables were broken in the middle, such as "harbo" and "r".
+- Some drawings had none of the accent colour in them. The `citrus` and `cocoa` ones always have some now.
+
 ## 2026-12-22, eighth round
 
 This round is about photos, and about finding a way into the older posts from the home page. It was tried with test photos, and again with 3,000 made-up posts, which build in about a second.

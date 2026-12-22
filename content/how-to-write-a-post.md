@@ -4,6 +4,7 @@ description: One Markdown file in, one page out.
 date: 2026-12-22
 topics: [Writing, Getting started]
 design: citrus
+palette: 1
 ---
 
 A post is a single text file in the `content` folder. The file name becomes the address: `how-to-write-a-post.md` turns into `posts/how-to-write-a-post.html`.
@@ -21,10 +22,11 @@ description: One Markdown file in, one page out.
 date: 2026-12-22
 topics: [Writing, Getting started]
 design: citrus
+palette: 1
 ---
 ```
 
-Only the title and the date are required. Add `draft: true` to keep a post off the site until it is ready. The [design](every-post-has-its-own-design.md#the-eight-designs) can be left out too.
+Only the title and the date are required. Add `draft: true` to keep a post off the site until it is ready. The [design and the palette](every-post-has-its-own-design.md#the-eight-designs) can be left out too.
 
 Topics say what a post is about. Each one leads to all the posts that share it, and a new topic exists as soon as a post uses it. Write it the same way every time: the build stops if one post says `Food` and another `food`.
 

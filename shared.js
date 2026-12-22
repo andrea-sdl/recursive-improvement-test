@@ -1,9 +1,10 @@
 // Used by both the build (tools/build.js) and the All posts page (archive.js):
 // the drawings that go with each design, and how text is split into words.
 //
-// Colours and typefaces live in styles.css under [data-design="<name>"].
-// Drawings are seeded by the post's file name, so a post always gets the same
-// drawing and no two posts share one.
+// Colours and typefaces live in styles.css under [data-design="<name>"], with
+// three more sets of colours for each design right below them.
+// Everything is seeded by the post's file name, so a post always looks the same
+// and no two posts share a drawing.
 //
 // This is a plain script, not a module, because browsers refuse to load
 // modules when index.html is opened straight from a folder.
@@ -28,36 +29,40 @@
   const fine = (value) => String(Math.round(value * 10) / 10);
   const times = (count, fn) => Array.from({ length: count }, (_, i) => fn(i));
 
+  // Each design is drawn at one of three scales: as it was first made, large or
+  // small. "pick" gives the value for the scale of this drawing.
   const draw = {
     // Rows of waves; one of them is the marked one.
-    harbor(random) {
-      const rows = 13;
-      const marked = 3 + Math.floor(random() * 7);
+    harbor(random, pick) {
+      const gap = pick(30, 52, 20);
+      const rows = Math.round(390 / gap);
+      const marked = 3 + Math.floor(random() * (rows - 6));
       const phase = random() * 6;
       const drift = 0.25 + random() * 0.5;
-      const swell = 12 + random() * 10;
+      const swell = ((12 + random() * 10) * gap) / 30;
       return times(rows, (row) => {
-        const y = 20 + row * 30;
+        const y = 20 + row * gap;
         const height = swell * (0.4 + Math.abs(Math.sin(row * 0.5 + phase)));
         const at = (x) => y + Math.sin(x * 0.018 + phase + row * drift) * height;
         const slope = (x) => Math.cos(x * 0.018 + phase + row * drift) * height * 0.018;
         // Each control point follows the wave's own slope, so the joins are smooth.
         const step = 60;
-        let d = `M0 ${fine(at(0))}`;
-        for (let x = step; x <= W; x += step) {
+        // From beyond one side to beyond the other, to keep the slanted ends of thick lines out of sight.
+        let d = `M${-step} ${fine(at(-step))}`;
+        for (let x = 0; x <= W + step; x += step) {
           const near = x - step;
           d += `C${near + 20} ${fine(at(near) + slope(near) * 20)} ${x - 20} ${fine(at(x) - slope(x) * 20)} ${x} ${fine(at(x))}`;
         }
         const stroke = row === marked ? "var(--mark)" : "currentColor";
-        return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${row === marked ? 12 : 5}"/>`;
+        return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${row === marked ? pick(12, 24, 8) : pick(5, 10, 3)}"/>`;
       }).join("");
     },
 
     // Quarter circles turned at random on a grid.
-    citrus(random) {
-      const size = 100;
-      let ink = "";
-      let mark = "";
+    citrus(random, pick) {
+      const size = pick(100, 200, 50);
+      const ink = [];
+      const mark = [];
       for (let y = 0; y < H; y += size) {
         for (let x = 0; x < W; x += size) {
           const quarter = [
@@ -66,16 +71,19 @@
             `M${x + size} ${y + size}h-${size}a${size} ${size} 0 0 1 ${size}-${size}z`,
             `M${x} ${y + size}v-${size}a${size} ${size} 0 0 1 ${size} ${size}z`,
           ][Math.floor(random() * 4)];
-          const pick = random();
-          if (pick < 0.2) mark += quarter;
-          else if (pick < 0.85) ink += quarter;
+          const chance = random();
+          if (chance < 0.2) mark.push(quarter);
+          else if (chance < 0.85) ink.push(quarter);
         }
       }
-      return `<path d="${ink}" fill="currentColor"/><path d="${mark}" fill="var(--mark)"/>`;
+      // With a few large ones it can happen that none is marked.
+      if (!mark.length) mark.push(...ink.splice(ink.length >> 1, 1));
+      return `<path d="${ink.join("")}" fill="currentColor"/><path d="${mark.join("")}" fill="var(--mark)"/>`;
     },
 
     // Growth rings around an off-centre heart.
-    moss(random) {
+    moss(random, pick) {
+      const gap = pick(27, 48, 19);
       const cx = 260 + random() * 160;
       const cy = 150 + random() * 100;
       const waves = times(3, (i) => ({ turns: i + 2, size: random() * 0.13, phase: random() * 6 }));
@@ -91,13 +99,13 @@
           .map((p, i) => `Q${fine(p[0])} ${fine(p[1])} ${mid(p, points[(i + 1) % points.length])}`)
           .join("")}z`;
       };
-      const rings = times(14, (i) => ring(46 + i * 27)).join("");
-      return `<path d="${rings}" fill="none" stroke="currentColor" stroke-width="6"/><path d="${ring(20)}" fill="var(--mark)"/>`;
+      const rings = times(Math.round(380 / gap), (i) => ring(gap * 1.7 + i * gap)).join("");
+      return `<path d="${rings}" fill="none" stroke="currentColor" stroke-width="${pick(6, 12, 4)}"/><path d="${ring(gap * 0.75)}" fill="var(--mark)"/>`;
     },
 
     // Bars hanging and standing at different heights.
-    signal(random) {
-      const bars = 15;
+    signal(random, pick) {
+      const bars = pick(15, 8, 27);
       const step = W / bars;
       const marked = 3 + Math.floor(random() * (bars - 5));
       return times(bars, (i) => {
@@ -109,8 +117,9 @@
     },
 
     // A field of dots swelling around two points.
-    lilac(random) {
-      const step = 34;
+    lilac(random, pick) {
+      const step = pick(34, 62, 26);
+      const scale = step / 34;
       const a = [120 + random() * 160, 80 + random() * 240];
       const b = [360 + random() * 180, 80 + random() * 240];
       let ink = "";
@@ -119,12 +128,12 @@
         for (let x = step / 2; x < W + step; x += step) {
           const toA = Math.hypot(x - a[0], y - a[1]);
           const toB = Math.hypot(x - b[0], y - b[1]);
-          const r = 3 + 14 * Math.max(Math.exp(-((toA / 130) ** 2)), Math.exp(-((toB / 100) ** 2)));
+          const r = scale * (3 + 14 * Math.max(Math.exp(-((toA / 130) ** 2)), Math.exp(-((toB / 100) ** 2))));
           // Double the rounded radius: rounding both separately makes ovals.
           const size = r.toFixed(1);
           const across = (size * 2).toFixed(1);
           const dot = `M${(x - r).toFixed(1)} ${y}a${size} ${size} 0 1 0 ${across} 0a${size} ${size} 0 1 0-${across} 0`;
-          if (toB < 62) mark += dot;
+          if (toB < pick(62, 80, 62)) mark += dot;
           else ink += dot;
         }
       }
@@ -132,22 +141,23 @@
     },
 
     // Ridges in front of a low sun.
-    ice(random) {
+    ice(random, pick) {
+      const step = pick(60, 150, 30);
       const sun = `<circle cx="${n(150 + random() * 300)}" cy="${n(110 + random() * 40)}" r="${n(56 + random() * 26)}" fill="var(--mark)"/>`;
       const ridges = times(5, (layer) => {
         const base = 130 + layer * 56;
         let d = `M0 ${H}`;
-        for (let x = 0; x <= W; x += 60) d += `L${x} ${n(base + (random() - 0.5) * 96)}`;
+        for (let x = 0; x <= W; x += step) d += `L${x} ${n(base + (random() - 0.5) * pick(96, 150, 64))}`;
         return `<path d="${d}L${W} ${H}z" style="fill:color-mix(in oklab,currentColor ${26 + layer * 17}%,var(--ground))"/>`;
       }).join("");
       return sun + ridges;
     },
 
     // Ropes winding from tile to tile; the longest one is the marked one.
-    rose(random) {
-      const size = 80;
+    rose(random, pick) {
+      const size = pick(80, 134, 50);
       const columns = Math.ceil(W / size);
-      const rows = H / size;
+      const rows = Math.round(H / size);
       // Each tile joins its four sides in pairs, in one of two ways.
       const tiles = times(rows, () => times(columns, () => (random() < 0.5 ? ["left top", "right bottom"] : ["left bottom", "right top"])));
       const middle = { left: [0, 0.5], right: [1, 0.5], top: [0.5, 0], bottom: [0.5, 1] };
@@ -173,48 +183,63 @@
       const ropes = [...times(rows, (y) => follow(0, y, "left")), ...times(columns, (x) => follow(x, 0, "top"))];
       const longest = ropes.reduce((a, b) => (b.length > a.length ? b : a));
       const rest = tiles.flatMap((row, y) => row.flatMap((pairs, x) => pairs.map((pair) => arc(x, y, pair)))).filter((d) => !longest.includes(d));
-      const stroke = (d, colour) => `<path d="${d.join("")}" fill="none" stroke="${colour}" stroke-width="26" stroke-linecap="round"/>`;
+      const stroke = (d, colour) => `<path d="${d.join("")}" fill="none" stroke="${colour}" stroke-width="${pick(26, 44, 16)}" stroke-linecap="round"/>`;
       return stroke(rest, "currentColor") + stroke(longest, "var(--mark)");
     },
 
     // Overlapping scales, each with its own rings.
-    cocoa(random) {
-      const size = 100;
-      const disc = (x, y, r, paint = "") => `<circle cx="${x}" cy="${y}" r="${r}"${paint}/>`;
-      const scales = times(10, (row) =>
-        times(4, (column) => {
+    cocoa(random, pick) {
+      const size = pick(100, 160, 70);
+      const disc = (x, y, r, paint = "") => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}"${paint}/>`;
+      const rows = Math.ceil(1000 / size);
+      const columns = Math.ceil(W / size / 2) + 1;
+      // One near the middle is always marked, so there is an accent in sight.
+      const marked = [rows >> 1, 1 + Math.floor(random() * (columns - 2))];
+      const scales = times(rows, (row) =>
+        times(columns, (column) => {
           const x = column * size * 2 + (row % 2 ? 0 : size);
-          const y = row * (size / 2) + 40;
-          const pick = random();
-          const heart = pick < 0.16 ? "var(--mark)" : pick < 0.5 ? "currentColor" : "";
-          const rings = heart ? [76] : [76, 54, 32];
+          const y = row * (size / 2) + size * 0.4;
+          const chance = random();
+          const heart = chance < 0.12 || (row === marked[0] && column === marked[1]) ? "var(--mark)" : chance < 0.5 ? "currentColor" : "";
+          const rings = heart ? [0.76] : [0.76, 0.54, 0.32];
           return (
             // The ground hides the scales behind.
-            disc(x, y, size - 3, ' fill="var(--ground)"') +
-            rings.map((r) => disc(x, y, r)).join("") +
-            (heart && disc(x, y, 58, ` fill="${heart}" stroke="none"`))
+            disc(x, y, size * 0.97, ' fill="var(--ground)"') +
+            rings.map((r) => disc(x, y, size * r)).join("") +
+            (heart && disc(x, y, size * 0.58, ` fill="${heart}" stroke="none"`))
           );
         }).join(""),
       ).join("");
-      return `<g fill="none" stroke="currentColor" stroke-width="6">${scales}</g>`;
+      return `<g fill="none" stroke="currentColor" stroke-width="${pick(6, 10, 4)}">${scales}</g>`;
     },
   };
 
   const designNames = Object.keys(draw);
 
   /**
-   * The design a post gets when its front matter doesn't name one. Every design
-   * draws a number for the post and the highest wins, so a design added later
-   * only takes over the posts it wins and the others stay as they are.
+   * One of several for a post. Every choice draws a number for the post and the
+   * highest wins, so a choice added later only takes over the posts it wins and
+   * the others stay as they are.
    */
-  function designFor(slug) {
-    const draws = designNames.map((name) => randomFrom(`${name}:${slug}`)());
-    return designNames[draws.indexOf(Math.max(...draws))];
+  function choose(choices, slug) {
+    const draws = choices.map((choice) => randomFrom(`${choice}:${slug}`)());
+    return choices[draws.indexOf(Math.max(...draws))];
   }
+
+  /** The design a post gets when its front matter doesn't name one. */
+  const designFor = (slug) => choose(designNames, slug);
+
+  /** The sets of colours each design has in styles.css. */
+  const palettes = [1, 2, 3, 4];
+
+  /** The colours a post gets when its front matter doesn't say. */
+  const paletteFor = (slug) => choose(palettes, `palette:${slug}`);
 
   /** The decorative SVG for a post. */
   function drawing(design, slug) {
-    return `<svg class="drawing" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${draw[design](randomFrom(slug))}</svg>`;
+    const scale = choose([0, 1, 2], `scale:${slug}`);
+    const art = draw[design](randomFrom(slug), (...values) => values[scale]);
+    return `<svg class="drawing" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg>`;
   }
 
   /** The words in a text, lowercase and without accents, so "caffe" finds "Caffè". */
@@ -222,5 +247,5 @@
     return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   }
 
-  globalThis.blog = { designNames, designFor, drawing, wordsIn };
+  globalThis.blog = { designNames, designFor, palettes, paletteFor, drawing, wordsIn };
 }

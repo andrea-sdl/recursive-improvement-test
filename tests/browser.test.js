@@ -1,4 +1,5 @@
-// The to-do list, the All posts page and the bar of sections, tried in a real browser.
+// The to-do list, the All posts page, the bar of sections and the panel for trying
+// other looks, tried in a real browser.
 //
 // Bun drives the browser itself. It needs Chrome, Chromium or Edge on this
 // computer. Without one these tests are skipped, except on GitHub, where they fail.
@@ -266,4 +267,28 @@ describe.skipIf(missing)("the sections of a post", () => {
       expect(await page.run("return document.documentElement.scrollWidth - innerWidth"), path).toBeLessThanOrEqual(0);
     }
   });
+});
+
+test.skipIf(missing)("the panel of the local server tries other looks", async () => {
+  const slug = "where-the-to-do-list-lives";
+  const dev = Bun.spawn(["bun", join(root, "tools/dev.js")], { env: { ...process.env, PORT: "0" }, stdout: "pipe" });
+  try {
+    let address;
+    const decoder = new TextDecoder();
+    for await (const chunk of dev.stdout) if ((address = decoder.decode(chunk).match(/http\S+/)?.[0])) break;
+    using page = await open(`${address}posts/${slug}.html`);
+    const look = () => page.run(`const { design, palette } = document.body.dataset; return design + " " + palette + " " + getComputedStyle(document.querySelector(".cover")).backgroundColor`);
+    const before = await page.run(`return document.querySelector(".cover .drawing").innerHTML`);
+    await page.run(`document.querySelector(".looks-button").click(); document.querySelector("#try_looks [data-design=signal][data-palette='2']").click()`);
+    expect(await look()).toBe("signal 2 rgb(255, 212, 0)");
+    expect(await page.run(`return document.querySelector(".cover .drawing").innerHTML`)).not.toBe(before);
+    expect(await page.run(`return document.querySelector("#try_looks pre").textContent`)).toBe("design: signal\npalette: 2");
+    expect(await page.run(`return document.querySelectorAll("#try_looks [aria-pressed=true]").length`)).toBe(1);
+    // Only posts have it, and only on the local server.
+    await page.view.navigate(`${address}posts/index.html`);
+    expect(await page.run(`return document.querySelector(".looks-button")`)).toBe(null);
+    expect(await Bun.file(join(root, `posts/${slug}.html`)).text()).not.toContain("look.js");
+  } finally {
+    dev.kill();
+  }
 });

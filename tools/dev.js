@@ -3,10 +3,11 @@
 // Pages are kept in memory and nothing is written, so drafts can be shown here
 // without ending up in a commit. "bun run build" writes the pages.
 // When a post has a mistake in it, the browser shows what is wrong.
+// Posts get a button for trying other designs and colours (look.js).
 
 import { watch } from "node:fs";
 import { join, normalize } from "node:path";
-import { escape, pages } from "./build.js";
+import { escape, pages, parsePost } from "./build.js";
 
 const root = join(import.meta.dir, "..");
 const open = new Set();
@@ -37,6 +38,15 @@ ${problem.split("\n").map((line) => `<p>${escape(line)}</p>`).join("\n")}
 </main>
 </body>
 </html>`;
+
+/** The panel for trying other looks, on the pages of posts. */
+async function looks(path) {
+  const slug = path.match(/^\/posts\/([a-z0-9-]+)\.html$/)?.[1];
+  const source = Bun.file(join(root, "content", `${slug}.md`));
+  if (!slug || problem || !(await source.exists())) return "";
+  const { draft } = parsePost(slug, await source.text());
+  return `<script src="/shared.js" defer></script>\n<script src="/tools/look.js" data-draft="${draft}" defer></script>\n`;
+}
 
 async function rebuild() {
   try {
@@ -88,7 +98,8 @@ const server = Bun.serve({
       if (page !== undefined) return new Response(page, { headers: { "Content-Type": file.type } });
       return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });
     }
-    return new Response(page.replace("</head>", () => `${reloader}</head>`), { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    const extra = reloader + (await looks(path).catch(() => ""));
+    return new Response(page.replace("</head>", () => `${extra}</head>`), { headers: { "Content-Type": "text/html; charset=utf-8" } });
   },
 });
 

@@ -4,6 +4,7 @@ description: What the list on the home page remembers, and who can see it.
 date: 2026-12-22
 topics: [Privacy, Getting started]
 design: moss
+palette: 1
 ---
 
 The [to-do list](../index.html#todo) on the home page belongs to whoever is looking at it. What you add stays in your browser. It is not sent anywhere, and nobody else who visits sees your items.
