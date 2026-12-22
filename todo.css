@@ -1,115 +1,490 @@
-/** courtesy of w3schools.com */
-/* Include the padding and border in an element's total width and height */
+:root {
+  color-scheme: light;
+  --paper: #faf8f2;
+  --card: #fff;
+  --ink: #152e4a;
+  --text: #385069;
+  --muted: #637386;
+  --line: #e2e6e9;
+  --outline: #ccd5de;
+  --blue: #205da8;
+  --tint: #e6f0fc;
+  --danger: #b13830;
+  --serif: Georgia, 'Times New Roman', serif;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --paper: #0e1c2a;
+  --card: #17293b;
+  --ink: #f7f6ef;
+  --text: #d3deec;
+  --muted: #afc0d0;
+  --line: #314455;
+  --outline: #53677d;
+  --blue: #8fc2ff;
+  --tint: #243f5c;
+  --danger: #ff998d;
+}
+
 * {
   box-sizing: border-box;
 }
 
-/* Remove margins and padding from the list */
-ul {
+body {
   margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.wrap {
+  width: min(78%, 1100px);
+  margin-inline: auto;
+}
+
+h1, h2, p, ul {
+  margin: 0;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+  background: none;
+}
+
+button {
+  border: none;
+  padding: 0;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: var(--tint);
+  color: var(--blue);
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+header {
+  border-bottom: 1px solid var(--line);
+}
+
+nav, .brand {
+  display: flex;
+  align-items: center;
+}
+
+nav {
+  height: 80px;
+  gap: 36px;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.brand {
+  gap: 12px;
+  margin-right: auto;
+  font: bold 26px var(--serif);
+  letter-spacing: -.04em;
+}
+
+.brand svg {
+  width: 45px;
+  height: 42px;
+}
+
+nav a:not(.brand) {
+  padding: 9px 0;
+  border-bottom: 2px solid transparent;
+}
+
+nav a:hover,
+body:not(:has(#tasks:target)) nav a[href="#home"]:not(.brand),
+body:has(#tasks:target) nav a[href="#tasks"] {
+  color: var(--blue);
+  border-color: currentColor;
+}
+
+#theme {
+  border: 1px solid var(--outline);
+}
+
+.sun, .dark .moon {
+  display: none;
+}
+
+.dark .sun {
+  display: block;
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: max(360px, 30vw);
+  padding-block: clamp(44px, 4vw, 72px) 94px;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url(coast.svg) 56% bottom / max(100%, 980px) auto no-repeat;
+  mask-image: linear-gradient(90deg, transparent 42%, black 59%);
+}
+
+h1 {
+  font: 500 clamp(62px, 5.25vw, 84px)/1.01 var(--serif);
+  letter-spacing: -.055em;
+}
+
+h1 em {
+  display: block;
+  width: fit-content;
+  position: relative;
+  color: var(--blue);
+}
+
+h1 em::after {
+  content: "";
+  background: #fbb63e;
+  position: absolute;
+  inset: 105% 3% auto -1%;
+  height: .11em;
+  border-radius: 100% 100% 0 0;
+  clip-path: polygon(0 60%, 40% 0, 98% 20%, 100% 80%, 53% 55%, 0 100%);
+  transform: rotate(-2deg);
+}
+
+.hero p {
+  margin-top: 28px;
+  max-width: min(35vw, 420px);
+  color: var(--text);
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+#tasks, dialog {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 10px 38px #1a365411, 0 2px 6px #1a365406;
+}
+
+#tasks {
+  position: relative;
+  width: min(86%, 870px);
+  margin: -50px auto 80px;
+  padding: 30px 38px 20px;
+  scroll-margin: 20px;
+}
+
+.summary, .progress, #add-task, .primary, .toolbar, .filters, li, li label {
+  display: flex;
+  align-items: center;
+}
+
+.summary, .toolbar {
+  justify-content: space-between;
+}
+
+h2 {
+  font: bold 33px/1.25 var(--serif);
+  letter-spacing: -.04em;
+}
+
+.progress {
+  gap: 14px;
+  font-size: 14px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+progress {
+  width: 106px;
+  height: 7px;
+  appearance: none;
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  color: var(--blue);
+  background: var(--line);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+progress::-webkit-progress-value {
+  background: var(--blue);
+  border-radius: 1rem;
+}
+
+progress::-moz-progress-bar {
+  background: var(--blue);
+}
+
+#add-task {
+  margin-block: 22px 18px;
+  gap: 12px;
+}
+
+input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 0 16px;
+  height: 50px;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+.primary {
+  height: 50px;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 21px;
+  color: var(--card);
+  background: var(--blue);
+  font-weight: 600;
+}
+
+.primary:hover:enabled {
+  background: color-mix(in srgb, var(--blue), var(--ink) 24%);
+  color: var(--card);
+}
+
+.toolbar {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.filters {
+  gap: 4px;
+}
+
+.toolbar button {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 7px 15px;
+  border-radius: 24px;
+}
+
+.filters [aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--tint);
+  font-weight: 650;
+}
+
+#clear {
+  padding-inline: 5px;
+  font-weight: 450;
+}
+
+#clear:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+#clear:hover:enabled, .delete:hover:enabled {
+  background: transparent;
+  color: var(--danger);
+}
+
+ul {
+  list-style: none;
   padding: 0;
 }
 
-/* Style the list items */
-ul li {
+li + li {
+  border-top: 1px solid var(--line);
+}
+
+li label {
+  min-height: 66px;
+  padding: 12px 0;
+  gap: 14px;
+  flex: 1;
+  overflow-wrap: anywhere;
   cursor: pointer;
-  position: relative;
-  padding: 12px 8px 12px 40px;
-  background: #eee;
-  font-size: 18px;
-  transition: 0.2s;
-
-  /* make the list items unselectable */
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
+  font-size: 17px;
 }
 
-/* Set all odd list items to a different color (zebra-stripes) */
-ul li:nth-child(odd) {
-  background: #f9f9f9;
+input[type="checkbox"] {
+  appearance: none;
+  width: 23px;
+  height: 23px;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.7px solid #97a8b8;
+  cursor: pointer;
 }
 
-/* Darker background-color on hover */
-ul li:hover {
-  background: #ddd;
+label:hover input, input:checked {
+  border-color: var(--blue);
 }
 
-/* When clicked on, add a background color and strike out text */
-ul li.checked {
-  background: #888;
-  color: #fff;
+input:checked {
+  background: var(--blue);
+}
+
+input:checked::before {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 5px;
+  border: solid var(--card);
+  border-width: 0 0 2px 2px;
+  transform: translate(4px, 5px) rotate(-45deg);
+}
+
+input:checked + span {
+  color: var(--muted);
   text-decoration: line-through;
 }
 
-/* Add a "checked" mark when clicked on */
-ul li.checked::before {
-  content: '';
-  position: absolute;
-  border-color: #fff;
-  border-style: solid;
-  border-width: 0 2px 2px 0;
-  top: 10px;
-  left: 16px;
-  transform: rotate(45deg);
-  height: 15px;
-  width: 7px;
+li button {
+  color: var(--muted);
 }
 
-/* Style the close button */
-.close {
-  position: absolute;
-  right: 0;
-  top: 0;
-  padding: 12px 16px 12px 16px;
+li button svg {
+  width: 18px;
+  height: 18px;
 }
 
-.close:hover {
-  background-color: #f44336;
-  color: white;
-}
-
-/* Style the header */
-.header {
-  background-color: #f44336;
-  padding: 30px 40px;
-  color: white;
+#empty, #storage-warning {
   text-align: center;
+  padding: 24px 0;
+  color: var(--muted);
 }
 
-/* Clear floats after the header */
-.header:after {
-  content: "";
-  display: table;
-  clear: both;
+#storage-warning {
+  color: var(--danger);
 }
 
-/* Style the input */
-input {
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  width: 75%;
-  padding: 10px;
-  float: left;
-  font-size: 16px;
+dialog {
+  width: min(92%, 430px);
+  padding: 26px;
 }
 
-/* Style the "Add" button */
-.addBtn {
-  padding: 10px;
-  width: 25%;
-  background: #d9d9d9;
-  color: #555;
-  float: left;
-  text-align: center;
-  font-size: 16px;
-  cursor: pointer;
-  transition: 0.3s;
-  border-radius: 0;
+dialog::backdrop {
+  background: #0b1c3080;
 }
 
-.addBtn:hover {
-  background-color: #bbb;
+#edit-task {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+#edit-task h2 {
+  width: 100%;
+}
+
+#notice {
+  position: sticky;
+  bottom: 14px;
+  width: max-content;
+  max-width: 95%;
+  margin: -55px auto 24px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--card);
+  padding: 8px 10px 8px 18px;
+}
+
+#notice button {
+  margin-left: 8px;
+  padding: 6px 9px;
+}
+
+#undo {
+  text-decoration: underline;
+}
+
+@media (max-width: 1000px) {
+  .wrap { width: 88%; }
+  .hero p { max-width: 42vw; }
+}
+
+@media (max-width: 760px) {
+  nav { height: 68px; gap: 18px; }
+  .brand { font-size: 22px; gap: 8px; }
+  .brand svg { width: 36px; }
+  .hero { padding: 34px 0 220px; }
+  h1 { font-size: clamp(42px, 8.5vw, 56px); }
+  h1 em { display: inline-block; }
+  .hero p { max-width: 30em; margin-top: 20px; font-size: 16px; }
+  .hero::before {
+    background-size: clamp(705px, 200vw, 880px) auto;
+    background-position: right bottom;
+    mask-image: linear-gradient(transparent calc(100% - 245px), black calc(100% - 170px));
+  }
+  #tasks { width: 92%; padding: 22px 20px 10px; margin-top: -30px; border-radius: 17px; }
+  h2 { font-size: 28px; }
+  .progress { flex-direction: column; gap: 5px; font-size: 13px; }
+  progress { width: 80px; }
+  .filters { gap: 0; }
+  .toolbar button { padding: 7px 10px; font-size: 13px; }
+  li label { gap: 10px; font-size: 16px; }
+}
+
+@media (max-width: 520px) {
+  nav a:not(.brand) { display: none; }
+  #add-task { gap: 8px; margin-block: 18px 12px; }
+  .primary { padding: 0 12px; gap: 4px; font-size: 14px; }
+  input[type="text"] { padding-inline: 10px; }
+  .toolbar { padding-bottom: 10px; }
+  #tasks { padding-inline: 15px; padding-bottom: 48px; }
+  #clear { position: absolute; bottom: 10px; right: 15px; }
+  li { margin-right: -6px; }
+}
+
+@media (forced-colors: active) {
+  input[type="checkbox"] { appearance: auto; }
+  .filters [aria-pressed="true"] { border: 2px solid; }
 }

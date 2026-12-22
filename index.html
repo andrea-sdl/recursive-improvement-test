@@ -1,51 +1,107 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>This is my example blog</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-            margin: 0;
-            padding: 0;
-        }
-        h1 {
-            color: #333;
-            text-align: center;
-            margin-top: 20px;
-        }
-        p {
-            max-width: 600px;
-            margin: 20px auto;
-            line-height: 1.6;
-            color: #666;
-        }
-    </style>
-    <link rel="stylesheet" href="todo.css">
-    <script src="scripts.js"></script>
-    <script src="todo.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Andrea’s personal blog and a little to-do list for keeping track of ideas and projects.">
+  <title>Andrea’s Blog</title>
+  <link rel="stylesheet" href="todo.css">
+  <script defer src="scripts.js"></script>
+  <script defer src="todo.js"></script>
 </head>
-<body>
-    <script>
-        alert("Welcome to my blog!");
-    </script>
-    <h1>Welcome to My Blog</h1>
-<p>My blog is a way of expressing multiple ideas and concept to the people. Here I'll write thousands of blog posts in a beautiful UI that is modern and fascinating, allowing you to navigate in each design of my mind effortlessy.</p>
-<h1>My To Do List</h1>
-<div id="myDIV" class="header">
-  <h2>My To Do List</h2>
-  <input type="text" id="myInput" placeholder="Title...">
-  <span onclick="newElement();trackClick()" class="addBtn">Add</span>
-</div>
+<body id="home">
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="#home">
+        <svg viewBox="0 0 48 42" aria-hidden="true">
+          <path fill="#fcb743" d="M10 24a14 14 0 0 1 28 0Z"/>
+          <path stroke="#ec9a24" stroke-linecap="round" stroke-width="2.6"
+            d="M24 2v3M13 5l1.5 2.6M5 13l2.6 1.5M35 5l-1.5 2.6M43 13l-2.6 1.5"/>
+          <path fill="none" stroke="var(--blue)" stroke-linecap="round" stroke-width="3"
+            d="M2 25q7-4 16 0t16 0q6-3 12-1M6 32q6-3 14 0t15 0l6-2M14 38q9 4 18 0"/>
+        </svg>
+        Andrea’s Blog
+      </a>
+      <a href="#home">Home</a>
+      <a href="#tasks">To-do list</a>
+      <button id="theme" class="icon-button" aria-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/>
+          <g class="sun">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="wrap">
+        <h1>Welcome to <em>my blog.</em></h1>
+        <p>A little corner of the internet where I share my thoughts, explore new ideas, and keep track of what I’m working on.</p>
+      </div>
+    </div>
 
-<ul id="myUL">
-    <li>Redo the design</li>
-    <li class="checked">Work on the blog</li>
-</ul>
-
-</ul>
-
+    <section id="tasks" aria-labelledby="list-title" tabindex="-1">
+      <div class="summary">
+        <h2 id="list-title">My to-do list</h2>
+        <div class="progress" role="status">
+          <span id="count"></span>
+          <progress aria-label="Tasks completed" value="0" max="1"></progress>
+        </div>
+      </div>
+      <form id="add-task">
+        <input id="title" type="text" aria-label="New task" placeholder="Add a new task…" autocomplete="off" required pattern=".*\S.*" title="Enter a task with at least one non-space character.">
+        <button class="primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+          Add task
+        </button>
+      </form>
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="Filter tasks">
+          <button value="all" aria-pressed="true">All</button>
+          <button value="active" aria-pressed="false">Active</button>
+          <button value="completed" aria-pressed="false">Completed</button>
+        </div>
+        <button id="clear" disabled>Clear completed</button>
+      </div>
+      <ul id="list" aria-label="Tasks"></ul>
+      <p id="empty" hidden></p>
+      <p id="storage-warning" hidden role="alert"></p>
+      <noscript>Enable JavaScript to use the to-do list.</noscript>
+    </section>
+  </main>
+  <template id="task">
+    <li>
+      <label>
+        <input type="checkbox">
+        <span></span>
+      </label>
+      <button class="icon-button edit" title="Edit task">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 5 4 4M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z"/>
+        </svg>
+      </button>
+      <button class="icon-button delete" title="Delete task">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18M9 6V3h6v3m-10 0 1 14q0 1 1 1h10q1 0 1-1l1-14m-9 4v7m4-7v7"/>
+        </svg>
+      </button>
+    </li>
+  </template>
+  <dialog aria-labelledby="edit-title">
+    <form id="edit-task" method="dialog">
+      <h2 id="edit-title">Edit task</h2>
+      <input type="text" aria-label="Task title" required pattern=".*\S.*" title="Enter a task with at least one non-space character." autofocus>
+      <button type="button" id="cancel">Cancel</button>
+      <button class="primary" value="save">Save</button>
+    </form>
+  </dialog>
+  <div id="notice" hidden>
+    <span role="status"></span>
+    <button id="undo">Undo</button>
+    <button id="dismiss" aria-label="Dismiss">×</button>
+  </div>
 </body>
 </html>
