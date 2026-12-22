@@ -7,6 +7,7 @@
 <meta name="description" content="A way of expressing multiple ideas and concepts.">
 <meta name="color-scheme" content="light dark">
 <!-- head:start (filled in by "bun run build") -->
+<meta name="theme-color" content="#1f3bb3">
 <script type="speculationrules">{"prerender":[{"where":{"selector_matches":"a[href$='.html']:not([href*=':'], [aria-current])"},"eagerness":"moderate"}]}</script>
 <!-- head:end -->
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -14,7 +15,7 @@
 <link rel="stylesheet" href="todo.css">
 <script src="todo.js" defer></script>
 </head>
-<body class="home">
+<body class="home" data-design="harbor">
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <a class="site-name" href="index.html" aria-current="page">My Blog</a>
@@ -36,7 +37,7 @@
 <!-- posts:start (filled in by "bun run build") -->
 <a class="band" data-design="harbor" style="view-transition-name:post-every-post-has-its-own-design" href="posts/every-post-has-its-own-design.html">
   <span class="band-text">
-    <time datetime="2026-12-22">December 22, 2026</time>
+    <span class="band-label">Newest post, <time datetime="2026-12-22">December 22, 2026</time></span>
     <strong class="title">Every post has its own design</strong>
     <span class="band-description">Eight designs to start from, and how a post makes one its own.</span>
   </span>

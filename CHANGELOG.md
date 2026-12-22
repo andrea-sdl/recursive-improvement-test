@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-22, thirteenth round
+
+This round is about first impressions: the top of the home page, and what people see when someone shares a post. Both were plain, on a blog where every post has its own design.
+
+### Added
+
+- **The home page is dressed like the newest post.** Its top has the colours and typeface of that post, and the drawing runs from edge to edge below the welcome. It changes each time you publish. All eight designs were looked at on a phone, a tablet, a laptop and a large screen.
+- **Pictures of covers for shared links.** Once the site has an address, a post without a picture of its own is shared with its cover, with the title in large letters. Before, it was only text. The build takes them with Chrome, Chromium or Edge, in less than a tenth of a second each, and only when something on the cover has changed. Without a browser it says so and carries on. The home page is shared with the picture of the newest post.
+- **The bar of the browser on phones** takes the colour of the post, in browsers that allow it.
+- Tests for all of these.
+
+### Changed
+
+- The build now also writes the look of the newest post on the `<body>` of `index.html`. It stops if `<body class="home">` is missing.
+- The newest post on the home page says "Newest post" before its date. Its drawing moves when it scrolls away, like the one on a post.
+- The welcome on the home page is in the typeface of the newest post instead of the one of the menus. The words are the same.
+- The posts about the designs and about writing mention the new parts.
+
+### Fixed
+
+- Posts linked from a `signal` post had titles almost a third too large, and those linked from a `cocoa` post had lines too far apart. They took the sizes of the page they were on.
+
 ## 2026-12-22, twelfth round
 
 This round is about the drawings, which had never moved, and about places where a reader had no way to search or subscribe.

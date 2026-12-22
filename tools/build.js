@@ -3,15 +3,16 @@
 //   bun run build     write everything
 //   bun run check     fail if the written pages are out of date
 //
-// Reads   content/*.md, content/*.css, index.html, site.json
-// Writes  posts/*.html, posts/words.js, posts/pictures/ and the marked parts of
-//         index.html, and feed.xml, sitemap.xml and 404.html once site.json has
-//         the site's address
+// Reads   content/*.md, content/*.css, index.html, styles.css, site.json
+// Writes  posts/*.html, posts/words.js, posts/pictures/ and the marked parts and
+//         the look of index.html. Once site.json has the site's address, also
+//         feed.xml, sitemap.xml, 404.html and posts/covers/
 
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import "../shared.js";
 import { setCode } from "./code.js";
+import { COVER_STYLE, takeCovers } from "./covers.js";
 
 const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globalThis.blog;
 
@@ -30,6 +31,7 @@ const SETTINGS = ["title", "date", "updated", "description", "topics", "design",
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
 const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
+const styles = await Bun.file(join(root, "styles.css")).text();
 
 export const escape = (text) => Bun.escapeHTML(String(text));
 
@@ -68,6 +70,17 @@ export function contrast(a, b) {
   const [dark, bright] = [light(a), light(b)].sort((x, y) => x - y);
   return (bright + 0.05) / (dark + 0.05);
 }
+
+/** The background, text and accent of a post, from the post itself or from styles.css. */
+export function coloursOf({ design, palette, colours }, css = styles) {
+  if (colours) return colours;
+  const rule = palette > 1 ? `:where([data-design="${design}"])[data-palette="${palette}"] {` : `\n[data-design="${design}"] {`;
+  const [, block = ""] = css.split(rule);
+  return ["ground", "ink", "mark"].map((name) => block.split("}")[0].match(new RegExp(`--${name}: (#[0-9a-f]{6});`))?.[1]);
+}
+
+/** Colours the bar of the browser on a phone like the top of the page. */
+const barColour = (post) => `<meta name="theme-color" content="${coloursOf(post)[0]}">\n`;
 
 /** A topic as it is written in addresses: "Getting started" becomes "getting-started". */
 export const topicKey = (topic) => topic.normalize("NFC").toLowerCase().replace(/[\s-]+/g, "-");
@@ -438,13 +451,45 @@ export function relatedTo(posts, words = new Map(posts.map((post) => [post, word
   return related;
 }
 
-/** The first picture in a post, which other sites show next to a link to it. */
-function sharedPicture(site, { slug, html }) {
-  const link = site.url && html.match(/<img [^>]*?src="([^"]*)"/)?.[1];
+/** The first picture in a post, if other sites can show it. */
+function firstPicture({ html }) {
+  const link = html.match(/<img [^>]*?src="([^"]*)"/)?.[1];
   // Pictures written into the page itself have no address, and vector ones aren't shown.
-  if (!link || /^data:|\.svg$/i.test(link)) return "";
-  const url = new URL(link.replaceAll("&amp;", "&"), `${site.url}/posts/${slug}.html`);
+  return link && !/^data:|\.svg$/i.test(link) ? link.replaceAll("&amp;", "&") : "";
+}
+
+/** What other sites show next to a link to a post: its first picture, or else the one of its cover. */
+function sharedPicture(site, post) {
+  const link = firstPicture(post) || (post.cover ?? "").replace("posts/", "");
+  if (!site.url || !link) return "";
+  const url = new URL(link, `${site.url}/posts/${post.slug}.html`);
   return `<meta property="og:image" content="${escape(url)}">\n<meta name="twitter:card" content="summary_large_image">\n`;
+}
+
+const ownStylesheet = ({ slug, stylesheet }) => (stylesheet ? `<link rel="stylesheet" href="../content/${slug}.css">\n` : "");
+
+const cover = (post) => `<header class="cover" style="view-transition-name: post-${post.slug}">
+  <div class="band-text">
+    ${post.updated ? `<p>${time(post, longDate)}, updated ${time({ date: post.updated }, longDate)}</p>` : time(post, longDate)}
+    <h1 class="title"${inLanguage(post)}>${titleHtml(post.title)}</h1>
+    ${post.description ? `<p class="band-description"${inLanguage(post)}>${escape(post.description)}</p>` : ""}
+  </div>
+  ${drawing(post.design, post.slug)}
+</header>`;
+
+/**
+ * The page a picture of a cover is taken of, and the path of that picture. Like
+ * with photos, the name has a fingerprint in it of everything that shows.
+ * @param own the text of the post's own stylesheet
+ */
+export function coverPicture(site, post, own = "") {
+  const shown = [site.name, titleHtml(post.title), post.language, look(post), coloursOf(post), drawing(post.design, post.slug), own, COVER_STYLE];
+  const fingerprint = new Bun.CryptoHasher("sha256").update(JSON.stringify(shown)).digest("hex").slice(0, 10);
+  return {
+    slug: post.slug,
+    path: `posts/covers/${post.slug}-${fingerprint}.png`,
+    html: page({ site, title: post.title, description: "", bodyAttributes: ` class="post" ${look(post)}`, head: ownStylesheet(post) + COVER_STYLE, body: `<main>${cover(post)}</main>` }),
+  };
 }
 
 function postPage(site, post, { newer, older, related }) {
@@ -465,17 +510,11 @@ function postPage(site, post, { newer, older, related }) {
       sharedPicture(site, post) +
       `<script src="../read.js" defer></script>\n` +
       (post.html.includes('<div class="code">') ? `<script src="../copy.js" defer></script>\n` : "") +
-      (post.stylesheet ? `<link rel="stylesheet" href="../content/${post.slug}.css">\n` : ""),
+      barColour(post) +
+      ownStylesheet(post),
     body: `<main id="page_content">
 <article>
-<header class="cover" style="view-transition-name: post-${post.slug}">
-  <div class="band-text">
-    ${post.updated ? `<p>${time(post, longDate)}, updated ${time({ date: post.updated }, longDate)}</p>` : time(post, longDate)}
-    <h1 class="title"${inLanguage(post)}>${titleHtml(post.title)}</h1>
-    ${post.description ? `<p class="band-description"${inLanguage(post)}>${escape(post.description)}</p>` : ""}
-  </div>
-  ${drawing(post.design, post.slug)}
-</header>
+${cover(post)}
 ${sections.button}<div class="prose"${inLanguage(post)}>
 ${post.html}<ul class="similar"${post.language ? ' lang="en"' : ""}>
 ${post.topics.map((topic) => `<li><a href="index.html?topic=${escape(encodeURIComponent(topicKey(topic)))}">All posts about ${escape(topic)}</a></li>\n`).join("")}<li><a href="index.html?design=${post.design}">All posts in the ${designTitle(post.design)} design</a></li>
@@ -522,7 +561,7 @@ function missingPage(site) {
     title: "Page not found",
     description: "There is no page at this address.",
     up,
-    head: '<meta name="robots" content="noindex">\n',
+    head: `<meta name="robots" content="noindex">\n${barColour({ design: "rose", palette: 1 })}`,
     bodyAttributes: ' class="post" data-design="rose"',
     body: `<main id="page_content">
 <div class="cover">
@@ -758,13 +797,19 @@ export function fillHome(html, posts, site) {
     return text.replace(markers, (_, start, end) => `${start}\n${content}${end}`);
   };
   const list = posts.length
-    ? bands(posts.slice(0, POSTS_ON_HOME).map((post) => ({ post, base: "posts/" }))) +
+    ? bands(posts.slice(0, POSTS_ON_HOME).map((post, i) => ({ post, base: "posts/", label: i ? "" : `Newest post, ${time(post, longDate)}` }))) +
       (posts.length > POSTS_ON_HOME ? `\n${browse(posts)}` : "")
     : '<p class="empty">No posts yet.</p>';
   const link = site.url
     ? `<link rel="canonical" href="${escape(site.url)}/">\n<link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="feed.xml">\n`
     : "";
-  return fill(fill(fill(html, "head", link + SPECULATION), "nav", feedLink(site)), "posts", `${list}\n`);
+  // The page is dressed like its newest post.
+  const [newest] = posts;
+  const head = link + (newest ? barColour(newest) + sharedPicture(site, newest) : "") + SPECULATION;
+  const body = /<body class="home"[^>]*>/;
+  if (!body.test(html)) throw new Error('index.html: <body class="home"> is missing');
+  const dressed = html.replace(body, () => `<body class="home"${newest ? ` ${look(newest)}` : ""}>`);
+  return fill(fill(fill(dressed, "head", head), "nav", feedLink(site)), "posts", `${list}\n`);
 }
 
 /** Every generated file, as a map of path to text. */
@@ -806,8 +851,9 @@ const shrink = async (path, width) => new Bun.Image(await Bun.file(path).bytes()
  * Reads the posts and settings and renders every page, without writing anything.
  * The copies of pictures are functions that make them, because that takes a moment
  * and most of them are there already.
+ * @param takeCovers makes missing pictures of covers and gives back their paths. Without it only those that are there are used.
  */
-export async function pages({ drafts = false } = {}) {
+export async function pages({ drafts = false, takeCovers = () => new Set() } = {}) {
   const content = await readdir(join(root, "content"));
   const named = (extension) => content.filter((name) => name.endsWith(extension)).map((name) => name.slice(0, -extension.length));
   const slugs = named(".md");
@@ -837,12 +883,28 @@ export async function pages({ drafts = false } = {}) {
   };
   for (const post of posts) post.html = await preparePictures(post, look);
 
+  const site = await Bun.file(join(root, "site.json")).json();
+  const covers = new Map();
+  if (site.url) {
+    const missing = [];
+    for (const post of posts) {
+      if (firstPicture(post)) continue;
+      const picture = coverPicture(site, post, post.stylesheet ? await Bun.file(join(root, "content", `${post.slug}.css`)).text() : "");
+      covers.set(picture.path, post);
+      if (!(await Bun.file(join(root, picture.path)).exists())) missing.push(picture);
+    }
+    const taken = missing.length ? await takeCovers(missing, root) : new Set();
+    for (const { path } of missing) if (!taken.has(path)) covers.delete(path);
+    for (const [path, post] of covers) post.cover = path;
+  }
+
   const files = render({
-    site: await Bun.file(join(root, "site.json")).json(),
+    site,
     home: await Bun.file(join(root, "index.html")).text(),
     posts,
   });
   for (const [path, make] of copies) files.set(path, make);
+  for (const path of covers.keys()) files.set(path, Bun.file(join(root, path)));
   // A page left over from an earlier build doesn't count: this build removes it.
   const exists = (path) => files.has(path) || (!/^posts\/[^/]*\.html$/.test(path) && Bun.file(join(root, path)).exists());
   const broken = await brokenLinks(posts, exists, (path) => files.get(path));
@@ -851,12 +913,14 @@ export async function pages({ drafts = false } = {}) {
 }
 
 export async function build({ check = false } = {}) {
-  const files = await pages();
+  const files = await pages(check ? {} : { takeCovers });
 
   await mkdir(join(root, "posts"), { recursive: true });
   const existing = (await readdir(join(root, "posts"))).filter((name) => name.endsWith(".html")).map((name) => `posts/${name}`);
   const pictures = await readdir(join(root, "posts/pictures")).catch(() => []);
   existing.push(...pictures.filter((name) => /-[0-9a-f]{10}-\d+\.webp$/.test(name)).map((name) => `posts/pictures/${name}`));
+  const covers = await readdir(join(root, "posts/covers")).catch(() => []);
+  existing.push(...covers.filter((name) => /-[0-9a-f]{10}\.png$/.test(name)).map((name) => `posts/covers/${name}`));
   for (const path of ONLINE_ONLY) {
     const file = Bun.file(join(root, path));
     // One made by hand stays.

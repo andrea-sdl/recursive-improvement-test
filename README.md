@@ -34,7 +34,7 @@ Link to another post by its file name, `[like this](my-first-post.md)`. Pictures
 
 The build makes smaller WebP copies of large pictures in `posts/pictures`, and the pages use those. Commit them with the rest. They leave out where and when a photo was taken, but the originals in `images` are published too and still have it. Moving pictures, vector ones and those under 100 KB are used as they are.
 
-Once the site has an address, the first picture in a post is also the one other sites show next to a link to it.
+Once the site has an address, the first picture in a post is also the one other sites show next to a link to it. For a post without one, the build takes a picture of its cover and puts it in `posts/covers`. Commit those too. It needs Chrome, Chromium or Edge for this. Without one it says so, and links to those posts are shown without a picture. To make them all again, for example after changing the covers in `styles.css`, delete the folder and build.
 
 Three dashes on a line of their own, with an empty line before and after, make a break between two parts of the text. Each design has its own shape for it.
 
@@ -45,6 +45,8 @@ Callouts are written as on GitHub: `> [!NOTE]` on the first line of a quote, or 
 Code with the name of its language after the three backticks gets its comments in italics and its keywords in bold. The languages are listed in `tools/code.js`.
 
 For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other.
+
+The top of the home page has the design and the colours of the newest post, so it changes each time you publish one.
 
 With more than six posts, the home page also has a search field, a link to each design and the twelve most used topics.
 
@@ -72,13 +74,13 @@ To go further, add a stylesheet with the same name as the post, such as `content
 
 | Path | Edit by hand? |
 | --- | --- |
-| `index.html` | Yes, except between the `start` and `end` comments, which the build fills in |
+| `index.html` | Yes, except between the `start` and `end` comments and the look on `<body>`, which the build fills in |
 | `content/` | Yes, these are the posts and their own stylesheets |
 | `site.json` | Yes: name, description and address of the site |
 | `styles.css`, `todo.css` | Yes. The typefaces, palettes and breaks of the designs are at the top of `styles.css`, and their covers are under "How each design lays out its cover" |
 | `todo.js`, `archive.js`, `read.js`, `copy.js` | Yes: the to-do list, the All posts page, what marks a post as read, and the button that copies code |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
-| `tools/` | Yes: the build, how code is set, the local server with its panel of looks, and the command that starts a post |
+| `tools/` | Yes: the build, how code is set, the pictures of covers, the local server with its panel of looks, and the command that starts a post |
 | `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |
 | `posts/`, `feed.xml`, `sitemap.xml`, `404.html` | No, the build writes these |
 

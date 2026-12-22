@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { brokenLinks, byNewest, contrast, copiesOf, fillHome, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
+import { brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, fillHome, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
 import { setCode } from "../tools/code.js";
 import { slugOf, starter } from "../tools/new.js";
 
@@ -8,7 +8,7 @@ const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globa
 
 const post = (slug, { date = "2026-01-02", meta = "", body = "Hello." } = {}) =>
   parsePost(slug, `---\ntitle: ${slug}\ndate: ${date}\n${meta}\n---\n\n${body}\n`);
-const home = "<!-- head:start --><!-- head:end --><!-- nav:start --><!-- nav:end --><!-- posts:start --><!-- posts:end -->";
+const home = "<body class=\"home\"><!-- head:start --><!-- head:end --><!-- nav:start --><!-- nav:end --><!-- posts:start --><!-- posts:end -->";
 const site = { name: "My Blog", description: "Ideas", url: "" };
 
 describe("reading a post", () => {
@@ -78,6 +78,20 @@ describe("writing pages", () => {
     expect(once).toContain('action="posts/index.html"');
     expect(fillHome(home, posts.slice(0, 6), site)).not.toContain("See all");
     expect(fillHome(home, posts.slice(0, 6), site)).not.toContain("browse");
+  });
+
+  test("the home page is dressed like the newest post", () => {
+    const [plain, own] = [post("a", { meta: "design: ice\npalette: 3" }), post("b", { meta: 'design: moss\ncolours: ["#111111", "#f5f5f0", "#ff4b2b"]' })];
+    const once = fillHome(home, [plain, own], site);
+    expect(once).toContain('<body class="home" data-design="ice" data-palette="3">');
+    expect(once).toContain('<meta name="theme-color" content="#14233f">');
+    expect(once.match(/Newest post, <time/g)).toHaveLength(1);
+    // The next post takes over, and without any the page is plain again.
+    const next = fillHome(once, [own, plain], site);
+    expect(next).toContain('<body class="home" data-design="moss" style="--ground:#111111;--ink:#f5f5f0;--mark:#ff4b2b">');
+    expect(next).toContain('<meta name="theme-color" content="#111111">');
+    expect(fillHome(next, [], site)).toContain('<body class="home">');
+    expect(() => fillHome(home.replace("home", "house"), [plain], site)).toThrow('<body class="home"> is missing');
   });
 
   test("the home page leads to every design in use and the most used topics", () => {
@@ -256,15 +270,17 @@ describe("a post's own look", () => {
   test("its colours follow it to every page it appears on", () => {
     const files = render({ site, home, posts: [post("a", { meta: colours }), post("b")] });
     for (const path of ["index.html", "posts/index.html", "posts/a.html", "posts/b.html"]) {
-      expect(files.get(path).split(own), path).toHaveLength(2);
+      // Twice on the home page, which is dressed like its newest post.
+      expect(files.get(path).split(own), path).toHaveLength(path === "index.html" ? 3 : 2);
     }
   });
 
   test("its palette follows it too, unless it has its own colours", () => {
     const files = render({ site, home, posts: [post("a", { meta: "design: ice\npalette: 3" }), post("b", { meta: "palette: 1" })] });
     for (const path of ["index.html", "posts/index.html", "posts/a.html", "posts/b.html"]) {
-      expect(files.get(path).split('data-design="ice" data-palette="3"'), path).toHaveLength(2);
-      expect(files.get(path).split("data-palette"), path).toHaveLength(2);
+      const count = path === "index.html" ? 3 : 2;
+      expect(files.get(path).split('data-design="ice" data-palette="3"'), path).toHaveLength(count);
+      expect(files.get(path).split("data-palette"), path).toHaveLength(count);
     }
     expect(render({ site, home, posts: [post("a", { meta: `palette: 3\n${colours}` })] }).get("posts/a.html")).not.toContain("data-palette");
   });
@@ -300,6 +316,25 @@ describe("a site with an address", () => {
     const page = (body) => render({ site: { ...site, url: "https://example.com" }, home, posts: [post("a", { body })] }).get("posts/a.html");
     expect(page("![x](https://pics.example/a.png?a=1&b=2)")).toContain('content="https://pics.example/a.png?a=1&amp;b=2"');
     expect(page("![x](../images/plan.svg)")).not.toContain("og:image");
+  });
+
+  test("a post without a picture is shared with the one of its cover", () => {
+    const address = { ...site, url: "https://example.com" };
+    const [a, b] = [post("a"), post("b", { body: "![x](../images/pic.jpg)" })];
+    const picture = coverPicture(address, a);
+    expect(picture.path).toMatch(/^posts\/covers\/a-[0-9a-f]{10}\.png$/);
+    expect(picture.html).toContain('<h1 class="title">a</h1>');
+    const shared = render({ site: address, home, posts: [{ ...a, cover: picture.path }, { ...b, cover: "posts/covers/b.png" }] });
+    expect(shared.get("posts/a.html")).toContain(`<meta property="og:image" content="https://example.com/${picture.path}">`);
+    expect(shared.get("index.html")).toContain(`<meta property="og:image" content="https://example.com/${picture.path}">`);
+    // Its own picture comes first.
+    expect(shared.get("posts/b.html")).toContain('content="https://example.com/images/pic.jpg"');
+
+    // The name changes with what shows, and only then.
+    const path = (other, own) => coverPicture(address, { ...a, ...other }, own).path;
+    expect(path({ html: "Other text", date: "2026-05-05", description: "Other" })).toBe(picture.path);
+    for (const other of [{ title: "A" }, { design: "ice" }, { palette: 5 - a.palette }, { colours: ["#111111", "#f5f5f0", "#ff4b2b"] }]) expect(path(other)).not.toBe(picture.path);
+    expect(path({}, ".title { color: red }")).not.toBe(picture.path);
   });
 
   test("an update is shown on the post and passed on to search engines", () => {
@@ -469,13 +504,10 @@ describe("designs", () => {
     expect(new Set(shapes).size).toBe(designNames.length);
   });
 
-  test("text is readable on every design (WCAG AA)", async () => {
-    const css = await Bun.file(join(import.meta.dir, "../styles.css")).text();
+  test("text is readable on every design (WCAG AA)", () => {
     for (const name of designNames) {
       for (const palette of palettes) {
-        const rule = palette === 1 ? `[data-design="${name}"] {` : `:where([data-design="${name}"])[data-palette="${palette}"] {`;
-        const block = css.split(`\n${rule}`)[1]?.split("}")[0] ?? "";
-        const [ground, ink, mark] = ["ground", "ink", "mark"].map((key) => block.match(new RegExp(`--${key}: (#[0-9a-f]{6})`))?.[1]);
+        const [ground, ink, mark] = coloursOf({ design: name, palette });
         expect([ground, ink, mark], `${name} ${palette}`).not.toContain(undefined);
         expect(contrast(ground, ink), `${name} ${palette}`).toBeGreaterThanOrEqual(4.5);
       }

@@ -7,6 +7,13 @@
    out its cover".
    "--rule" is the shape that repeats in a break between two parts of the text. */
 
+/* What a design leaves out. Without this, a post listed on the page of another
+   one would take these from that page's design. */
+[data-design] {
+  --size: 1;
+  --leading: 1.04;
+}
+
 [data-design="harbor"] {
   --ground: #1f3bb3;
   --ink: #ffd9e4;
@@ -428,18 +435,28 @@
     font-weight: 700;
   }
 
+  /* The home page opens in the look of the newest post, which the build writes on
+     its body. Without any posts it has the plain colours of the site. */
+  .home > .site-header,
+  .intro {
+    background: var(--ground, var(--paper));
+    color: var(--ink, var(--text));
+  }
+
   .intro {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: 1.5rem var(--gutter);
     align-items: end;
-    padding: clamp(2rem, 6vw, 5rem) var(--gutter) clamp(2.5rem, 5vw, 4rem);
+    padding: clamp(2rem, 5vw, 4.5rem) var(--gutter) clamp(2.5rem, 5vw, 4rem);
 
     h1 {
-      font-size: clamp(2.75rem, 7.5vw, 7rem);
-      font-weight: 700;
-      line-height: 0.98;
-      letter-spacing: -0.035em;
+      font-family: var(--face, inherit);
+      font-size: calc(clamp(2.75rem, 7.5vw, 7rem) * var(--size, 1));
+      font-weight: var(--weight, 700);
+      font-synthesis-weight: none;
+      line-height: var(--leading, 1);
+      text-box: trim-both cap alphabetic;
     }
 
     p {
@@ -565,9 +582,51 @@
     }
   }
 
+  /* The newest post goes on from the opening of the home page, on the same ground
+     and in the same two columns, with its drawing from edge to edge between them. */
+  .home .band:first-child {
+    @media (width >= 48rem) {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+
+      .drawing {
+        order: -1;
+        height: clamp(10rem, 21vw, 33svh);
+        min-height: 0;
+        transform-origin: 50% 50%;
+      }
+
+      /* Taller, and without the empty top of its sky, or the ridges would be left out. */
+      &[data-design="ice"] .drawing {
+        height: clamp(12rem, 29vw, 45svh);
+        margin-top: -4vw;
+      }
+
+      .band-text {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 1.25rem var(--gutter);
+        align-items: end;
+      }
+
+      .band-label {
+        grid-column: 1 / -1;
+      }
+
+      .band-description {
+        margin: 0;
+        padding: 0;
+      }
+    }
+
+    &:is(:hover, :focus-visible) .drawing {
+      scale: 1.04;
+    }
+  }
+
   /* How each drawing moves. A band's drawing comes to rest by the time the whole
-     band is on screen, and the one of a cover sets off when the cover scrolls
-     away. It follows the scrolling, with no script and no clock, so nothing
+     band is on screen. The one of a cover, or of the newest post on the home
+     page, sets off when it scrolls away. It follows the scrolling, with no script and no clock, so nothing
      moves while someone reads. Browsers that can't do this show it at rest. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
@@ -583,7 +642,7 @@
         animation-range: entry;
       }
 
-      :where(.cover) :where(.drawing *) {
+      :where(.cover, .home .band:first-child) :where(.drawing *) {
         animation-direction: normal;
         animation-range: exit;
       }
@@ -1348,7 +1407,8 @@
   }
 
   /* A shade darker, so that waves and dots end at an edge and not in mid-air. */
-  :is([data-design="harbor"], [data-design="lilac"]) .cover .drawing {
+  :is([data-design="harbor"], [data-design="lilac"]) .cover .drawing,
+  .home .band:first-child:is([data-design="harbor"], [data-design="lilac"]) .drawing {
     background: oklch(from var(--ground) calc(l - 0.05) c h);
   }
 

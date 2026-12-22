@@ -8,8 +8,11 @@
 //   CHROME_ARGS       extra options for it, separated by spaces
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { cp, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parsePost, render } from "../tools/build.js";
+import { coverPicture, parsePost, render } from "../tools/build.js";
+import { takeCovers } from "../tools/covers.js";
 
 const { designNames, drawing } = globalThis.blog;
 const root = join(import.meta.dir, "..");
@@ -329,12 +332,64 @@ describe.skipIf(missing)("the drawings follow the scrolling", () => {
     expect(atRest(await page.run(`return ${state(last)}`))).toBe(true);
   });
 
+  test("the newest post on the home page is at rest until it scrolls away", async () => {
+    using page = await open("index.html", { width: 1280, height: 640 });
+    const newest = ".band:first-child .drawing";
+    expect(atRest(await page.run(`return ${state(newest)}`))).toBe(true);
+    await scroll(page, `document.querySelector(".band").getBoundingClientRect().top + 200`);
+    expect(atRest(await page.run(`return ${state(newest)}`))).toBe(false);
+  });
+
   test("nothing moves for people who ask for less motion", async () => {
     using page = await open("posts/the-cat.html");
     await page.view.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await scroll(page, 300);
     expect(atRest(await page.run(`return ${state(".cover .drawing")}`))).toBe(true);
   });
+});
+
+test.skipIf(missing)("a post is listed the same way whatever the design of the page", async () => {
+  using page = await open("posts/note-1.html");
+  const sizes = await page.run(`return ${JSON.stringify(designNames)}.map((design) => {
+    document.body.dataset.design = design;
+    const { fontSize, lineHeight } = getComputedStyle(document.querySelector(".around .title"));
+    return fontSize + " " + lineHeight;
+  })`);
+  expect(new Set(sizes).size).toBe(1);
+});
+
+test.skipIf(missing)("the opening of the home page fits in every design, on a phone and a laptop", async () => {
+  for (const width of [360, 1280]) {
+    using page = await open("index.html", { width, height: 740 });
+    for (const design of designNames) {
+      const opening = await page.run(`document.body.dataset.design = document.querySelector(".band").dataset.design = "${design}";
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        return {
+          wide: document.documentElement.scrollWidth - innerWidth,
+          // The welcome, the drawing and the title follow each other.
+          order: box(".intro").bottom <= box(".band").top + 1 && box(".band .drawing").bottom <= box(".band .title").top,
+          tall: box(".band .drawing").height > 120,
+        }`);
+      expect(opening.wide, `${design} ${width}`).toBeLessThanOrEqual(0);
+      expect(opening, `${design} ${width}`).toMatchObject({ order: true, tall: true });
+    }
+  }
+});
+
+test.skipIf(missing)("pictures of covers are 1200 by 630, also with a very long title", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "covers-"));
+  try {
+    await cp(join(root, "styles.css"), join(folder, "styles.css"));
+    const long = post("a-very-long-title-".repeat(8) + "indeed", "2026-01-01", "design: rose", "Text.");
+    const covers = [posts[0], long].map((one) => coverPicture(site, one));
+    expect([...(await takeCovers(covers, folder))]).toEqual(covers.map(({ path }) => path));
+    for (const { path } of covers) {
+      const picture = await Bun.file(join(folder, path)).bytes();
+      expect(await new Bun.Image(picture).metadata()).toMatchObject({ width: 1200, height: 630, format: "png" });
+    }
+  } finally {
+    await rm(folder, { recursive: true });
+  }
 });
 
 test.skipIf(missing)("a search on the home page opens All posts with the matches", async () => {

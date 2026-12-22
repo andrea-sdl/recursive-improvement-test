@@ -24,6 +24,8 @@ A post on this blog brings its own look with it. The colours, the typeface of th
 
 On the lists all posts are laid out the same way, which makes them easier to look through. The rest shows once a post is open.
 
+The newest post also dresses the home page. Its colours, typeface and drawing are what people see first, until the next post takes over.
+
 The design goes on in the text. `moss` and `lilac` open a long first paragraph with a large letter, and every design has its own shape for a break between two parts. This is the one of `harbor`:
 
 ---
