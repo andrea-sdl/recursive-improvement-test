@@ -5,24 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Andrea’s personal blog and a little to-do list for keeping track of ideas and projects.">
   <title>Andrea’s Blog</title>
+  <link rel="icon" href="sunrise.svg">
+  <script src="scripts.js"></script>
   <link rel="stylesheet" href="todo.css">
-  <script defer src="scripts.js"></script>
   <script defer src="todo.js"></script>
 </head>
 <body id="home">
   <header>
     <nav class="wrap" aria-label="Main">
       <a class="brand" href="#home">
-        <svg viewBox="0 0 48 42" aria-hidden="true">
-          <path fill="#fcb743" d="M10 24a14 14 0 0 1 28 0Z"/>
-          <path stroke="#ec9a24" stroke-linecap="round" stroke-width="2.6"
-            d="M24 2v3M13 5l1.5 2.6M5 13l2.6 1.5M35 5l-1.5 2.6M43 13l-2.6 1.5"/>
-          <path fill="none" stroke="var(--blue)" stroke-linecap="round" stroke-width="3"
-            d="M2 25q7-4 16 0t16 0q6-3 12-1M6 32q6-3 14 0t15 0l6-2M14 38q9 4 18 0"/>
-        </svg>
+        <img src="sunrise.svg" width="45" height="42" alt="">
         Andrea’s Blog
       </a>
       <a href="#home">Home</a>
+      <a href="#posts">Posts</a>
       <a href="#tasks">To-do list</a>
       <button id="theme" class="icon-button" aria-label="Dark mode" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -43,34 +39,56 @@
       </div>
     </div>
 
-    <section id="tasks" aria-labelledby="list-title" tabindex="-1">
-      <div class="summary">
-        <h2 id="list-title">My to-do list</h2>
-        <div class="progress" role="status">
-          <span id="count"></span>
-          <progress aria-label="Tasks completed" value="0" max="1"></progress>
+    <div class="wrap columns">
+      <section id="posts" aria-labelledby="posts-title" tabindex="-1">
+        <h2 id="posts-title">Latest posts</h2>
+        <article class="preview">
+          <img src="moonlight.svg" width="160" height="120" alt="">
+          <div>
+            <p class="category">Design</p>
+            <h3><a href="two-skies.html">One coast, two skies</a></h3>
+            <p>How a few changes in color turn the sun over the bay into a full moon.</p>
+          </div>
+        </article>
+        <article class="preview">
+          <img src="notebook.svg" width="160" height="120" alt="">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="empty-list.html">Saving an empty list</a></h3>
+            <p>Why the last task you cross off is the one worth testing twice.</p>
+          </div>
+        </article>
+      </section>
+
+      <section id="tasks" aria-labelledby="list-title" tabindex="-1">
+        <div class="summary">
+          <h2 id="list-title">My to-do list</h2>
+          <div class="progress" role="status">
+            <span id="count"></span>
+            <progress aria-label="Tasks completed" value="0" max="1"></progress>
+          </div>
         </div>
-      </div>
-      <form id="add-task">
-        <input id="title" type="text" aria-label="New task" placeholder="Add a new task…" autocomplete="off" required pattern=".*\S.*" title="Enter a task with at least one non-space character.">
-        <button class="primary">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
-          Add task
-        </button>
-      </form>
-      <div class="toolbar">
-        <div class="filters" role="group" aria-label="Filter tasks">
-          <button value="all" aria-pressed="true">All</button>
-          <button value="active" aria-pressed="false">Active</button>
-          <button value="completed" aria-pressed="false">Completed</button>
+        <form id="add-task">
+          <input id="title" type="text" aria-label="New task" placeholder="Add a new task…" autocomplete="off" required pattern=".*\S.*" title="Enter a task with at least one non-space character.">
+          <button class="primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+            Add task
+          </button>
+        </form>
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Filter tasks">
+            <button value="all" aria-pressed="true">All</button>
+            <button value="active" aria-pressed="false">Active</button>
+            <button value="completed" aria-pressed="false">Completed</button>
+          </div>
+          <button id="clear" disabled>Clear completed</button>
         </div>
-        <button id="clear" disabled>Clear completed</button>
-      </div>
-      <ul id="list" aria-label="Tasks"></ul>
-      <p id="empty" hidden></p>
-      <p id="storage-warning" hidden role="alert"></p>
-      <noscript>Enable JavaScript to use the to-do list.</noscript>
-    </section>
+        <ul id="list" aria-label="Tasks"></ul>
+        <p id="empty" hidden></p>
+        <p id="storage-warning" hidden role="alert"></p>
+        <noscript>Enable JavaScript to use the to-do list.</noscript>
+      </section>
+    </div>
   </main>
   <template id="task">
     <li>

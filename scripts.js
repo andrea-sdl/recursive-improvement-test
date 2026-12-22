@@ -1,22 +1,40 @@
-const themeButton = document.querySelector('#theme');
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+const themeKey = 'blog.theme';
+let preference;
 
-function setDarkMode(enabled) {
-  document.documentElement.classList.toggle('dark', enabled);
-  themeButton.setAttribute('aria-pressed', String(enabled));
+function applyTheme() {
+  const followSystem = preference !== 'light' && preference !== 'dark';
+  const dark = preference === 'dark' || (followSystem && systemTheme.matches);
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('#theme')?.setAttribute('aria-pressed', String(dark));
 }
 
-try {
-  setDarkMode(localStorage.getItem('blog.theme') === 'dark');
-} catch {
-  // The theme switch still works when browser storage is blocked.
-}
-
-themeButton.addEventListener('click', () => {
-  const dark = !document.documentElement.classList.contains('dark');
-  setDarkMode(dark);
+function restoreTheme() {
   try {
-    localStorage.setItem('blog.theme', dark ? 'dark' : 'light');
+    preference = localStorage.getItem(themeKey);
   } catch {
-    // Keep this preference for the current page only.
+    // Keep the current page's choice when storage is blocked.
   }
+  applyTheme();
+}
+
+// Set the palette before loading the stylesheet to avoid a flash on navigation.
+restoreTheme();
+systemTheme.addEventListener('change', applyTheme);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) restoreTheme();
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme();
+  document.querySelector('#theme').addEventListener('click', () => {
+    preference = 'dark';
+    if (document.documentElement.classList.contains('dark')) preference = 'light';
+    applyTheme();
+    try {
+      localStorage.setItem(themeKey, preference);
+    } catch {
+      // Keep this preference for the current page only.
+    }
+  });
 });
