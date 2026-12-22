@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-22, eighteenth round
+
+This round is about having no connection, as on a train, and about All posts on a phone. A real browser could be started again, so the changes of the seventeenth round were tried in one too, and work.
+
+### Added
+
+- **The blog opens without a connection**, once it has an address and is served over `https`. The home page with the to-do list, All posts and the posts someone opened before are there. While there is a connection the newest version always comes first. The copy is only used when there is no answer, or none within four seconds. It is a small new script, `offline.js`, which keeps up to 300 posts and pictures and lets the oldest go.
+- **A "no connection" page** for a post that was never opened. It lists the posts that can be read now, and opens the one asked for by itself when the connection is back.
+- **Installing the blog like an app**, on phones and computers, with the to-do list and All posts one press away from its icon in browsers that offer this. In Safari an installed blog keeps its to-do list, which otherwise goes after seven days of use without a visit.
+- `icon.png`, the icon for devices that can't use `icon.svg`.
+- Tests for all of these. In a real browser, the server is turned off and the pages are opened again.
+
+### Changed
+
+- On a phone, the posts on All posts start about 120 pixels higher. The topic and the switch between covers and list share a row, and the years are one row that slides sideways. On wide screens the designs have a row of their own.
+- The post about the to-do list says what is kept on the reader's device, and how to keep the list in Safari.
+- The README explains all this.
+
+Until `url` is set in `site.json`, only All posts and the post about the to-do list are different.
+
 ## 2026-12-22, seventeenth round
 
 This round is about the words of a post, and about keeping older posts in good order. Trial posts showed that quotes looked typewritten, and that a few kinds of mistakes went online without a word. No browser could be started this time, so the browser tests were skipped and the pages were only checked through the build and its tests.

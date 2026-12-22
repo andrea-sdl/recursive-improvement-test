@@ -113,7 +113,7 @@ const server = Bun.serve({
 
 let timer;
 watch(root, { recursive: true }, (_, name) => {
-  if (!name || /^(\.|posts\/|node_modules\/|feed\.xml|sitemap\.xml|404\.html)/.test(name)) return;
+  if (!name || /^(\.|posts\/|node_modules\/|feed\.xml|sitemap\.xml|404\.html|manifest\.webmanifest)/.test(name)) return;
   clearTimeout(timer);
   timer = setTimeout(async () => {
     await rebuild();

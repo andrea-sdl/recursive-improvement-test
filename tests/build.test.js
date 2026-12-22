@@ -432,6 +432,46 @@ describe("a site with an address", () => {
   });
 });
 
+describe("without a connection", () => {
+  const url = "https://example.com/blog";
+  const files = render({ site: { ...site, url }, home, posts: [post("a", { meta: "design: moss\npalette: 1" })] });
+  const names = ["index.html", "posts/index.html", "posts/a.html", "posts/not_saved.html", "404.html"];
+
+  test("every page starts what keeps the copies, only once the site has an address", () => {
+    for (const name of names) expect(files.get(name), name).toMatch(/<link rel="manifest" href="[^"]*manifest\.webmanifest">[\s\S]*serviceWorker\?\.register\("[^"]*offline\.js"\)/);
+    const plain = render({ site, home: files.get("index.html"), posts: [post("a")] });
+    expect([...plain.keys()].filter((name) => /manifest|not_saved/.test(name))).toEqual([]);
+    for (const [name, text] of plain) expect(text, name).not.toMatch(/serviceWorker|rel="manifest"/);
+  });
+
+  test("everything it keeps from the first visit on is there", async () => {
+    const list = (await Bun.file(join(import.meta.dir, "../offline.js")).text()).match(/const ALWAYS = \[([\s\S]*?)\]/)[1];
+    const kept = [...list.matchAll(/"([^"]+)"/g)].map(([, path]) => path);
+    for (const path of kept) expect(files.has(path) || (await Bun.file(join(import.meta.dir, "..", path)).exists()), path).toBe(true);
+    // And the other way round: every script and stylesheet the pages use is kept.
+    for (const name of names) {
+      const base = name === "404.html" || name === "posts/not_saved.html" ? "http://x/blog/" : `http://x/blog/${name}`;
+      for (const [, link] of files.get(name).matchAll(/<(?:script|link rel="stylesheet")[^>]* (?:src|href)="([^"]*)"/g)) {
+        expect(kept, name).toContain(new URL(link, base).pathname.replace("/blog/", ""));
+      }
+    }
+  });
+
+  test("the page for posts that were never opened works at any address, and isn't listed", () => {
+    const links = [...files.get("posts/not_saved.html").matchAll(/(?:href|src)="([^"]*)"/g)].map(([, link]) => link);
+    expect(links.filter((link) => link !== "#page_content" && !link.startsWith("/blog/"))).toEqual([]);
+    expect(files.get("sitemap.xml")).not.toContain("not_saved");
+  });
+
+  test("the app has the name of the blog and the colour of the newest post", () => {
+    const app = JSON.parse(files.get("manifest.webmanifest"));
+    expect(app.name).toBe("My Blog");
+    expect(app.background_color).toBe("#1d4b39");
+    // It would count from the host, and two blogs on one host would be the same app.
+    expect(app.id).toBeUndefined();
+  });
+});
+
 describe("starting a post", () => {
   test("the file name comes from the title", () => {
     expect(slugOf("  Caffè, twice a day!  ")).toBe("caffe-twice-a-day");

@@ -80,7 +80,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit. It also lists what may be a mistake: a date still to come, a picture without a description, a file in `content` that isn't a post |
 | `bun run check` | Fails if the written pages are out of date |
 | `bun run links` | Tries every link to another site and lists the ones that are gone or have moved. It needs a connection, and changes nothing |
-| `bun test` | Runs the tests. Some need Chrome, Chromium or Edge and are skipped without it |
+| `bun test` | Runs the tests. Some need Chrome, Chromium or Edge and are skipped without it. `BUN_CHROME_PATH` says where the browser is, if Bun doesn't find it |
 
 ## What is where
 
@@ -91,15 +91,20 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `site.json` | Yes: name, description and address of the site |
 | `styles.css`, `todo.css` | Yes. The typefaces, palettes and breaks of the designs are at the top of `styles.css`, and their covers are under "How each design lays out its cover" |
 | `todo.js`, `archive.js`, `read.js`, `copy.js`, `enlarge.js` | Yes: the to-do list, the All posts page, what marks a post as read, the button that copies code, and what shows a picture up close |
+| `offline.js`, `saved.js` | Yes: what keeps copies of the pages for when there is no connection, and what lists them |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
 | `tools/` | Yes: the build, how code and words are set, the pictures of covers, the check of links to other sites, the local server with its panel of looks, and the command that starts a post |
 | `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |
-| `posts/`, `feed.xml`, `sitemap.xml`, `404.html` | No, the build writes these |
+| `posts/`, `feed.xml`, `sitemap.xml`, `404.html`, `manifest.webmanifest` | No, the build writes these |
 
 ## Put it online
 
 The folder is the website, so any static host works, including GitHub Pages from the root of the main branch.
 
 Once it has an address, set `url` in `site.json` and build again. That turns on the RSS feed and the link to it at the top of every page, the sitemap, the "page not found" page and the canonical links.
+
+It also lets people install the blog like an app, and open it without a connection when it is served over `https`. The to-do list, the list of all posts and the posts they opened before are there then. While there is a connection they always get the newest version, unless it takes more than four seconds to answer. `offline.js` does this. When you add a script or a stylesheet that every page needs, add it to the list at the top of that file.
+
+To change the icon, replace both `icon.svg` and `icon.png`, which is the same picture at 512 by 512 pixels for devices that can't use the first.
 
 The empty `.nojekyll` file tells GitHub Pages to publish the folder as it is. Keep it: without it, GitHub runs the posts through its own site builder.

@@ -35,20 +35,20 @@
     <option value="privacy">Privacy</option>
     <option value="writing">Writing</option>
   </select></label>
-  <fieldset>
+  <fieldset class="view">
+    <legend>Show as</legend>
+    <div class="strip">
+    <label class="chip"><input type="radio" name="view" value="covers" checked><span>Covers</span></label>
+    <label class="chip"><input type="radio" name="view" value="list"><span>List</span></label>
+    </div>
+  </fieldset>
+  <fieldset class="designs">
     <legend>Design</legend>
     <div class="strip">
     <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
     <label class="chip" data-design="harbor"><input type="radio" name="design" value="harbor"><span>Harbor</span></label>
     <label class="chip" data-design="citrus"><input type="radio" name="design" value="citrus"><span>Citrus</span></label>
     <label class="chip" data-design="moss"><input type="radio" name="design" value="moss"><span>Moss</span></label>
-    </div>
-  </fieldset>
-  <fieldset>
-    <legend>Show as</legend>
-    <div class="strip">
-    <label class="chip"><input type="radio" name="view" value="covers" checked><span>Covers</span></label>
-    <label class="chip"><input type="radio" name="view" value="list"><span>List</span></label>
     </div>
   </fieldset>
 </form>

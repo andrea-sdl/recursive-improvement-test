@@ -1,11 +1,14 @@
 // The to-do list, the All posts page, the bar of sections and the panel for trying
 // other looks, tried in a real browser.
 //
+// The blog without a connection is tried here as well.
+//
 // Bun drives the browser itself. It needs Chrome, Chromium or Edge on this
 // computer. Without one these tests are skipped, except on GitHub, where they fail.
 //
 //   BUN_CHROME_PATH   where the browser is, if Bun doesn't find it
-//   CHROME_ARGS       extra options for it, separated by spaces
+//   CHROME_ARGS       extra options for it, separated by spaces. Where programs are
+//                     locked in, "--no-sandbox --single-process" can help
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { cp, mkdtemp, rm } from "node:fs/promises";
@@ -308,6 +311,88 @@ test.skipIf(missing)("an old address keeps the part of the page a link points at
   await page.until(`location.pathname + location.hash === "/posts/the-cat.html#two"`);
 });
 
+describe.skipIf(missing)("without a connection", () => {
+  const online = render({ site: { ...site, url: "https://example.com" }, home, posts });
+  const serve = (port) => Bun.serve({
+    hostname: "127.0.0.1",
+    port,
+    fetch(request) {
+      const path = new URL(request.url).pathname.slice(1) || "index.html";
+      const file = Bun.file(join(root, path));
+      if (path === "posts/note-2.html" && gone) return new Response("Not found", { status: 404 });
+      return new Response(online.get(path) ?? file, { headers: { "Content-Type": file.type } });
+    },
+  });
+  let own = serve(0);
+  const address = own.url.href;
+  const disconnect = () => own.stop(true);
+  const connect = () => {
+    own = serve(new URL(address).port);
+  };
+  let gone = false;
+  let page;
+  const go = async (path) => {
+    await page.view.navigate(new URL(path, address).href);
+    return page.run("return document.querySelector('h1').textContent");
+  };
+  /** Paths of everything there is a copy of. */
+  const kept = () => page.view.evaluate(`caches.open("blog ${address}").then((cache) => cache.keys()).then((keys) => keys.map(({ url }) => new URL(url).pathname))`);
+  const untilKept = async (path, there = true) => {
+    for (let i = 0; i < 100; i++) {
+      if ((await kept()).includes(path) === there) return;
+      await Bun.sleep(20);
+    }
+    throw new Error(`${path} was ${there ? "never kept" : "kept"}`);
+  };
+
+  beforeAll(async () => {
+    page = await open(new URL("posts/note-1.html", address).href);
+    // The pages only do this themselves on https.
+    await page.view.evaluate(`navigator.serviceWorker.register("/offline.js").then(() => navigator.serviceWorker.ready).then(() => true)`);
+    await page.until("navigator.serviceWorker.controller");
+  });
+  afterAll(() => {
+    page?.view.close();
+    return disconnect();
+  });
+
+  test("the home page, the list and the posts opened before are there", async () => {
+    await go("posts/the-cat.html");
+    await untilKept("/posts/the-cat.html");
+    await disconnect();
+    // The first post was open before anything could be kept.
+    expect(await go("posts/note-1.html")).toBe("note 1");
+    expect(await go("posts/the-cat.html")).toBe("the cat");
+    expect(await go("")).toBe("Welcome to My Blog");
+    expect(await page.run(`return document.querySelectorAll("#todo-list .todo-edit").length`)).toBe(2);
+    expect(await go("posts/index.html?q=cat")).toBe("All posts");
+    expect(await page.run(`return document.querySelectorAll(".year:not(.closest) li:not([hidden])").length`)).toBe(1);
+    connect();
+  });
+
+  test("another post says so and lists the ones that can be read", async () => {
+    await disconnect();
+    expect(await go("posts/note-2.html")).toBe("There is no connection");
+    await page.until(`!document.getElementById("saved_posts").hidden`);
+    expect(await page.run(`return [...document.querySelectorAll("#saved_posts a")].map((a) => a.textContent)`)).toEqual(["the cat", "note 1"]);
+    expect(await page.run(`return getComputedStyle(document.querySelector(".cover")).display`)).toBe("grid");
+    connect();
+    // It opens by itself once there is a connection.
+    await page.run(`dispatchEvent(new Event("online"))`);
+    await page.until(`document.querySelector("h1")?.textContent === "note 2"`);
+  });
+
+  test("a new version comes first, and a post that was removed is forgotten", async () => {
+    await untilKept("/posts/note-2.html");
+    const before = online.get("posts/note-1.html");
+    online.set("posts/note-1.html", before.replace("note 1</h1>", "changed</h1>"));
+    expect(await go("posts/note-1.html")).toBe("changed");
+    gone = true;
+    await page.view.evaluate(`fetch("/posts/note-2.html").then(({ status }) => status)`);
+    await untilKept("/posts/note-2.html", false);
+  });
+});
+
 describe.skipIf(missing)("the sections of a post", () => {
   const visible = `document.getElementById("post_sections").checkVisibility()`;
 
@@ -324,6 +409,11 @@ describe.skipIf(missing)("the sections of a post", () => {
     using page = await open("posts/the-cat.html");
     expect(await page.run(`return ${visible}`)).toBe(true);
     expect(await page.run(`return document.querySelector(".contents-button").checkVisibility()`)).toBe(false);
+  });
+
+  test("the first posts are on the first screen of a phone", async () => {
+    using page = await open("posts/index.html", { width: 390, height: 844 });
+    expect(await page.run(`return document.querySelector(".year li").getBoundingClientRect().top`)).toBeLessThan(700);
   });
 
   test("no page is wider than a phone", async () => {

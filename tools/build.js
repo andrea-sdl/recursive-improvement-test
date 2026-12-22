@@ -6,7 +6,8 @@
 // Reads   content/*.md, content/*.css, index.html, styles.css, site.json
 // Writes  posts/*.html, posts/words.js, posts/pictures/ and the marked parts and
 //         the look of index.html. Once site.json has the site's address, also
-//         feed.xml, sitemap.xml, 404.html and posts/covers/
+//         feed.xml, sitemap.xml, 404.html, manifest.webmanifest,
+//         posts/not_saved.html and posts/covers/
 
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -34,9 +35,10 @@ const PICTURE_QUALITY = 80;
 // Below this many bytes a picture is used as it is.
 const SMALL_PICTURE = 100_000;
 const SETTINGS = ["title", "date", "updated", "description", "topics", "series", "design", "palette", "colours", "language", "formerly", "draft"];
-const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
+const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html", "manifest.webmanifest"];
 const RTL_SCRIPTS = new Set(["Adlm", "Arab", "Hebr", "Mand", "Mend", "Nkoo", "Rohg", "Samr", "Syrc", "Thaa"]);
-const WRITTEN = "<!-- Written by tools/build.js";
+const BY_BUILD = "Written by tools/build.js";
+const WRITTEN = `<!-- ${BY_BUILD}`;
 const root = join(import.meta.dir, "..");
 const styles = await Bun.file(join(root, "styles.css")).text();
 
@@ -64,6 +66,19 @@ const searchForm = (label, up = "") => `<form class="search" role="search" actio
 </form>`;
 /** The feed as a link people can see. */
 const feedLink = (site, up = "") => (site.url ? `<a href="${up}feed.xml">RSS</a>\n` : "");
+/**
+ * What lets the blog be installed like an app and opened without a connection:
+ * offline.js keeps the copies. Not on the local server, whose address other
+ * projects use as well, and not for files opened from a folder.
+ */
+const offline = (site, up = "") =>
+  site.url
+    ? `<link rel="manifest" href="${up}manifest.webmanifest">
+<link rel="apple-touch-icon" href="${up}icon.png">
+<script>if (location.protocol === "https:") navigator.serviceWorker?.register("${up}offline.js").catch(() => {})</script>\n`
+    : "";
+/** The way from the host to the site, for pages that are shown at any address. */
+const fromHost = (site) => `${new URL(site.url).pathname.replace(/\/$/, "")}/`;
 const countPosts = (count) => (count === 1 ? "1 post" : `${count.toLocaleString("en")} posts`);
 
 /** How far apart two #rrggbb colours are in lightness, from 1 to 21 (WCAG). */
@@ -477,7 +492,7 @@ ${WRITTEN}. Edit content/ or tools/build.js instead. -->
 <meta property="og:description" content="${escape(description)}">
 ${canonical ? `<link rel="canonical" href="${escape(canonical)}">\n<meta property="og:url" content="${escape(canonical)}">\n` : ""}${site.url ? `<link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="${up}feed.xml">\n` : ""}<link rel="icon" href="${up}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${up}styles.css">
-${head}${SPECULATION}</head>
+${offline(site, up)}${head}${SPECULATION}</head>
 <body${bodyAttributes}>
 <a class="skip" href="#page_content">Skip to content</a>
 <header class="site-header">
@@ -697,7 +712,7 @@ function movedPage(site, post) {
 
 /** What a static host shows for an address that doesn't exist, however deep it is. */
 function missingPage(site) {
-  const up = `${new URL(site.url).pathname.replace(/\/$/, "")}/`;
+  const up = fromHost(site);
   return page({
     site,
     title: "Page not found",
@@ -716,6 +731,64 @@ function missingPage(site) {
 </div>
 </main>`,
   });
+}
+
+/** What offline.js shows in the place of a page that was never opened, when there is no connection. saved.js fills in the list. */
+function notSavedPage(site) {
+  const up = fromHost(site);
+  return page({
+    site,
+    title: "No connection",
+    description: "This page can be opened once there is a connection.",
+    up,
+    head: `<meta name="robots" content="noindex">\n${barColour({ design: "ice", palette: 3 })}<script src="${up}saved.js" defer></script>\n`,
+    bodyAttributes: ' class="post" data-design="ice" data-palette="3"',
+    // A low cover, so that the list is on the first screen.
+    body: `<main id="page_content">
+<div class="cover" style="--height: 13rem; min-height: 0">
+  <div class="band-text">
+    <h1 class="title">There is no connection</h1>
+    <p class="band-description">This page hasn’t been opened on this device before, so there is no copy of it. It opens by itself once you are back online. The <a href="${up}index.html#todo">to-do list</a> and the list of <a href="${up}posts/index.html">all posts</a> work in the meantime.</p>
+  </div>
+  ${drawing("ice", "offline")}
+</div>
+<section class="prose" id="saved_posts" hidden>
+<h2>Posts you can read now</h2>
+<ul></ul>
+</section>
+</main>`,
+  });
+}
+
+/** What the blog looks like as an app: its name, its icon and the colours of the newest post while it opens. */
+function manifest(site, [newest]) {
+  const [ground] = newest ? coloursOf(newest) : ["#1f3bb3"];
+  return `${JSON.stringify(
+    {
+      // JSON has no comments. Browsers leave out what they don't know.
+      _: `${BY_BUILD}. Edit site.json or tools/build.js instead.`,
+      name: site.name,
+      description: site.description,
+      start_url: "index.html",
+      scope: "./",
+      display: "standalone",
+      // With a way back, where there is a choice.
+      display_override: ["minimal-ui", "standalone"],
+      background_color: ground,
+      theme_color: ground,
+      icons: [
+        { src: "icon.svg", type: "image/svg+xml", sizes: "any" },
+        { src: "icon.png", type: "image/png", sizes: "512x512", purpose: "any" },
+        { src: "icon.png", type: "image/png", sizes: "512x512", purpose: "maskable" },
+      ],
+      shortcuts: [
+        { name: "To do", url: "index.html#todo" },
+        { name: "All posts", url: "posts/index.html" },
+      ],
+    },
+    null,
+    2,
+  )}\n`;
 }
 
 function archivePage(site, posts, topics) {
@@ -742,18 +815,18 @@ ${
     ${[...topics].map(([key, name]) => `<option value="${escape(key)}">${escape(name)}</option>`).join("\n    ")}
   </select></label>\n`
       : ""
-  }  <fieldset>
-    <legend>Design</legend>
-    <div class="strip">
-    <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
-    ${used.map((name) => `<label class="chip" data-design="${name}"><input type="radio" name="design" value="${name}"><span>${designTitle(name)}</span></label>`).join("\n    ")}
-    </div>
-  </fieldset>
-  <fieldset>
+  }  <fieldset class="view">
     <legend>Show as</legend>
     <div class="strip">
     <label class="chip"><input type="radio" name="view" value="covers" checked><span>Covers</span></label>
     <label class="chip"><input type="radio" name="view" value="list"><span>List</span></label>
+    </div>
+  </fieldset>
+  <fieldset class="designs">
+    <legend>Design</legend>
+    <div class="strip">
+    <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
+    ${used.map((name) => `<label class="chip" data-design="${name}"><input type="radio" name="design" value="${name}"><span>${designTitle(name)}</span></label>`).join("\n    ")}
     </div>
   </fieldset>
 </form>
@@ -986,7 +1059,7 @@ export function fillHome(html, posts, site) {
     : "";
   // The page is dressed like its newest post.
   const [newest] = posts;
-  const head = link + (newest ? barColour(newest) + sharedPicture(site, newest) : "") + SPECULATION;
+  const head = link + offline(site) + (newest ? barColour(newest) + sharedPicture(site, newest) : "") + SPECULATION;
   const body = /<body class="home"[^>]*>/;
   if (!body.test(html)) throw new Error('index.html: <body class="home"> is missing');
   const dressed = html.replace(body, () => `<body class="home"${newest ? ` ${look(newest)}` : ""}>`);
@@ -1023,6 +1096,9 @@ export function render({ site, home, posts }) {
     files.set("feed.xml", feed(settings, sorted));
     files.set("sitemap.xml", sitemap(settings, sorted));
     files.set("404.html", missingPage(settings));
+    files.set("manifest.webmanifest", manifest(settings, sorted));
+    // No post can have this name, because of the underscore.
+    files.set("posts/not_saved.html", notSavedPage(settings));
   }
   return files;
 }
@@ -1116,7 +1192,7 @@ export async function build({ check = false } = {}) {
   for (const path of ONLINE_ONLY) {
     const file = Bun.file(join(root, path));
     // One made by hand stays.
-    if ((await file.exists()) && (await file.text()).includes(WRITTEN)) existing.push(path);
+    if ((await file.exists()) && (await file.text()).includes(BY_BUILD)) existing.push(path);
   }
 
   const removed = existing.filter((path) => !files.has(path));

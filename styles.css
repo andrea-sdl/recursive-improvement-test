@@ -993,6 +993,32 @@
       padding: 0;
       color: var(--quiet);
     }
+
+    /* A row of their own, below the search, the topic and the view. */
+    .designs {
+      flex: 1 1 100%;
+    }
+
+    /* Two to a row on a phone, so the posts start higher up. */
+    @media (width < 48rem) {
+      gap: 1rem 1.5rem;
+      margin-top: 1.5rem;
+
+      .field:first-child {
+        flex-basis: 100%;
+        max-width: none;
+      }
+
+      .topic {
+        flex: 1 1 8rem;
+      }
+
+      .view .strip {
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+      }
+    }
   }
 
   .strip {
@@ -1129,6 +1155,19 @@
     flex-wrap: wrap;
     gap: 0 1.25rem;
     font-variant-numeric: tabular-nums;
+
+    /* One row that slides sideways, like the designs. */
+    @media (width < 48rem) {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      a:focus-visible {
+        outline-offset: -3px;
+      }
+    }
 
     a {
       padding-block: 0.5rem;
