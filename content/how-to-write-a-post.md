@@ -100,6 +100,20 @@ Photos can go in straight from a camera or a phone. The build makes smaller copi
 
 The first picture is also the one that messaging apps and social networks can show next to a link to the post. A post without pictures is shown with its cover.
 
+## Add films and recordings
+
+They are written like pictures, and become players:
+
+```markdown
+![A boat leaving the harbour](../images/boat.mp4 "In March")
+
+![The bell of the church](../images/bell.mp3)
+```
+
+MP4 with H.264 plays everywhere. iPhones often save films in a newer format that some browsers can't play, and the build tells you when a post has one. It also names films that say where they were taken.
+
+For captions, put a file with the same name next to the film, such as `boat.vtt` for `boat.mp4`. Readers can then turn them on in the player.
+
 ## Write in another language
 
 The pages are in English, but a post can be in any language. Say which one with its short code:

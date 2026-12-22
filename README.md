@@ -35,6 +35,8 @@ Link to another post by its file name, `[like this](my-first-post.md)`. Pictures
 
 The build makes smaller WebP copies of large pictures in `posts/pictures`, and the pages use those. Pressing a picture that is at least 800 pixels wide opens its largest copy, up to 2560 pixels wide. Commit them with the rest. They leave out where and when a photo was taken, but the originals in `images` are published too and still have it. The build names the ones in your posts that say where they were taken. Moving pictures, vector ones and those under 100 KB are used as they are.
 
+Films and recordings are written like pictures, `![What it shows](../images/boat.mp4 "Optional caption")`, and become players. They are used as they are, so make long films smaller first: GitHub refuses files over 100 MB. MP4 with H.264 plays in every browser. Captions go in a file with the same name that ends in `.vtt`. The build says so when a film may not play everywhere, is too large for GitHub, tells where it was taken, or has captions that browsers can't read. `tools/film.js` has the kinds of files it knows. Without a connection, films don't play.
+
 Once the site has an address, the first picture in a post is also the one other sites show next to a link to it. For a post without one, the build takes a picture of its cover and puts it in `posts/covers`. Commit those too. It needs Chrome, Chromium or Edge for this. Without one it says so, and links to those posts are shown without a picture. To make them all again, for example after changing the covers in `styles.css`, delete the folder and build.
 
 Three dashes on a line of their own, with an empty line before and after, make a break between two parts of the text. Each design has its own shape for it.
@@ -77,7 +79,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | --- | --- |
 | `bun run new "Title"` | Starts a post. `--name my-file` picks the file name |
 | `bun run dev` | Shows the site at `localhost:3000`, drafts included, reloads when you save, and says what is wrong if a post has a mistake. It writes no files |
-| `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit. It also lists what may be a mistake: a date still to come, a picture without a description, a photo that says where it was taken, a file in `content` that isn't a post |
+| `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit. It also lists what may be a mistake: a date still to come, a picture without a description, a photo or film that says where it was taken, a film that some browsers can't play, a file in `content` that isn't a post |
 | `bun run check` | Fails if the written pages are out of date |
 | `bun run links` | Tries every link to another site and lists the ones that are gone or have moved. It needs a connection, and changes nothing |
 | `bun test` | Runs the tests. Some need Chrome, Chromium or Edge and are skipped without it. `BUN_CHROME_PATH` says where the browser is, if Bun doesn't find it |
@@ -94,7 +96,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `read.js`, `resume.js` | Yes: what remembers in the reader's browser which posts were read and where they left off, and the link on the home page that leads back there |
 | `offline.js`, `saved.js` | Yes: what keeps copies of the pages for when there is no connection, and what lists them |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
-| `tools/` | Yes: the build, how code and words are set, the pictures of covers, the check of links to other sites, the local server with its panel of looks, and the command that starts a post |
+| `tools/` | Yes: the build, how code and words are set, the players for films, the pictures of covers, the check of links to other sites, the local server with its panel of looks, and the command that starts a post |
 | `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |
 | `posts/`, `feed.xml`, `sitemap.xml`, `404.html`, `manifest.webmanifest` | No, the build writes these |
 

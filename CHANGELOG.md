@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-22, twentieth round
+
+This round is about films and recordings in posts, which didn't work, and about a way to lose items from the to-do list. Search, names for screen readers, headings and the size of buttons were checked too, with 3,000 made-up posts, and needed no changes. The pages were tried in Chromium, at the size of a phone and of a laptop, but not in Safari or Firefox.
+
+### Added
+
+- **Films and recordings in posts**, written like pictures: `![A boat leaving](../images/boat.mp4 "In March")`. They become the player of the browser, with a caption, and can stand side by side. Before, a film written this way was a broken picture, and the build said nothing. The build writes the size of the film into the page, so the text doesn't jump, also for films made with the phone held upright. There is no new script on the page.
+- **Captions for films.** A file with the same name next to the film, such as `boat.vtt` for `boat.mp4`, can be turned on in the player.
+- **More under "Worth a look"** when you build: films that some browsers can't play, such as the ones iPhones save by default, films that say where they were taken, files over the 100 MB that GitHub accepts, captions that browsers can't read, and films and recordings without a description.
+- In the RSS feed, a film or recording has a link after it, for feed readers that leave players out.
+- Tests for all of these. A film is played in a real browser.
+
+### Changed
+
+- The post about writing posts and the README explain films, recordings and captions.
+- Films written as HTML are never taller than the screen, like the others.
+
+### Fixed
+
+- **The to-do list could lose items.** If you opened a post from the home page, went to the list again through the menu, added something and then used the back button, the browser could show the home page as you had left it, without the new item. The next change there saved the old list over the new one. The page now looks at what is saved whenever it comes back into view. This was tested by imitating what the browser does, because the one used for the tests always loads the page again.
+
 ## 2026-12-22, nineteenth round
 
 This round is about reading longer posts, and about photos that say more than they should. The pages were tried in Chromium, at the size of a phone and of a laptop, but not in Safari or Firefox.

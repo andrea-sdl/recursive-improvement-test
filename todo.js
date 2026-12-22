@@ -52,7 +52,9 @@
     text: li.textContent.trim(),
     done: li.querySelector("input").defaultChecked,
   }));
-  let items = parse(storage.get(KEY)) ?? written;
+  // What is saved, as this page last saw it.
+  let known = storage.get(KEY);
+  let items = parse(known) ?? written;
   // The list as it was before several items came or went at once, for Undo.
   let before = null;
 
@@ -204,7 +206,19 @@
   function changed() {
     before = null;
     storage.set(KEY, JSON.stringify(items));
+    // Read back, because a full storage keeps what it had.
+    known = storage.get(KEY);
     update();
+  }
+
+  /** Shows the list as it is saved, when that happened somewhere else than on this page. */
+  function catchUp() {
+    const saved = storage.get(KEY);
+    if (saved === known) return;
+    known = saved;
+    items = parse(saved) ?? written.map((item) => ({ ...item }));
+    before = null;
+    draw();
   }
 
   function removeItems(match) {
@@ -289,12 +303,11 @@
   });
 
   // Follow changes made in another tab.
-  addEventListener("storage", (event) => {
-    if (event.key !== KEY && event.key !== null) return;
-    items = parse(storage.get(KEY)) ?? written.map((item) => ({ ...item }));
-    before = null;
-    draw();
-  });
+  addEventListener("storage", catchUp);
+  // The way back can lead to this page as it was left, and a page that is put
+  // aside isn't told about changes. The next one made here would undo them.
+  addEventListener("pageshow", catchUp);
+  document.addEventListener("visibilitychange", catchUp);
 
   items = items.map((item) => ({ ...item }));
   draw();

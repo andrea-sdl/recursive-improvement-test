@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { coverPicture, parsePost, preparePictures, render } from "../tools/build.js";
+import { coverPicture, parsePost, prepareFilms, preparePictures, render } from "../tools/build.js";
 import { takeCovers } from "../tools/covers.js";
 
 const { designNames, drawing } = globalThis.blog;
@@ -42,6 +42,14 @@ const withPictures = post("with-pictures", "2017-01-01", "design: ice\nlanguage:
 withPictures.html = await preparePictures(withPictures, (path) => ({ width: path.includes("small") ? 300 : 1600, height: 900 }));
 files.set("posts/with-pictures.html", render({ site, home, posts: [withPictures] }).get("posts/with-pictures.html"));
 for (const name of ["one", "two", "small"]) files.set(`images/${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="teal"/></svg>`);
+
+// A film of one second, held upright. It is tiny, and the page is told that it is a large one of the same shape.
+const tinyFilm = Uint8Array.fromBase64("GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAHvEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHGTbuMU6uEElTDZ1OsggEiTbuMU6uEHFO7a1OsggHZ7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBNgIRMYXZmV0GETGF2ZkSJiECPQAAAAAAAFlSua9euAQAAAAAAAE7XgQFzxYgAAAAAAAAAAZyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhB3NZQDgkLCBJLqBQJqBAlWwhFW5gQFV7oEA7AEAAAAAAAACAAASVMNn0HNzzWPAi2PFiAAAAAAAAAABZ8iYRaOHRU5DT0RFUkSHi0xhdmMgbGlidnB4Z8ihRaOIRFVSQVRJT05Eh5MwMDowMDowMS4wMDAwMDAwMDAAH0O2dd3ngQCjwIEAAIBQAwCdASokAEAAAEcIhYWIhYSIAgICdaoD+AIHCOD99CbPLgD++2iX/z0zXmD/Jz/9uR/tyP9uR/+2wgCjloEB9ADRAQABEBAAGAAYWC/0AAiUAAAcU7trkbuPs4EAt4r3gQHxggF38IED");
+const withFilms = post("with-films", "2014-01-01", "design: moss", `![Teal](../images/tiny.webm "A caption")\n\n${"Long text. ".repeat(300)}`);
+withFilms.html = prepareFilms(withFilms, new Map([["images/tiny.webm", { width: 1080, height: 1920, captions: "WEBVTT" }]]));
+files.set("posts/with-films.html", render({ site, home, posts: [withFilms] }).get("posts/with-films.html"));
+files.set("images/tiny.webm", tinyFilm);
+files.set("images/tiny.vtt", "WEBVTT\n\n00:00.000 --> 00:01.000\nNothing but teal\n");
 
 // Notes near the edges of the text, one of which mentions another. One post reads from the right.
 const noted = `One[^a] ${"and more words ".repeat(12)}two[^b].\n\n${"Long text. ".repeat(900)}\n\n[^a]: Some *words* with [a link](note-1.html) in them, ${"and more ".repeat(9)}.\n[^b]: See the first[^a].`;
@@ -196,6 +204,32 @@ describe.skipIf(missing)("the to-do list", () => {
     expect(await items()).toHaveLength(before.length + 4);
     expect(await page.run(`return document.getElementById("todo-error").textContent`)).toBe("All of these are on the list already.");
     await press("#todo-undo");
+    expect(await items()).toEqual(before);
+  });
+
+  test("a page the browser had put aside catches up before it saves anything", async () => {
+    const before = await items();
+    const saved = await page.run(`return localStorage.getItem("todo")`);
+    // Changes made on this page itself send no "storage" event, like those a page that was put aside misses.
+    const elsewhere = (list) => page.run(`localStorage.setItem("todo", ${JSON.stringify(list)})`);
+    const comeBack = () => page.run(`dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))`);
+    await elsewhere(JSON.stringify([...JSON.parse(saved), { text: "From another page", done: false }]));
+    await comeBack();
+    expect(await items()).toEqual([...before, "From another page"]);
+    await press("li:nth-child(1) input");
+    expect(await page.run(`return JSON.parse(localStorage.getItem("todo")).at(-1).text`)).toBe("From another page");
+    await elsewhere(saved);
+    await page.run(`document.dispatchEvent(new Event("visibilitychange"))`);
+    expect(await items()).toEqual(before);
+
+    // When nothing can be saved, coming back doesn't take the list away.
+    await page.run(`Storage.prototype.setItem = () => { throw new Error("full") }`);
+    await press("li:nth-child(1) input");
+    const unsaved = await items();
+    expect(unsaved).not.toEqual(before);
+    await comeBack();
+    expect(await items()).toEqual(unsaved);
+    await page.view.reload();
     expect(await items()).toEqual(before);
   });
 
@@ -735,6 +769,23 @@ describe.skipIf(missing)("inside a post", () => {
     }
     using other = await open("posts/note-1.html");
     expect(await other.run(`return document.querySelectorAll('.note-box, [src*="notes.js"]').length`)).toBe(0);
+  });
+
+  test("a film plays, has its captions, and fits on the screen with its buttons", async () => {
+    for (const width of [360, 1280]) {
+      using page = await open("posts/with-films.html", { width, height: 700 });
+      const box = `(({ width, height }) => [width, height])(document.querySelector("video").getBoundingClientRect())`;
+      const before = await page.run(`return ${box}`);
+      await page.until(`document.querySelector("video").readyState >= 2`);
+      // The text below doesn't jump when the film arrives.
+      expect(await page.run(`return ${box}`)).toEqual(before);
+      expect(before[1]).toBeGreaterThan(200);
+      expect(before[1]).toBeLessThanOrEqual(700 * 0.85);
+      expect(await page.run("return document.documentElement.scrollWidth <= innerWidth")).toBe(true);
+      await page.run(`const film = document.querySelector("video"); film.textTracks[0].mode = "showing"; film.muted = true; film.play()`);
+      await page.until(`document.querySelector("video").textTracks[0].cues?.[0]?.text === "Nothing but teal"`);
+      await page.until(`document.querySelector("video").currentTime > 0.1`);
+    }
   });
 
   test("wide pictures open up close, with the keyboard too", async () => {

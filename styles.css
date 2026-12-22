@@ -2068,6 +2068,25 @@
       height: auto;
     }
 
+    /* A film held upright would be taller than the screen, buttons included.
+       What is left beside it has the colour of the post. */
+    video {
+      max-height: 85svh;
+      background: var(--ground);
+      object-fit: contain;
+
+      /* On another site, so the build doesn't know its size. */
+      &:not([width]) {
+        width: 100%;
+        aspect-ratio: auto 16 / 9;
+      }
+    }
+
+    audio {
+      display: block;
+      width: 100%;
+    }
+
     iframe {
       max-width: 100%;
       border: 0;
@@ -2083,7 +2102,7 @@
     figure {
       margin-inline: 0;
 
-      img {
+      :is(img, video) {
         display: block;
       }
     }
@@ -2121,7 +2140,7 @@
         margin: 0;
       }
 
-      :is(img, .enlarge) {
+      :is(img, video, .enlarge) {
         width: 100%;
       }
     }

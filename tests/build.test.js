@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { aroundOf, brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, doubts, fillHome, mentionsOf, parsePost, preparePictures, relatedTo, render, tellsPlace, titleHtml, topicsOf } from "../tools/build.js";
+import { aroundOf, brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, doubts, fillHome, mentionsOf, parsePost, prepareFilms, preparePictures, relatedTo, render, tellsPlace, titleHtml, topicsOf } from "../tools/build.js";
 import { setCode } from "../tools/code.js";
+import { aboutFilm, filmDoubts } from "../tools/film.js";
 import { linksOut, report, tryLinks } from "../tools/links.js";
 import { slugOf, starter } from "../tools/new.js";
 import { setText, setType } from "../tools/type.js";
@@ -576,6 +577,92 @@ describe("parts and pictures", () => {
   test("a kind of picture most browsers can't show is reported", async () => {
     const broken = await brokenLinks([post("a", { body: "![x](../images/IMG_1.HEIC)" })], () => true);
     expect(broken).toEqual([expect.stringContaining("save it as a JPEG")]);
+  });
+});
+
+describe("films and recordings", () => {
+  /** A part of an MP4 file: its length, its name and what is in it. */
+  const box = (name, ...parts) => {
+    const inside = Buffer.concat(parts.map((part) => (typeof part === "string" ? Buffer.from(part, "latin1") : part)));
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(inside.length + 8);
+    head.write(name, 4, "latin1");
+    return Buffer.concat([head, inside]);
+  };
+  const track = (width, height, turned = false) => {
+    const about = Buffer.alloc(84);
+    about.writeInt32BE(turned ? 0 : 65536, 40);
+    about.writeInt32BE(turned ? 65536 : 0, 44);
+    about.writeUInt32BE(width * 65536, 76);
+    about.writeUInt32BE(height * 65536, 80);
+    return box("trak", box("tkhd", about));
+  };
+  const film = (...parts) => new Blob([box("ftyp", "isom"), box("mdat", "x".repeat(5000)), box("moov", ...parts)]);
+
+  test("become players, with their caption, and can stand next to pictures", () => {
+    const { html } = post("a", { body: '![A "boat"](../images/a.mp4 "In March")\n\n![Bells](../images/b.MP3)\n\n![](c.webm)\n![](d.jpg)\n\n`![](e.mp4)`' });
+    expect(html).toContain('<figure><video controls preload="metadata" playsinline src="../images/a.mp4#t=0.001" aria-label="A &quot;boat&quot;"></video><figcaption>In March</figcaption></figure>');
+    expect(html).toContain('<audio controls preload="metadata" src="../images/b.MP3" aria-label="Bells"></audio>');
+    expect(html).toMatch(/<div class="pictures">\n<figure><video [^>]*><\/video><\/figure>\n<figure><img /);
+    expect(html.match(/<(video|audio) /g)).toHaveLength(3);
+  });
+
+  test("get their size and their captions", () => {
+    const films = new Map([["images/a.mp4", { width: 360, height: 640, captions: "WEBVTT" }], ["images/b.mp4", {}]]);
+    const a = post("a", { meta: "language: it", body: "![A](../images/a.mp4) ![B](../images/b.mp4) ![C](https://example.com/images/a.mp4) ![D](%zz.mp4)" });
+    const html = prepareFilms(a, films);
+    expect(html).toContain('<video controls width="360" height="640" preload');
+    expect(html).toContain('<track kind="captions" label="Captions" srclang="it" src="../images/a.vtt"></video>');
+    expect(html.match(/<track|width=/g)).toHaveLength(2);
+    // Doing it again changes nothing.
+    expect(prepareFilms({ ...a, html }, films)).toBe(html);
+  });
+
+  test("have a link in the feed, for readers that leave players out, and aren't offered as a picture", () => {
+    const files = render({ site: { ...site, url: "https://example.com" }, home, posts: [post("a", { body: "![A](../images/a.mp4)" })] });
+    expect(files.get("feed.xml")).toContain(Bun.escapeHTML('</video> <a href="https://example.com/images/a.mp4">Open the film</a>'));
+    expect(files.get("posts/a.html")).not.toContain("Open the film");
+    expect(files.get("posts/a.html")).not.toContain("og:image");
+  });
+
+  test("one that isn't there is reported like a picture", async () => {
+    expect(await brokenLinks([post("a", { body: "![A](../images/a.mp4)" })], () => false)).toEqual([expect.stringContaining("leads to images/a.mp4")]);
+  });
+
+  test("say how large they are, also when filmed upright", async () => {
+    // The sound comes first here, and has no size.
+    expect(await aboutFilm(film(track(0, 0), track(1920, 1080)))).toMatchObject({ width: 1920, height: 1080, place: false, hevc: false });
+    expect(await aboutFilm(film(track(1920, 1080, true)))).toMatchObject({ width: 1080, height: 1920 });
+    const webm = Uint8Array.fromHex("1a45dfa380" + "1853806701ffffffffffffff" + "1654ae6b8d" + "ae8b" + "d78101" + "e086" + "b08140" + "ba8124");
+    expect(await aboutFilm(new Blob([webm]))).toMatchObject({ width: 64, height: 36 });
+  });
+
+  test("say where they were taken and whether every browser plays them", async () => {
+    const place = async (...parts) => (await aboutFilm(film(track(640, 360), ...parts))).place;
+    expect(await place(box("udta", box("\xa9xyz", "+41.8902+012.4922/")))).toBe(true);
+    expect(await place(box("meta", "com.apple.quicktime.location.ISO6709"))).toBe(true);
+    expect(await place(box("udta", box("loci", "\0".repeat(30))))).toBe(true);
+    expect(await place(box("udta", "some loci of a curve"))).toBe(false);
+    expect((await aboutFilm(film(box("stsd", box("hvc1", ""))))).hevc).toBe(true);
+  });
+
+  test("files that are cut off or something else do no harm", async () => {
+    const whole = await film(track(640, 360)).bytes();
+    for (const bytes of [new Uint8Array(), whole.slice(0, 5), whole.slice(0, -100), new Uint8Array(500), new TextEncoder().encode("ID3 not a film at all, but a song"), Uint8Array.fromHex("1a45dfa380" + "1853806701")]) {
+      expect((await aboutFilm(new Blob([bytes]))).width).toBeUndefined();
+    }
+  });
+
+  test("the build names what may go wrong with them", () => {
+    const about = { hevc: false, bytes: 5000, srt: false };
+    expect(filmDoubts("images/a.mp4", { ...about, captions: "WEBVTT", srt: true })).toEqual([]);
+    expect(filmDoubts("images/a.mp4", { ...about, hevc: true })).toEqual([expect.stringContaining("H.264")]);
+    expect(filmDoubts("images/a.MOV", about)).toEqual([expect.stringContaining("H.264")]);
+    expect(filmDoubts("images/a.mp4", { ...about, bytes: 300 * 1024 * 1024 })).toEqual([expect.stringContaining("is 300 MB")]);
+    expect(filmDoubts("images/a.mp4", { ...about, captions: "1" })).toEqual([expect.stringContaining("images/a.vtt: ")]);
+    expect(filmDoubts("images/a.mp4", { ...about, srt: true })).toEqual([expect.stringContaining("a.vtt")]);
+    const found = doubts([post("a", { body: "![](a.mp4)\n\n![](b.mp3)\n\n![A](c.mp4)" })], [], "2026-12-22");
+    expect(found).toEqual([expect.stringContaining("the film a.mp4 has"), expect.stringContaining("the recording b.mp3 has")]);
   });
 });
 

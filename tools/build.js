@@ -14,6 +14,7 @@ import { join } from "node:path";
 import "../shared.js";
 import { setCode } from "./code.js";
 import { COVER_STYLE, takeCovers } from "./covers.js";
+import { aboutFilm, filmDoubts, linkPlayers, playerFor, setPlayers } from "./film.js";
 import { setText, setType } from "./type.js";
 
 const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globalThis.blog;
@@ -348,7 +349,7 @@ export function parsePost(slug, source) {
     language: language === "en" ? "" : language,
     formerly: formerly.map(String),
     draft,
-    html: arrangeCode(addCallouts(rtl ? opened : markOpening(opened), fail), rtl)
+    html: setPlayers(arrangeCode(addCallouts(rtl ? opened : markOpening(opened), fail), rtl))
       // Wide tables scroll inside their own box instead of widening the page.
       .replaceAll("<table>", '<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>')
       .replaceAll("</table>", "</table></div>")
@@ -932,10 +933,12 @@ export function doubts(posts, names, today) {
     .map((name) => `content/${name}: isn't a post, because those are right in the content folder and end in .md`);
   for (const { slug, date, draft, html } of posts) {
     if (date > today && !draft) found.push(`content/${slug}.md: is on the site already, although its date is ${date}. Add "draft: true" to keep it off until then`);
-    for (const [img] of html.matchAll(/<img [^>]*>/g)) {
+    for (const [tag, name] of html.matchAll(/<(img|video|audio)\b[^>]*>/g)) {
       // Said to be only decoration.
-      if (/\srole="(presentation|none)"/.test(img) || /\salt="[^"]*[^"\s][^"]*"/.test(img)) continue;
-      found.push(`content/${slug}.md: the picture ${img.match(/\ssrc="([^"]*)"/)?.[1] ?? ""} has no description for people who can't see it`);
+      if (/\srole="(presentation|none)"/.test(tag) || /\s(alt|aria-label|title)="[^"]*[^"\s][^"]*"/.test(tag.replace(name === "img" ? / title="[^"]*"/ : "", ""))) continue;
+      const link = tag.match(/\ssrc="([^"#]*)/)?.[1] ?? "";
+      const what = { img: ["picture", "can't see it"], video: ["film", "can't see it"], audio: ["recording", "can't hear it"] }[name];
+      found.push(`content/${slug}.md: the ${what[0]} ${link} has no description for people who ${what[1]}`);
     }
   }
   return found;
@@ -1023,12 +1026,43 @@ export async function preparePictures({ slug, html }, look) {
   });
 }
 
+/** The addresses of the films and recordings of a post that are part of the site, also of those written as HTML. */
+function playedIn({ slug, html }) {
+  return [...html.matchAll(/<(?:video|audio|source)\b[^>]*?\ssrc="([^"]*)"/g)].flatMap(([, link]) => {
+    try {
+      const path = target(slug, link)?.path;
+      return path && playerFor(path) ? [path] : [];
+    } catch {
+      // brokenLinks names the links that aren't addresses.
+      return [];
+    }
+  });
+}
+
+/**
+ * Writes the size of each film into the page, like that of pictures, and adds its
+ * captions: the file next to it with the same name that ends in .vtt.
+ * @param films a map of path to { width, height, captions }
+ */
+export function prepareFilms({ slug, html, language }, films) {
+  return html.replace(/<video controls (?!width=|[^>]*><track )([^>]*?src="([^"]*)"[^>]*>)/g, (all, rest, link) => {
+    let about;
+    try {
+      about = films.get(target(slug, link)?.path);
+    } catch {}
+    if (!about) return all;
+    const size = about.width ? `width="${about.width}" height="${about.height}" ` : "";
+    const captions = about.captions === undefined ? "" : `<track kind="captions" label="Captions" srclang="${language || "en"}" src="${link.replace(/\.\w+(?:[?#].*)?$/, ".vtt")}">`;
+    return `<video controls ${size}${rest}${captions}`;
+  });
+}
+
 function feed(site, posts) {
   const item = (post) => {
     const url = `${site.url}/posts/${post.slug}.html`;
     // Feed readers show the post somewhere else, so its links need the full address.
     // One size of each picture is enough there.
-    const html = post.html.replace(/ srcset="[^"]*" sizes="[^"]*"/g, "").replace(/(<[a-z][^>]*?\s(?:href|src)=")([^"]*)(?=")/g, (_, before, link) => before + escape(new URL(link.replaceAll("&amp;", "&"), url)));
+    const html = linkPlayers(post.html).replace(/ srcset="[^"]*" sizes="[^"]*"/g, "").replace(/(<[a-z][^>]*?\s(?:href|src)=")([^"]*)(?=")/g, (_, before, link) => before + escape(new URL(link.replaceAll("&amp;", "&"), url)));
     const text = post.language ? `<div${inLanguage(post)}>${html}</div>` : html;
     // A post keeps the name it came out with, or feed readers would show it as new after it is renamed.
     const [first] = post.formerly;
@@ -1183,7 +1217,21 @@ export async function pages({ drafts = false, warn = () => {}, takeCovers = () =
       return null;
     }
   };
-  for (const post of posts) post.html = await preparePictures(post, look);
+  const films = new Map();
+  for (const post of posts) {
+    post.html = await preparePictures(post, look);
+    for (const path of playedIn(post)) {
+      const file = Bun.file(join(root, path));
+      if (films.has(path) || !(await file.exists())) continue;
+      const [captions, srt] = ["vtt", "srt"].map((extension) => Bun.file(join(root, path.replace(/\w+$/, extension))));
+      const about = { ...(await aboutFilm(file)), bytes: file.size, srt: await srt.exists() };
+      if (playerFor(path) === "video" && (await captions.exists())) about.captions = (await captions.text()).split("\n")[0];
+      films.set(path, about);
+      if (about.place) placed.add(path);
+      found.push(...filmDoubts(path, about));
+    }
+    post.html = prepareFilms(post, films);
+  }
   for (const path of [...placed].sort()) found.push(`${path}: says where it was taken, and anyone can download it. Take the location out with a photo app if it should stay private`);
   warn(found);
 
