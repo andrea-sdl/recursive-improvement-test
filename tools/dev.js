@@ -2,23 +2,49 @@
 //
 // Pages are kept in memory and nothing is written, so drafts can be shown here
 // without ending up in a commit. "bun run build" writes the pages.
+// When a post has a mistake in it, the browser shows what is wrong.
 
 import { watch } from "node:fs";
 import { join, normalize } from "node:path";
-import { pages } from "./build.js";
+import { escape, pages } from "./build.js";
 
 const root = join(import.meta.dir, "..");
 const open = new Set();
 const encoder = new TextEncoder();
-const reloader = `<script>new EventSource("/__reload").onmessage = () => location.reload()</script>`;
+// Reloads on a change, and also once the server is back after a restart.
+const reloader = `<script>{
+  const changes = new EventSource("/__reload");
+  changes.onmessage = () => location.reload();
+  changes.onerror = () => { changes.onopen = () => location.reload(); };
+}</script>`;
 
 let files = new Map();
+let problem = "";
+
+const problemPage = () => `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Something to fix</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main class="prose">
+<h1>Something to fix</h1>
+${problem.split("\n").map((line) => `<p>${escape(line)}</p>`).join("\n")}
+<p>This page goes back to the blog when you save the correction.</p>
+</main>
+</body>
+</html>`;
 
 async function rebuild() {
   try {
     files = await pages({ drafts: true });
+    problem = "";
   } catch (error) {
-    console.error(error.message);
+    problem = error.message;
+    console.error(problem);
   }
 }
 
@@ -54,7 +80,7 @@ const server = Bun.serve({
     if (path.endsWith("/")) path += "index.html";
     // Only the site itself: nothing from dot folders such as .git.
     if (path.split("/").some((part) => part.startsWith("."))) return new Response("Not found", { status: 404 });
-    const page = files.get(path.slice(1));
+    const page = problem && path.endsWith(".html") ? problemPage() : files.get(path.slice(1));
     const file = Bun.file(join(root, path));
     if (page === undefined || !path.endsWith(".html")) {
       if (page !== undefined) return new Response(page, { headers: { "Content-Type": file.type } });
@@ -66,7 +92,7 @@ const server = Bun.serve({
 
 let timer;
 watch(root, { recursive: true }, (_, name) => {
-  if (!name || /^(\.|posts\/|node_modules\/|feed\.xml)/.test(name)) return;
+  if (!name || /^(\.|posts\/|node_modules\/|feed\.xml|sitemap\.xml|404\.html)/.test(name)) return;
   clearTimeout(timer);
   timer = setTimeout(async () => {
     await rebuild();

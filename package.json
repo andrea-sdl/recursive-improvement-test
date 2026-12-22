@@ -7,7 +7,8 @@
     "bun": ">=1.5"
   },
   "scripts": {
-    "dev": "bun tools/dev.js",
+    "new": "bun tools/new.js",
+    "dev": "bun --watch --no-clear-screen tools/dev.js",
     "build": "bun tools/build.js",
     "check": "bun tools/build.js --check",
     "test": "bun test"

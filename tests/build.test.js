@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { brokenLinks, byNewest, fillHome, parsePost, render, titleHtml } from "../tools/build.js";
+import { brokenLinks, byNewest, contrast, fillHome, parsePost, render, sizePictures, titleHtml } from "../tools/build.js";
+import { slugOf, starter } from "../tools/new.js";
 
 const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
 
@@ -27,6 +28,11 @@ describe("reading a post", () => {
     ["an unknown design", "a", "---\ntitle: A\ndate: 2026-01-02\ndesign: plaid\n---\n", "unknown design"],
     ["a file name with spaces", "My post", "---\ntitle: A\ndate: 2026-01-02\n---\n", "lowercase"],
     ["the reserved name", "index", "---\ntitle: A\ndate: 2026-01-02\n---\n", "taken"],
+    ["a draft that isn't true or false", "a", "---\ntitle: A\ndate: 2026-01-02\ndraft: yes\n---\n", "true or false"],
+    ["a misspelt setting", "a", "---\ntitle: A\ndate: 2026-01-02\nDraft: true\n---\n", 'unknown setting "Draft"'],
+    ["front matter that isn't settings", "a", "---\nhello\n---\n", "must be lines"],
+    ["colours without quotes", "a", "---\ntitle: A\ndate: 2026-01-02\ncolours: #fff\n---\n", "three colours in quotes"],
+    ["colours that can't be read", "a", '---\ntitle: A\ndate: 2026-01-02\ncolours: ["#ffffff", "#888888", "#ff0000"]\n---\n', "contrast 3.5"],
   ])("explains %s", (_, slug, source, message) => {
     expect(() => parsePost(slug, source)).toThrow(message);
   });
@@ -89,6 +95,62 @@ describe("writing pages", () => {
   });
 });
 
+describe("a post's own look", () => {
+  const colours = 'colours: ["#111111", "#f5f5f0", "#ff4b2b"]';
+  const own = "--ground:#111111;--ink:#f5f5f0;--mark:#ff4b2b";
+
+  test("its colours follow it to every page it appears on", () => {
+    const files = render({ site, home, posts: [post("a", { meta: colours }), post("b")] });
+    for (const path of ["index.html", "posts/index.html", "posts/a.html", "posts/b.html"]) {
+      expect(files.get(path).split(own), path).toHaveLength(2);
+    }
+  });
+
+  test("its stylesheet comes last and only on its page", () => {
+    const files = render({ site, home, posts: [{ ...post("a"), stylesheet: true }, post("b")] });
+    expect(files.get("posts/a.html")).toMatch(/styles\.css[\s\S]*content\/a\.css/);
+    expect(files.get("posts/b.html")).not.toContain("../content/");
+  });
+});
+
+describe("a site with an address", () => {
+  const files = render({
+    site: { ...site, url: "https://example.com/blog" },
+    home,
+    posts: [post("a", { body: "[b](b.md) ![pic](../images/pic.jpg)" }), post("b")],
+  });
+
+  test("links in the feed have the full address", () => {
+    expect(files.get("feed.xml")).toContain("&lt;a href=&quot;https://example.com/blog/posts/b.html&quot;");
+    expect(files.get("feed.xml")).toContain("src=&quot;https://example.com/blog/images/pic.jpg&quot;");
+  });
+
+  test("the sitemap lists every page", () => {
+    expect(files.get("sitemap.xml").match(/<loc>.*?<\/loc>/g)).toEqual(
+      ["", "posts/index.html", "posts/a.html", "posts/b.html"].map((path) => `<loc>https://example.com/blog/${path}</loc>`),
+    );
+  });
+
+  test("the page for missing addresses works at any depth", () => {
+    const links = [...files.get("404.html").matchAll(/(?:href|src)="([^"]*)"/g)].map(([, link]) => link);
+    expect(links.filter((link) => link !== "#content" && !link.startsWith("/blog/"))).toEqual([]);
+  });
+});
+
+describe("starting a post", () => {
+  test("the file name comes from the title", () => {
+    expect(slugOf("  Caffè, twice a day!  ")).toBe("caffe-twice-a-day");
+    expect(slugOf("It's here")).toBe("its-here");
+  });
+
+  test("the post is a valid draft, whatever is in the title", () => {
+    const title = 'A "quoted": title # with \\ signs';
+    const { slug, text } = starter(title, "2026-01-02");
+    expect(parsePost(slug, text)).toMatchObject({ title, date: "2026-01-02", description: "", draft: true });
+    expect(() => starter("日本", "2026-01-02")).toThrow("a to z");
+  });
+});
+
 describe("links in posts", () => {
   test("a link to another post's Markdown file leads to its page", () => {
     const { html } = post("a", { body: "[b](b.md#part) [c](./c.md) [out](https://example.com/d.md)" });
@@ -107,7 +169,34 @@ describe("links in posts", () => {
   });
 });
 
+describe("parts and pictures", () => {
+  test("a link to a part of a page that doesn't exist is reported", async () => {
+    const pages = { "posts/b.html": '<h2 id="there">', "posts/a.html": '<h2 id="here">' };
+    const body = "[1](b.md#there) [2](b.md#gone) [3](#here) [4](#nowhere) [5](%zz.html)";
+    const broken = await brokenLinks([post("a", { body })], (path) => path in pages, (path) => pages[path]);
+    expect(broken.map((message) => message.match(/"(.*?)"/)[1])).toEqual(["b.html#gone", "#nowhere", "%zz.html"]);
+  });
+
+  test("pictures get their size, except from other sites or when unknown", async () => {
+    const body = "![a](../images/a.png) ![b](https://example.com/b.png) ![c](../images/c.svg)";
+    const html = await sizePictures(post("a", { body }), (path) => (path === "images/a.png" ? { width: 30, height: 20 } : null));
+    expect(html.match(/width="30" height="20"/g)).toHaveLength(1);
+    expect(html).toMatch(/<img width="30" height="20"[^>]*a\.png/);
+  });
+});
+
 describe("designs", () => {
+  test("adding a design later leaves most posts as they are", () => {
+    const slugs = Array.from({ length: 800 }, (_, i) => `post-${i}`);
+    const before = slugs.map(designFor);
+    const last = designNames.pop();
+    const without = slugs.map(designFor);
+    designNames.push(last);
+    expect(before.every((name, i) => name === last || name === without[i])).toBe(true);
+    // Every design gets its share.
+    for (const name of designNames) expect(before.filter((other) => other === name).length, name).toBeGreaterThan(60);
+  });
+
   test("a drawing depends only on the design and the file name", () => {
     for (const name of designNames) {
       expect(drawing(name, "a")).toBe(drawing(name, "a"));
@@ -123,17 +212,10 @@ describe("designs", () => {
 
   test("text is readable on every design (WCAG AA)", async () => {
     const css = await Bun.file(join(import.meta.dir, "../styles.css")).text();
-    const light = (hex) => {
-      const [r, g, b] = [1, 3, 5]
-        .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
-        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
     for (const name of designNames) {
       const block = css.match(new RegExp(`\\[data-design="${name}"\\] \\{([^}]*)\\}`))?.[1] ?? "";
-      const [ground, ink] = ["ground", "ink"].map((key) => light(block.match(new RegExp(`--${key}: (#[0-9a-f]{6})`))[1]));
-      const contrast = (Math.max(ground, ink) + 0.05) / (Math.min(ground, ink) + 0.05);
-      expect(contrast, name).toBeGreaterThanOrEqual(4.5);
+      const [ground, ink] = ["ground", "ink"].map((key) => block.match(new RegExp(`--${key}: (#[0-9a-f]{6})`))[1]);
+      expect(contrast(ground, ink), name).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

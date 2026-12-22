@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-22, third round
+
+This round is about making each post look like itself, and about catching mistakes before they are published.
+
+### Added
+
+- **Colours for a single post.** `colours: ["#111111", "#f5f5f0", "#ff4b2b"]` sets the background, text and accent. They follow the post to every list it appears on. The build stops if the text would be hard to read.
+- **A stylesheet for a single post.** `content/my-post.css` applies to the page of `my-post.md` and no other.
+- **Two more designs**, for eight in total: `rose`, with winding ropes, and `cocoa`, with overlapping scales.
+- **`bun run new "Title"`** starts a post as a draft, with the file name, date and design filled in.
+- **Mistakes show in the browser** while `bun run dev` is running. Before, they were only in the terminal and the page stayed as it was.
+- **A "page not found" page and a sitemap**, once the site's address is set in `site.json`.
+- **Whole posts in the RSS feed**, not only their descriptions.
+- `.nojekyll`, so GitHub Pages publishes the folder as it is. Otherwise it runs the posts through its own site builder, which can fail on posts that contain `{{` or `{%`.
+
+### Changed
+
+- The build stops at a setting it doesn't know, such as `desgin`.
+- The build also checks links to a part of a page, such as `other-post.md#a-heading`.
+- Pictures have their size written into the page, so the text doesn't jump when they load. Bun reads the sizes.
+- Quotes are larger and in the colour of the post. They looked the same as headings.
+- A post that names no design may get a different one than before. From now on, adding a design changes only the posts that move to it.
+- `bun run dev` restarts itself when the build or the drawings change.
+
+### Fixed
+
+- `draft: yes` and `Draft: true` published the draft without a warning. The build now stops at both.
+- Searches with a single letter in them, such as "a private window" or "it isn't", found nothing inside posts.
+- The search said "No posts match" while it was still loading. It now says that it is searching, and says so if the search file doesn't load.
+- Headings in the `citrus` design looked smeared, because the browser was thickening a typeface that is already bold.
+
 ## 2026-12-22, second round
 
 This round is about finding your way around once there are thousands of posts. It was tried with 3,000 made-up ones.

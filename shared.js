@@ -142,13 +142,74 @@
       }).join("");
       return sun + ridges;
     },
+
+    // Ropes winding from tile to tile; the longest one is the marked one.
+    rose(random) {
+      const size = 80;
+      const columns = Math.ceil(W / size);
+      const rows = H / size;
+      // Each tile joins its four sides in pairs, in one of two ways.
+      const tiles = times(rows, () => times(columns, () => (random() < 0.5 ? ["left top", "right bottom"] : ["left bottom", "right top"])));
+      const middle = { left: [0, 0.5], right: [1, 0.5], top: [0.5, 0], bottom: [0.5, 1] };
+      const arc = (x, y, pair) => {
+        const [from, to] = pair.split(" ").map((side) => middle[side]);
+        const at = ([dx, dy]) => `${(x + dx) * size} ${(y + dy) * size}`;
+        const sweep = pair === "left bottom" || pair === "right top" ? 1 : 0;
+        return `M${at(from)}A${size / 2} ${size / 2} 0 0 ${sweep} ${at(to)}`;
+      };
+      const next = { left: [-1, 0, "right"], right: [1, 0, "left"], top: [0, -1, "bottom"], bottom: [0, 1, "top"] };
+      const follow = (x, y, side) => {
+        const rope = [];
+        while (tiles[y]?.[x]) {
+          const pair = tiles[y][x].find((sides) => sides.includes(side));
+          rope.push(arc(x, y, pair));
+          const [dx, dy, enter] = next[pair.replace(side, "").trim()];
+          x += dx;
+          y += dy;
+          side = enter;
+        }
+        return rope;
+      };
+      const ropes = [...times(rows, (y) => follow(0, y, "left")), ...times(columns, (x) => follow(x, 0, "top"))];
+      const longest = ropes.reduce((a, b) => (b.length > a.length ? b : a));
+      const rest = tiles.flatMap((row, y) => row.flatMap((pairs, x) => pairs.map((pair) => arc(x, y, pair)))).filter((d) => !longest.includes(d));
+      const stroke = (d, colour) => `<path d="${d.join("")}" fill="none" stroke="${colour}" stroke-width="26" stroke-linecap="round"/>`;
+      return stroke(rest, "currentColor") + stroke(longest, "var(--mark)");
+    },
+
+    // Overlapping scales, each with its own rings.
+    cocoa(random) {
+      const size = 100;
+      const disc = (x, y, r, paint = "") => `<circle cx="${x}" cy="${y}" r="${r}"${paint}/>`;
+      const scales = times(10, (row) =>
+        times(4, (column) => {
+          const x = column * size * 2 + (row % 2 ? 0 : size);
+          const y = row * (size / 2) + 40;
+          const pick = random();
+          const heart = pick < 0.16 ? "var(--mark)" : pick < 0.5 ? "currentColor" : "";
+          const rings = heart ? [76] : [76, 54, 32];
+          return (
+            // The ground hides the scales behind.
+            disc(x, y, size - 3, ' fill="var(--ground)"') +
+            rings.map((r) => disc(x, y, r)).join("") +
+            (heart && disc(x, y, 58, ` fill="${heart}" stroke="none"`))
+          );
+        }).join(""),
+      ).join("");
+      return `<g fill="none" stroke="currentColor" stroke-width="6">${scales}</g>`;
+    },
   };
 
   const designNames = Object.keys(draw);
 
-  /** The design a post gets when its front matter doesn't name one. */
+  /**
+   * The design a post gets when its front matter doesn't name one. Every design
+   * draws a number for the post and the highest wins, so a design added later
+   * only takes over the posts it wins and the others stay as they are.
+   */
   function designFor(slug) {
-    return designNames[Math.floor(randomFrom(`design:${slug}`)() * designNames.length)];
+    const draws = designNames.map((name) => randomFrom(`${name}:${slug}`)());
+    return designNames[draws.indexOf(Math.max(...draws))];
   }
 
   /** The decorative SVG for a post. */

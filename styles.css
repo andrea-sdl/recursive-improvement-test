@@ -52,6 +52,23 @@
   --weight: 700;
 }
 
+[data-design="rose"] {
+  --ground: #ff9ebb;
+  --ink: #06363a;
+  --mark: #fff3c4;
+  --face: "American Typewriter", "Courier New", "Nimbus Mono PS", monospace;
+  --weight: 700;
+}
+
+[data-design="cocoa"] {
+  --ground: #4b2618;
+  --ink: #ffc99b;
+  --mark: #6fc3ff;
+  --face: Futura, "Century Gothic", "URW Gothic", Jost, sans-serif;
+  --weight: 700;
+  --leading: 1.16;
+}
+
 /* Moving between pages: a band on the list grows into the post's cover. */
 @view-transition {
   navigation: auto;
@@ -243,11 +260,20 @@
     padding: clamp(1.5rem, 3vw, 2.75rem) var(--gutter);
   }
 
+  /* Some of these typefaces only come in bold. Without this the browser takes
+     them for regular ones and smears them to make them bolder still. */
+  .title,
+  .row-title,
+  .chip,
+  .prose :is(h2, h3, blockquote) {
+    font-synthesis-weight: none;
+  }
+
   .title {
     font-family: var(--face);
     font-weight: var(--weight);
     font-size: calc(clamp(2rem, 4.2vw, 4rem) * var(--size, 1));
-    line-height: 1.04;
+    line-height: var(--leading, 1.04);
     text-wrap: balance;
     overflow-wrap: break-word;
     /* Only words too long for a phone may be split. */
@@ -625,9 +651,10 @@
 @layer post {
   /* The page around the cover is tinted with the hue of the post's design. */
   .post {
-    --paper: light-dark(oklch(from var(--ground) 0.985 0.008 h), oklch(from var(--ground) 0.18 0.022 h));
-    --line: light-dark(oklch(from var(--ground) 0.87 0.025 h), oklch(from var(--ground) 0.34 0.03 h));
-    --link: light-dark(oklch(from var(--ground) 0.44 0.14 h), oklch(from var(--ground) 0.83 0.1 h));
+    /* A grey has no hue, so the less colour there is the less is added. */
+    --paper: light-dark(oklch(from var(--ground) 0.985 min(0.008, c) h), oklch(from var(--ground) 0.18 min(0.022, c) h));
+    --line: light-dark(oklch(from var(--ground) 0.87 min(0.025, c) h), oklch(from var(--ground) 0.34 min(0.03, c) h));
+    --link: light-dark(oklch(from var(--ground) 0.44 min(0.14, c * 4) h), oklch(from var(--ground) 0.83 min(0.1, c * 4) h));
 
     > .site-header {
       background: var(--ground);
@@ -742,8 +769,11 @@
     }
 
     blockquote {
-      margin: 1.5em 0 0;
-      font: var(--weight) calc(1.6rem * var(--size, 1)) / 1.3 var(--face);
+      /* Larger than a heading and in colour, so it isn't taken for one. */
+      margin: 1.2em 0;
+      color: var(--link);
+      font: var(--weight) calc(clamp(1.75rem, 4vw, 2.25rem) * var(--size, 1)) / 1.2 var(--face);
+      text-wrap: balance;
 
       p + p {
         margin-top: 0.6em;

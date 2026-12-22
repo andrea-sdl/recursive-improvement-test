@@ -19,22 +19,32 @@
   const posts = years.flatMap((year) => year.rows);
 
   // The index of the words inside the posts is only fetched once someone searches.
-  let loading = false;
+  let words = "not loaded";
   function loadWords() {
-    if (loading) return;
-    loading = true;
+    if (words !== "not loaded") return;
+    words = "loading";
     const script = document.createElement("script");
     script.src = "words.js";
-    script.addEventListener("load", filter);
+    script.addEventListener("load", () => {
+      words = "loaded";
+      filter();
+    });
+    script.addEventListener("error", () => {
+      words = "failed";
+      filter();
+      // The next search tries again.
+      words = "not loaded";
+      script.remove();
+    });
     document.head.append(script);
   }
 
   /** Posts using a word that starts with these letters, as a map of post to the word. */
   function using(start) {
     const matches = new Map();
-    if (start.length < 2) return matches;
     for (const [word, numbers] of Object.entries(globalThis.blog.words ?? {})) {
-      if (!word.startsWith(start)) continue;
+      // One letter starts too many words, so it has to be the whole word: "a", or the t of "don't".
+      if (start.length < 2 ? word !== start : !word.startsWith(start)) continue;
       // Posts are numbered from the oldest, each as the step from the one before.
       // This page lists the newest first.
       let number = 0;
@@ -49,7 +59,7 @@
   function filter() {
     const query = wordsIn(form.q.value);
     const design = form.elements.design.value;
-    if (query.length) loadWords();
+    if (query.length && words !== "failed") loadWords();
     const inside = query.map(using);
     let count = 0;
     for (const { section, jump, rows } of years) {
@@ -61,7 +71,7 @@
         if (!match) continue;
         shown++;
         // Found inside the text: open the post at that word.
-        const first = query.findIndex((word) => !post.title.includes(word));
+        const first = query.findIndex((word) => word.length > 1 && !post.title.includes(word));
         const href = first < 0 ? post.href : `${post.href}#:~:text=${encodeURIComponent(inside[first].get(post))}`;
         if (post.link.getAttribute("href") !== href) post.link.setAttribute("href", href);
       }
@@ -71,7 +81,11 @@
     }
     found.textContent =
       count === 0
-        ? "No posts match. Try fewer words or another design."
+        ? query.length && words === "loading"
+          ? "Searching inside posts…"
+          : query.length && words === "failed"
+            ? "No titles match, and the search inside posts didn't load."
+            : "No posts match. Try fewer words or another design."
         : count === 1
           ? "1 post"
           : `${count.toLocaleString("en")} posts`;

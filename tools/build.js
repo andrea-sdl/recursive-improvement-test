@@ -3,8 +3,9 @@
 //   bun run build     write everything
 //   bun run check     fail if the written pages are out of date
 //
-// Reads   content/*.md, index.html, site.json
-// Writes  posts/*.html, posts/words.js, feed.xml, and the marked list inside index.html
+// Reads   content/*.md, content/*.css, index.html, site.json
+// Writes  posts/*.html, posts/words.js and the marked parts of index.html, and
+//         feed.xml, sitemap.xml and 404.html once site.json has the site's address
 
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -13,6 +14,9 @@ import "../shared.js";
 const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
 
 const POSTS_ON_HOME = 6;
+const SETTINGS = ["title", "date", "description", "design", "colours", "draft"];
+const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
+const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
 
 export const escape = (text) => Bun.escapeHTML(String(text));
@@ -27,6 +31,18 @@ const SPECULATION = `<script type="speculationrules">{"prerender":[{"where":{"se
 
 const designTitle = (name) => name[0].toUpperCase() + name.slice(1);
 const countPosts = (count) => (count === 1 ? "1 post" : `${count.toLocaleString("en")} posts`);
+
+/** How far apart two #rrggbb colours are in lightness, from 1 to 21 (WCAG). */
+export function contrast(a, b) {
+  const light = (hex) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [dark, bright] = [light(a), light(b)].sort((x, y) => x - y);
+  return (bright + 0.05) / (dark + 0.05);
+}
 
 /** Splits a Markdown file into its front matter and body, and checks both. */
 export function parsePost(slug, source) {
@@ -46,7 +62,13 @@ export function parsePost(slug, source) {
     fail(`front matter is not valid YAML (${error.message})`);
   }
 
-  const { title, description = "", date, draft = false } = meta;
+  if (typeof meta !== "object" || Array.isArray(meta)) fail('front matter must be lines such as "title: My post"');
+  // A misspelt "draft" would publish the post, so nothing unknown gets through.
+  const unknown = Object.keys(meta).find((key) => !SETTINGS.includes(key));
+  if (unknown !== undefined) fail(`unknown setting "${unknown}", the settings are ${SETTINGS.join(", ")}`);
+
+  const { title, date, colours, draft = false } = meta;
+  const description = meta.description ?? "";
   const design = meta.design ?? designFor(slug);
   if (!title) fail("needs a title");
   const day = String(date ?? "");
@@ -55,6 +77,16 @@ export function parsePost(slug, source) {
     fail("needs a real date written as YYYY-MM-DD");
   }
   if (!designNames.includes(design)) fail(`unknown design "${design}", pick one of ${designNames.join(", ")}`);
+  if (typeof draft !== "boolean") fail(`"draft" must be true or false, not "${draft}"`);
+  if (colours !== undefined) {
+    if (!Array.isArray(colours) || colours.length !== 3 || !colours.every((colour) => /^#[0-9a-f]{6}$/i.test(colour))) {
+      fail('"colours" must be three colours in quotes: ["#background", "#text", "#accent"], each with six digits');
+    }
+    const ratio = contrast(colours[0], colours[1]);
+    if (ratio < 4.5) {
+      fail(`the text colour is hard to read on the background (contrast ${(Math.floor(ratio * 10) / 10).toFixed(1)}, needs 4.5)`);
+    }
+  }
 
   return {
     slug,
@@ -62,7 +94,8 @@ export function parsePost(slug, source) {
     description: String(description),
     date: day,
     design,
-    draft: draft === true,
+    colours,
+    draft,
     html: Bun.markdown.html(match[2], { headings: { ids: true }, autolinks: true })
       // Wide tables scroll inside their own box instead of widening the page.
       .replaceAll("<table>", '<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>')
@@ -81,14 +114,24 @@ const longDate = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "U
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
 const time = (post, format) => `<time datetime="${post.date}">${format.format(new Date(post.date))}</time>`;
 
+/** The design of a post as attributes, with its own colours if it has them. */
+function look({ design, colours }, style = "") {
+  const own = colours ? `--ground:${colours[0]};--ink:${colours[1]};--mark:${colours[2]}` : "";
+  const all = [own, style].filter(Boolean).join(";");
+  return `data-design="${design}"${all ? ` style="${all}"` : ""}`;
+}
+
+/** Whether two posts would run together when one follows the other. */
+const sameGround = (a, b) => a?.design === b.design && String(a.colours) === String(b.colours);
+
 /** Posts as full-width bands, each in its own design. */
 const bands = (list) =>
   list
-    .map(({ post, base = "", label = "" }, i) => band(post, base, label, list[i - 1]?.post.design === post.design))
+    .map(({ post, base = "", label = "" }, i) => band(post, base, label, sameGround(list[i - 1]?.post, post)))
     .join("\n");
 
 function band(post, base, label, repeated) {
-  return `<a class="band"${repeated ? " data-repeated" : ""} data-design="${post.design}" href="${base}${post.slug}.html" style="view-transition-name: post-${post.slug}">
+  return `<a class="band"${repeated ? " data-repeated" : ""} ${look(post, `view-transition-name:post-${post.slug}`)} href="${base}${post.slug}.html">
   <span class="band-text">
     ${label ? `<span class="band-label">${label}</span>` : time(post, longDate)}
     <strong class="title">${titleHtml(post.title)}</strong>
@@ -98,10 +141,11 @@ function band(post, base, label, repeated) {
 </a>`;
 }
 
-function page({ site, title, description, path, body, head = "", bodyAttributes = "" }) {
-  const canonical = site.url ? `${site.url}/${path}` : "";
+/** @param up the way from the page to the root of the site */
+function page({ site, title, description, path, body, head = "", bodyAttributes = "", up = "../" }) {
+  const canonical = site.url && path ? `${site.url}/${path}` : "";
   return `<!DOCTYPE html>
-<!-- Written by tools/build.js. Edit content/ or tools/build.js instead. -->
+${WRITTEN}. Edit content/ or tools/build.js instead. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -111,16 +155,16 @@ function page({ site, title, description, path, body, head = "", bodyAttributes 
 <meta name="color-scheme" content="light dark">
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(description)}">
-${canonical ? `<link rel="canonical" href="${escape(canonical)}">\n<meta property="og:url" content="${escape(canonical)}">\n<link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="../feed.xml">\n` : ""}<link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../styles.css">
+${canonical ? `<link rel="canonical" href="${escape(canonical)}">\n<meta property="og:url" content="${escape(canonical)}">\n` : ""}${site.url ? `<link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="${up}feed.xml">\n` : ""}<link rel="icon" href="${up}icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${up}styles.css">
 ${head}${SPECULATION}</head>
 <body${bodyAttributes}>
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
-  <a class="site-name" href="../index.html">${escape(site.name)}</a>
+  <a class="site-name" href="${up}index.html">${escape(site.name)}</a>
   <nav aria-label="Main">
-    <a href="index.html"${path === "posts/index.html" ? ' aria-current="page"' : ""}>All posts</a>
-    <a href="../index.html#todo">To do</a>
+    <a href="${up}posts/index.html"${path === "posts/index.html" ? ' aria-current="page"' : ""}>All posts</a>
+    <a href="${up}index.html#todo">To do</a>
   </nav>
 </header>
 ${body}
@@ -139,7 +183,10 @@ function postPage(site, post, newer, older) {
     title: post.title,
     description: post.description || post.title,
     path: `posts/${post.slug}.html`,
-    bodyAttributes: ` class="post" data-design="${post.design}"`,
+    bodyAttributes: ` class="post" ${look(post)}`,
+    head:
+      `<meta property="og:type" content="article">\n<meta property="article:published_time" content="${post.date}">\n` +
+      (post.stylesheet ? `<link rel="stylesheet" href="../content/${post.slug}.css">\n` : ""),
     body: `<main id="content">
 <article>
 <header class="cover" style="view-transition-name: post-${post.slug}">
@@ -159,11 +206,33 @@ ${around.length ? `<nav class="bands around" aria-label="More posts">\n${bands(a
   });
 }
 
+/** What a static host shows for an address that doesn't exist, however deep it is. */
+function missingPage(site) {
+  const up = `${new URL(site.url).pathname.replace(/\/$/, "")}/`;
+  return page({
+    site,
+    title: "Page not found",
+    description: "There is no page at this address.",
+    up,
+    head: '<meta name="robots" content="noindex">\n',
+    bodyAttributes: ' class="post" data-design="rose"',
+    body: `<main id="content">
+<div class="cover">
+  <div class="band-text">
+    <h1 class="title">There is no page here</h1>
+    <p class="band-description">It may have been renamed or removed. <a href="${up}posts/index.html">Look for it in all posts</a></p>
+  </div>
+  ${drawing("rose", "404")}
+</div>
+</main>`,
+  });
+}
+
 function archivePage(site, posts) {
   const years = Map.groupBy(posts, (post) => post.date.slice(0, 4));
   const used = designNames.filter((name) => posts.some((post) => post.design === name));
   const row = (post) =>
-    `<li data-design="${post.design}"><a href="${post.slug}.html"><span class="swatch"></span><span class="row-title">${titleHtml(post.title)}</span>${time(post, shortDate)}</a></li>`;
+    `<li ${look(post)}><a href="${post.slug}.html"><span class="swatch"></span><span class="row-title">${titleHtml(post.title)}</span>${time(post, shortDate)}</a></li>`;
 
   return page({
     site,
@@ -217,29 +286,91 @@ function wordIndex(posts) {
   return `// Written by tools/build.js.\nblog.words = {\n${lines.join(",\n")}\n};\n`;
 }
 
-/** Links and images in posts that lead nowhere, as readable messages. */
-export async function brokenLinks(posts, exists) {
+/** Where a link in a post leads, as a path from the root, or null when it leaves the site. */
+function target(slug, link) {
+  if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(link)) return null;
+  const url = new URL(link.replaceAll("&amp;", "&"), `http://site/posts/${slug}.html`);
+  const path = decodeURIComponent(url.pathname).slice(1);
+  return { path: path === "" || path.endsWith("/") ? `${path}index.html` : path, part: decodeURIComponent(url.hash.slice(1)) };
+}
+
+/**
+ * Links and images in posts that lead nowhere, as readable messages.
+ * @param read gives the text of a page of the site, to look for the part a link points at
+ */
+export async function brokenLinks(posts, exists, read = () => undefined) {
   const broken = [];
   for (const { slug, html } of posts) {
     for (const [, link] of html.matchAll(/<[a-z][^>]*?\s(?:href|src)="([^"]*)"/g)) {
-      if (/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(link)) continue;
-      let path = decodeURIComponent(new URL(link, `http://site/posts/${slug}.html`).pathname).slice(1);
-      if (path === "" || path.endsWith("/")) path += "index.html";
-      if (!(await exists(path))) broken.push(`content/${slug}.md: "${link}" leads to ${path}, which doesn't exist or is a draft`);
+      const report = (why) => broken.push(`content/${slug}.md: "${link}" ${why}`);
+      let to;
+      try {
+        to = target(slug, link);
+      } catch {
+        report("is not a valid address");
+        continue;
+      }
+      if (!to) continue;
+      const { path, part } = to;
+      if (path !== `posts/${slug}.html` && !(await exists(path))) {
+        report(`leads to ${path}, which doesn't exist or is a draft`);
+        continue;
+      }
+      const text = part && part !== "top" && !part.startsWith(":~:") && read(path);
+      if (text && !text.includes(` id="${escape(part)}"`)) report(`leads to a part of ${path} that doesn't exist`);
     }
   }
   return broken;
 }
 
+/**
+ * Writes the size of each picture into the page, so the text below it doesn't
+ * jump when the picture arrives.
+ * @param sizeOf gives { width, height } for a path, or null
+ */
+export async function sizePictures({ slug, html }, sizeOf) {
+  const pictures = [...html.matchAll(/<img (?![^>]*\s(?:width|height)=)[^>]*?src="([^"]*)"/g)];
+  const sizes = await Promise.all(
+    pictures.map(async ([, link]) => {
+      try {
+        const to = target(slug, link);
+        return to && (await sizeOf(to.path));
+      } catch {
+        return null;
+      }
+    }),
+  );
+  let i = 0;
+  return html.replace(/<img (?![^>]*\s(?:width|height)=)[^>]*?src="([^"]*)"/g, (img) => {
+    const size = sizes[i++];
+    return size ? `<img width="${size.width}" height="${size.height}" ${img.slice(5)}` : img;
+  });
+}
+
 function feed(site, posts) {
   const item = (post) => {
-    const url = escape(`${site.url}/posts/${post.slug}.html`);
-    return `<item><title>${escape(post.title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate><description>${escape(post.description)}</description></item>`;
+    const url = `${site.url}/posts/${post.slug}.html`;
+    // Feed readers show the post somewhere else, so its links need the full address.
+    const html = post.html.replace(/(<[a-z][^>]*?\s(?:href|src)=")([^"]*)(?=")/g, (_, before, link) => before + escape(new URL(link.replaceAll("&amp;", "&"), url)));
+    return `<item><title>${escape(post.title)}</title><link>${escape(url)}</link><guid>${escape(url)}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate><description>${escape(post.description)}</description><content:encoded>${escape(html)}</content:encoded></item>`;
   };
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0"><channel><title>${escape(site.name)}</title><link>${escape(site.url)}/</link><description>${escape(site.description)}</description>
+${WRITTEN} -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>${escape(site.name)}</title><link>${escape(site.url)}/</link><description>${escape(site.description)}</description>
 ${posts.slice(0, 20).map(item).join("\n")}
 </channel></rss>
+`;
+}
+
+/** Every page of the site, for search engines. */
+function sitemap(site, posts) {
+  const newest = posts[0]?.date;
+  const entry = (path, date) => `<url><loc>${escape(`${site.url}/${path}`)}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+${WRITTEN} -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[entry("", newest), entry("posts/index.html", newest), ...posts.map((post) => entry(`posts/${post.slug}.html`))].join("\n")}
+</urlset>
 `;
 }
 
@@ -272,17 +403,40 @@ export function render({ site, home, posts }) {
     ["posts/words.js", wordIndex(sorted)],
   ]);
   sorted.forEach((post, i) => files.set(`posts/${post.slug}.html`, postPage(settings, post, sorted[i - 1], sorted[i + 1])));
-  if (url) files.set("feed.xml", feed(settings, sorted));
+  if (url) {
+    files.set("feed.xml", feed(settings, sorted));
+    files.set("sitemap.xml", sitemap(settings, sorted));
+    files.set("404.html", missingPage(settings));
+  }
   return files;
 }
 
 /** Reads the posts and settings and renders every page, without writing anything. */
 export async function pages({ drafts = false } = {}) {
-  const names = (await readdir(join(root, "content"))).filter((name) => name.endsWith(".md"));
+  const content = await readdir(join(root, "content"));
+  const named = (extension) => content.filter((name) => name.endsWith(extension)).map((name) => name.slice(0, -extension.length));
+  const slugs = named(".md");
+  const stylesheets = new Set(named(".css"));
+  const lost = [...stylesheets].find((name) => !slugs.includes(name));
+  if (lost !== undefined) throw new Error(`content/${lost}.css: there is no post called ${lost}.md`);
+
   const all = await Promise.all(
-    names.map(async (name) => parsePost(name.slice(0, -3), await Bun.file(join(root, "content", name)).text())),
+    slugs.map(async (slug) => ({
+      ...parsePost(slug, await Bun.file(join(root, "content", `${slug}.md`)).text()),
+      stylesheet: stylesheets.has(slug),
+    })),
   );
   const posts = all.filter((post) => drafts || !post.draft);
+  const sizeOf = async (path) => {
+    // Vector pictures and anything else Bun can't read are left as they are.
+    try {
+      return await new Bun.Image(await Bun.file(join(root, path)).bytes()).metadata();
+    } catch {
+      return null;
+    }
+  };
+  for (const post of posts) post.html = await sizePictures(post, sizeOf);
+
   const files = render({
     site: await Bun.file(join(root, "site.json")).json(),
     home: await Bun.file(join(root, "index.html")).text(),
@@ -290,7 +444,7 @@ export async function pages({ drafts = false } = {}) {
   });
   // A page left over from an earlier build doesn't count: this build removes it.
   const exists = (path) => files.has(path) || (!/^posts\/[^/]*\.html$/.test(path) && Bun.file(join(root, path)).exists());
-  const broken = await brokenLinks(posts, exists);
+  const broken = await brokenLinks(posts, exists, (path) => files.get(path));
   if (broken.length) throw new Error(broken.join("\n"));
   return files;
 }
@@ -300,7 +454,11 @@ export async function build({ check = false } = {}) {
 
   await mkdir(join(root, "posts"), { recursive: true });
   const existing = (await readdir(join(root, "posts"))).filter((name) => name.endsWith(".html")).map((name) => `posts/${name}`);
-  if (await Bun.file(join(root, "feed.xml")).exists()) existing.push("feed.xml");
+  for (const path of ONLINE_ONLY) {
+    const file = Bun.file(join(root, path));
+    // One made by hand stays.
+    if ((await file.exists()) && (await file.text()).includes(WRITTEN)) existing.push(path);
+  }
 
   const removed = existing.filter((path) => !files.has(path));
   const changed = [];

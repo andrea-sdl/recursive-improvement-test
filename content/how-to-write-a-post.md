@@ -9,6 +9,8 @@ A post is a single text file in the `content` folder. The file name becomes the 
 
 ## Start with the details
 
+`bun run new "How to write a post"` makes the file for you, as a draft with today's date.
+
 The top of the file, between two lines of dashes, says what the post is:
 
 ```yaml
@@ -20,7 +22,7 @@ design: citrus
 ---
 ```
 
-Only the title and the date are required. Add `draft: true` to keep a post off the site until it is ready.
+Only the title and the date are required. Add `draft: true` to keep a post off the site until it is ready. The [design](every-post-has-its-own-design.md#the-eight-designs) can be left out too.
 
 ## Then write
 
@@ -34,6 +36,6 @@ To link to another post, use its file name: `[the designs](every-post-has-its-ow
 
 ## See it, then publish it
 
-1. Run `bun run dev` and open the address it prints. The page reloads each time you save.
+1. Run `bun run dev` and open the address it prints. The page reloads each time you save, and tells you if something in a post needs fixing.
 2. Run `bun run build` when you are happy with it.
 3. Commit the changes and push them.
