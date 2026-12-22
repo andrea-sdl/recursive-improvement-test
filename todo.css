@@ -888,20 +888,32 @@ input::placeholder {
   border-radius: 16px;
 }
 
-.month-controls, .calendar-footer {
+.calendar-controls, .calendar-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   color: var(--blue);
 }
 
-.month-controls h3 {
-  margin: 0 auto 0 6px;
-  font-size: clamp(18px, 5cqi, 23px);
-  color: var(--ink);
+.calendar-controls .cases {
+  color: var(--text);
+  margin-right: auto;
 }
 
-.month-controls button:disabled {
+.calendar-controls .cases label {
+  padding: 7px 14px;
+  font-size: 14px;
+}
+
+.calendar-controls h3 {
+  margin: 0 0 0 6px;
+  flex: 1;
+  font-size: clamp(18px, 5cqi, 23px);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.calendar-controls button:disabled {
   opacity: .4;
   cursor: default;
 }
@@ -1727,7 +1739,7 @@ html:has(#notice:not([hidden])) {
 @container (width < 340px) {
   .schedule svg { display: none; }
   .schedule button { padding-inline: 6px; }
-  .month-controls .icon-button { width: 32px; }
+  .calendar-controls .icon-button { width: 32px; }
   #day-hint, #plan-task { font-size: 12px; }
   #backups svg, #paste-list svg { display: none; }
   #backups, #paste-list, #clear { padding-inline: 5px; font-size: 13px; }
@@ -1737,6 +1749,8 @@ html:has(#notice:not([hidden])) {
 @container (width < 295px) {
   .filters > button[value] { flex-basis: auto; }
   #search-toggle, #plan, #export { width: 34px; }
+  .calendar-footer { padding-left: 0; }
+  #plan-task { padding-inline: 2px; }
 }
 
 @media (scripting: none) {

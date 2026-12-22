@@ -25,6 +25,8 @@
 
 ### To-do list
 
+- Added **Week** to **Calendar**. See unfinished tasks from Monday through Sunday in date order, including weeks that cross months or years. Search, **Plan tasks**, **Export checklist** and **Calendar file** cover the whole week, even beyond the first 100 matches.
+- In **Week**, use the arrows beside the date range or press Page Up and Page Down on a date to move by a week. **Previous deadline** and **Next deadline** jump outside the displayed week. Pick a day for **Add for**, or switch back to **Day** to see just that day’s tasks.
 - Added **Calendar file** to **Export checklist** when the current view has active tasks with due dates. Review events in date order and choose **Save .ics** to download `deadlines.ics`. The file includes all matching deadlines, even beyond the first 100. Tasks with the same date keep their list order.
 - Each task becomes an all-day event marked as free. The file keeps the date you chose, including leap days. It’s a one-time copy. Later edits won’t sync and importing again can create duplicates.
 - Added **Pick tasks** to **Backups**. Choose a JSON backup, search for missing tasks and use **Add selected** to append them in file order. Selections stay checked across searches. **Select matches** includes results beyond the first 100 rows. **Undo** removes the group in one step.
@@ -74,6 +76,28 @@ All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, i
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
+
+#### Planning a week
+
+Opened `index.html` directly in Chromium 160. All 33 checks in the date, checklist, planner and search files passed. Each ran in a fresh browser with `--single-process` and `--no-zygote`. The [week checks](tests/dates.spec.js) include a 102-task search across New Year’s Day and both ends of the supported date range.
+
+1. Choose **Paste list**, enable **Read dates**, add these lines and dismiss the undo notice.
+
+   ```text
+   Post photos (due 2028-03-05)
+   Catch ferry (due 2028-02-29)
+   Pack lunch (due 2028-02-28)
+   Café Luna (due 2028-02-29)
+   Book room (due 2028-03-06)
+   Midnight swim (due 2029-12-31)
+   New year walk (due 2030-01-01)
+   - [x] Get tickets (due 2028-03-01)
+   ```
+
+2. Type `Draft` in **New task**. Open **Calendar** with Enter. On **Day**, press Right Arrow to select **Week**. February 28 through March 5 showed **Pack lunch**, **Catch ferry**, **Café Luna** and **Post photos** in that order.
+3. Choose March 1 and **Add for Mar 1**. The draft kept its title and gained the date. Clear the draft date and open **Export checklist**. The four lines matched the list. **Calendar file** showed four all-day events for the same week.
+4. Press Escape, then Enter on **Next week**. Only **Book room** appeared. Choose **Next deadline** to reach December 31, 2029. Both **Midnight swim** and **New year walk** appeared. **Previous week** showed an empty week.
+5. Inspected light and dark screenshots at widths of 1366, 390 and 320 pixels. The year range wrapped at 320 pixels, and the calendar controls fit without horizontal scrolling.
 
 #### Exporting deadlines
 

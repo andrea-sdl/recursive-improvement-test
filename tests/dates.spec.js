@@ -283,6 +283,95 @@ test('calendar marks every matching deadline and exports only the selected day',
   await expect(page.locator('#results')).toHaveText('Mar 3, 2028 · 0 matches');
 });
 
+test('week spans leap day, skips to outside deadlines and keeps the selected day for drafts', async ({ page }) => {
+  await addTask(page, 'Sunday', '2028-03-05');
+  await addTask(page, 'Last week', '2028-02-27');
+  await addTask(page, 'Monday', '2028-02-28');
+  await addTask(page, 'Leap day', 'Today');
+  await addTask(page, 'Next week', '2028-03-06');
+  const draft = page.getByLabel('New task');
+  await draft.fill('Draft');
+  await page.getByRole('button', { name: 'Calendar' }).click();
+  await page.getByRole('radio', { name: 'Day' }).press('ArrowRight');
+  const week = page.getByRole('radio', { name: 'Week' });
+  await expect(week).toBeChecked();
+  await expect(page.locator('#days button')).toHaveText(['28', '29', '1', '2', '3', '4', '5']);
+  const titles = page.locator('.task-text span');
+  await expect(titles).toHaveText(['Monday', 'Leap day', 'Sunday']);
+  await expect(page.locator('#list time')).toHaveText(['Overdue · Mon, Feb 28', 'Due today', 'Due Sun, Mar 5']);
+  await expect(page.locator('#previous-deadline')).toContainText('Feb 27, 2028');
+  await page.getByRole('button', { name: /Next deadline/ }).press('Enter');
+  const selected = page.locator('#days [aria-pressed="true"]');
+  await expect(selected).toBeFocused();
+  await expect(titles).toHaveText(['Next week']);
+  await selected.press('PageDown');
+  await expect(page.locator('#empty')).toHaveText('No active tasks for this week.');
+  await selected.press('PageUp');
+  await selected.press('ArrowLeft');
+  await expect(selected).toHaveAttribute('value', '2028-03-05');
+  await expect(titles).toHaveText(['Monday', 'Leap day', 'Sunday']);
+  await page.getByRole('button', { name: 'Add for Mar 5' }).click();
+  await expect(draft).toHaveValue('Draft');
+  await expect(page.locator('#new-date input')).toHaveValue('2028-03-05');
+  await week.press('ArrowLeft');
+  await expect(titles).toHaveText(['Sunday']);
+  await expect(selected).toHaveAttribute('value', '2028-03-05');
+});
+
+test('week search, planning and exports share all matches across years and batches', async ({ page }) => {
+  const lines = Array.from({ length: 101 }, (_, index) => `Café ${index} (due 2030-01-06)`);
+  lines.push('Café early (due 2029-12-31)', 'Café later (due 2030-01-07)',
+    '- [x] Café closed (due 2030-01-01)', 'Other (due 2030-01-02)', 'Café undated');
+  await page.getByText('Paste list', { exact: true }).click();
+  await page.getByLabel('One task per line').fill(lines.join('\n'));
+  await page.getByLabel('Read dates').check();
+  await page.getByText('Add to list').click();
+  await page.getByRole('button', { name: 'Calendar' }).click();
+  await page.getByText('Week', { exact: true }).click();
+  await page.getByRole('button', { name: 'Search tasks' }).click();
+  await page.getByRole('searchbox').fill('cafe');
+  await expect(page.locator('#days .scheduled')).toHaveText(['31', '6']);
+  await expect(page.locator('#results')).toHaveText('102 matches');
+  await expect(page.locator('#list li')).toHaveCount(100);
+  await page.getByRole('button', { name: 'Export checklist' }).click();
+  await expect(page.locator('#checklist-summary')).toHaveText('Dec 31, 2029 – Jan 6, 2030 matches · 0 of 102 done');
+  const preview = await page.getByLabel('Checklist preview').inputValue();
+  expect(preview.split('\n')).toEqual(['- [ ] Café early (due 2029-12-31)', ...lines.slice(0, 101).map(line => '- [ ] ' + line)]);
+  await page.getByText('Calendar file', { exact: true }).click();
+  await expect(page.locator('#checklist-summary')).toContainText('102 all-day events');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Plan tasks' }).click();
+  const planner = page.getByRole('dialog');
+  await planner.getByLabel('Select all').check();
+  await expect(planner.getByRole('status')).toHaveText('102 of 102 selected');
+  await planner.getByText('No date', { exact: true }).click();
+  await planner.getByText('Remove dates').click();
+  await expect(page.locator('#results')).toHaveText('0 matches');
+  await expect(page.locator('#next-deadline')).toContainText('Jan 7, 2030');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Upcoming 104' })).toBeVisible();
+});
+
+test('week navigation stops at both ends of the supported calendar', async ({ page }) => {
+  await addTask(page, 'First', '0001-01-01');
+  await addTask(page, 'Last Sunday', '9999-12-26');
+  await addTask(page, 'Last', '9999-12-31');
+  await page.getByRole('button', { name: 'Calendar' }).click();
+  await page.getByText('Week', { exact: true }).click();
+  await page.getByRole('button', { name: 'Next week' }).press('Enter');
+  const selected = page.locator('#days [aria-pressed="true"]');
+  await expect(selected).toBeFocused();
+  await expect(selected).toHaveAttribute('value', '9999-12-31');
+  await expect(page.locator('#days button')).toHaveText(['27', '28', '29', '30', '31']);
+  await expect(page.getByRole('button', { name: 'Next week' })).toBeDisabled();
+  await page.getByRole('button', { name: /Previous deadline/ }).click();
+  await page.getByRole('button', { name: /Previous deadline/ }).click();
+  await expect(page.getByRole('button', { name: 'Previous week' })).toBeDisabled();
+  await selected.press('PageUp');
+  await expect(selected).toHaveAttribute('value', '0001-01-01');
+  await expect(page.locator('.task-text span')).toHaveText(['First']);
+});
+
 test('an overdue calendar stays on the chosen date when another tab reschedules', async ({ page, context }) => {
   await addTask(page, 'Mail', '2028-02-10');
   await addTask(page, 'Sketch', '2028-01-31');

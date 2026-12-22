@@ -78,7 +78,7 @@ exportButton.addEventListener('click', () => {
   }));
   const completed = checklistItems.filter(item => item.done).length;
   let scope = filter[0].toUpperCase() + filter.slice(1);
-  if (filter === 'calendar') scope = dateFormat.format(new Date(selectedDay));
+  if (filter === 'calendar') scope = calendarScope;
   if (query) scope += ' matches';
   checklistDescription = `${scope} · ${completed} of ${checklistItems.length} done`;
   calendarEvents = checklistItems.filter(item => item.due && !item.done);

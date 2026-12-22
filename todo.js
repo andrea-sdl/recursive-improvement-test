@@ -108,9 +108,14 @@ function setDueDate(task, value) {
 const dateFormat = new Intl.DateTimeFormat('en', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
 });
+const weekdayFormat = new Intl.DateTimeFormat('en', {
+  weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'
+});
 
 function dueLabel(task) {
-  const date = dateFormat.format(new Date(task.due));
+  let format = dateFormat;
+  if (filter === 'calendar' && weekView.checked) format = weekdayFormat;
+  const date = format.format(new Date(task.due));
   if (task.done) return `Due ${date}`;
   if (task.due < today) return `Overdue · ${date}`;
   if (task.due === today) return 'Due today';
@@ -277,7 +282,7 @@ function render() {
   }
   if (filter === 'calendar') {
     if (!query) description = activeCount(matchingTasks.length);
-    description = `${dateFormat.format(new Date(selectedDay))} · ${description}`;
+    if (!weekView.checked) description = `${calendarScope} · ${description}`;
   } else if (dateView) {
     if (description) description += ' · ';
     if (filter === 'due') description += 'Active tasks due today or earlier, oldest first.';
@@ -295,6 +300,7 @@ function render() {
   if (filter === 'due') empty.textContent = 'You’re caught up for today.';
   if (filter === 'upcoming') empty.textContent = 'No tasks due after today.';
   if (filter === 'calendar') empty.textContent = 'No active tasks for this day.';
+  if (filter === 'calendar' && weekView.checked) empty.textContent = 'No active tasks for this week.';
   if (query) empty.textContent = 'Try another search or change the filter.';
 }
 

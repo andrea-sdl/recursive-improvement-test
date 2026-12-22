@@ -37,12 +37,21 @@ function adjacentMonth(day, offset, preferredDay) {
   return date.toISOString().slice(0, 10);
 }
 
-function nearbyDeadlines(dates, selected) {
+function weekBounds(day) {
+  const weekday = new Date(day).getUTCDay() || 7;
+  return {
+    start: shiftDay(day, 1 - weekday),
+    // The last supported year ends on a Friday.
+    end: shiftDay(day, 7 - weekday) || '9999-12-31'
+  };
+}
+
+function nearbyDeadlines(dates, start, end = start) {
   let earlier;
   let later;
   for (const day of dates) {
-    if (day < selected && (!earlier || day > earlier)) earlier = day;
-    if (day > selected && (!later || day < later)) later = day;
+    if (day < start && (!earlier || day > earlier)) earlier = day;
+    if (day > end && (!later || day < later)) later = day;
   }
   return { earlier, later };
 }

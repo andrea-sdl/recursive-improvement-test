@@ -176,20 +176,26 @@
           <button id="close-search" aria-label="Close task search">Close</button>
         </search>
         <div id="calendar" hidden>
-          <div class="month-controls">
-            <h3 id="month"></h3>
+          <div class="calendar-controls">
+            <div class="cases" role="radiogroup" aria-label="Show tasks for">
+              <label><input type="radio" name="period" value="day" checked>Day</label>
+              <label><input type="radio" name="period" value="week">Week</label>
+            </div>
             <button id="go-today" aria-label="Go to today">Today</button>
-            <button id="previous-month" class="icon-button" aria-label="Previous month">
+          </div>
+          <div class="calendar-controls">
+            <h3 id="calendar-heading" aria-live="polite"></h3>
+            <button id="previous-period" class="icon-button" aria-label="Previous month">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
             </button>
-            <button id="next-month" class="icon-button" aria-label="Next month">
+            <button id="next-period" class="icon-button" aria-label="Next month">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </button>
           </div>
           <div class="weekdays" aria-hidden="true">
             <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
           </div>
-          <div id="days" role="group" aria-labelledby="month" aria-describedby="day-hint"></div>
+          <div id="days" role="group" aria-labelledby="calendar-heading" aria-describedby="day-hint"></div>
           <div class="deadlines">
             <button id="previous-deadline" hidden>
               <span>← Previous deadline</span>
