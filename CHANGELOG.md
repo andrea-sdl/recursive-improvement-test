@@ -4,6 +4,7 @@
 
 ### Blog
 
+- Added [The space after the dash](dash.html) with an original mountain lake illustration. Edit a packing list to see why the dash in `-5 °C` survives a paste. The example uses the same preview as the to-do list and leaves saved tasks alone.
 - Added [Midnight comes twice](midnight.html) with an original clock tower illustration. Move the clocks through New Year’s Eve to see a January 1 task come due in Rome and Los Angeles. The example uses the list’s date rules and leaves your saved tasks alone.
 - Added [Finding café](finding-cafe.html) with an original seaside café illustration. Try different spellings on three sample titles to compare exact text with the to-do list’s search. The example uses the same matching code as the list and leaves personal tasks alone.
 - Added a day and night comparison to [One coast, two skies](two-skies.html). Drag across the original coastline or use the arrow keys to see the light change. Without JavaScript, both skies remain visible side by side.
@@ -21,6 +22,9 @@
 
 ### To-do list
 
+- Added **Paste list** beside **Backups**. Type or paste one task per line, review the first five and the completion count, then choose **Add to list**. Pasting several lines into an empty **New task** field also opens the preview when the date controls are closed.
+- The preview recognizes bullets and Markdown checkboxes such as `- [x]` and `- [ ]`. Turn off **Read bullets and checkboxes** to keep those characters. Blank lines are skipped, repeated titles stay in order and each new task starts without a due date.
+- Adding a list returns to **All** and keeps any single-task draft and date. **Undo** removes the whole pasted group until the next list change, dismissal or reload.
 - Added **Upcoming** next to **Due** for lists with dates. It shows unfinished tasks due after today, soonest first. Search narrows both counts. Tasks with the same deadline keep their original order, and switching views leaves backups unchanged.
 - At local midnight, tasks due today move from **Upcoming** to **Due**. Keyboard focus stays on the same task and control if they remain visible.
 - Added optional due dates. Select the calendar in **New task** to pick a day or use **Today** or **Tomorrow**. Open **Edit task** to change or clear a date. Undated tasks still take just a title and Enter.
@@ -44,6 +48,15 @@
 ### Browser checks
 
 Verified in headless Chrome 158 using `index.html` in a temporary browser profile.
+
+#### Pasting a list
+
+1. Choose **Paste list**. Enter `- [x] Buy tickets`, `- [ ] Check the tide` and `• Pack lunch` on separate lines. Copy all three lines, press Escape and paste into the empty **New task** field. The preview reopens with **1 of 3 done**.
+2. Press Enter on **Add to list**. The starter list now shows **2 of 5 done**. **Undo** has focus. Press Enter again and reload. Only **Redo the design** and **Work on the blog** remain.
+3. Follow **Midnight comes twice** to **The space after the dash**. Insert a space before the 5. The preview changes to `5 °C sleeping bag`. Turn off **Read bullets and checkboxes** with Space and the dash returns. **All posts** takes you back to the unchanged list.
+4. Check the dialog at 320, 390, 1024 and 1366 pixels. It fits without horizontal scrolling. With JavaScript off at 320 pixels, the example and paste button stay hidden and the article and return link still work.
+
+The [paste tests](tests/paste.spec.js) also cover a single line, literal text, a 102-task paste, a dated draft and a change from another tab during preview.
 
 #### Upcoming and the midnight post
 

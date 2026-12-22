@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try pasting a checklist and see how a single space decides whether a dash belongs in a task title.">
+  <title>The space after the dash · Andrea’s Blog</title>
+  <link rel="icon" href="sunrise.svg">
+  <script src="scripts.js"></script>
+  <link rel="stylesheet" href="todo.css">
+  <script defer src="paste.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html#home">
+        <img src="sunrise.svg" width="45" height="42" alt="">
+        Andrea’s Blog
+      </a>
+      <a href="index.html#posts">Posts</a>
+      <a href="index.html#tasks">To-do list</a>
+      <button id="theme" class="icon-button" aria-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/>
+          <g class="sun">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <main class="wrap reading">
+    <article>
+      <p class="category">Development</p>
+      <h1>The space after the dash</h1>
+      <img src="ridge.svg" alt="An orange tent by a mountain lake at sunrise." width="320" height="240">
+      <p>There’s a sleeping bag in the hall with a little tag that says “−5 °C.” It’s the one you want for a night up by the lake. You write <code>-5 °C sleeping bag</code> on your packing list.</p>
+      <p>Now copy the list into a box that helpfully strips the dash off the front of every line. You’ve just packed a bag for a night ten degrees warmer.</p>
+      <h2>Which dashes get to stay?</h2>
+      <p>Look at the first two characters. In <code>- Tent</code> the dash has a space after it. In <code>-5</code> it’s right up against the number. That one small gap is enough to tell these two cases apart.</p>
+      <fieldset class="example paste-preview" hidden>
+        <legend>Pack for the lake</legend>
+        <label for="packing">Try adding a space before the 5</label>
+        <textarea id="packing" rows="4">- [x] Tent
+-5 °C sleeping bag
+- [ ] Headlamp</textarea>
+        <label><input type="checkbox" checked> Read bullets and checkboxes</label>
+        <div role="status"></div>
+        <ol></ol>
+      </fieldset>
+      <p>The square brackets get a turn next. Take the bullet off <code>- [x] Tent</code> and the line now starts with a checked box. The tent goes on the list, already packed. Leave the space inside the brackets empty, as in <code>[ ] Headlamp</code>, and there’s still a job to do.</p>
+      <h2>When the guess is wrong</h2>
+      <p>A dash followed by a space could also be the start of a line of dialogue. There’s only so much you can learn from two characters.</p>
+      <p>That’s why <strong>Paste list</strong> on the <a href="index.html#tasks">to-do list</a> shows a preview. Turn off <strong>Read bullets and checkboxes</strong> and the punctuation stays put. You get to check what’s going in the bag before you zip it up.</p>
+    </article>
+    <footer>
+      <a href="index.html#posts">← All posts</a>
+      <a href="two-skies.html">One coast, two skies →</a>
+    </footer>
+  </main>
+</body>
+</html>

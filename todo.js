@@ -6,6 +6,7 @@ const moreButton = document.querySelector('#more');
 const batchSize = 100;
 const template = document.querySelector('#task');
 const titleInput = document.querySelector('#title');
+const pasteDialog = document.querySelector('#paste');
 const setDateButton = document.querySelector('#set-date');
 const newDate = document.querySelector('#new-date');
 const newDue = setupDates(newDate);
@@ -188,7 +189,7 @@ function writeTasks(items) {
 }
 
 function saveTasks() {
-  // Undoing a replacement after an edit would discard the new work.
+  // Undoing an import after an edit would discard the new work.
   if (previousTasks) clearNotice();
   unsaved = true;
   if (!unreadable) {
@@ -462,6 +463,46 @@ document.querySelector('#add-task').addEventListener('submit', event => {
   titleInput.focus();
 });
 
+function openPaste(text = '') {
+  resetPastePreview(text);
+  pasteDialog.showModal();
+}
+
+document.querySelector('#paste-list').addEventListener('click', () => openPaste());
+document.querySelector('#cancel-paste').addEventListener('click', () => pasteDialog.close());
+titleInput.addEventListener('paste', event => {
+  // Leave ordinary pastes and edits to an existing draft to the browser.
+  if (titleInput.value || !newDate.hidden) return;
+  const text = event.clipboardData?.getData('text/plain');
+  if (!text || !/[\r\n]/.test(text.trim())) return;
+  event.preventDefault();
+  openPaste(text);
+});
+
+function offerUndo(before, message) {
+  previousTasks = before;
+  notice.hidden = false;
+  notice.querySelector('span').textContent = message;
+  document.querySelector('#undo').focus();
+}
+
+pasteDialog.querySelector('form').addEventListener('submit', event => {
+  event.preventDefault();
+  const items = readPastedTasks();
+  if (!items.length) return;
+  const before = tasks;
+  clearNotice();
+  tasks = tasks.concat(items);
+  resetSearch();
+  filter = 'all';
+  visibleLimit = batchSize;
+  saveTasks();
+  pasteDialog.close();
+  let message = `${items.length} tasks added`;
+  if (items.length === 1) message = '1 task added';
+  offerUndo(before, message);
+});
+
 function downloadFile(contents, filename) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
@@ -545,7 +586,7 @@ restoreButton.addEventListener('click', () => {
     return;
   }
   clearNotice();
-  if (canUndo) previousTasks = tasks;
+  const before = tasks;
   tasks = pendingRestore;
   resetSearch();
   filter = 'all';
@@ -553,9 +594,7 @@ restoreButton.addEventListener('click', () => {
   render();
   backup.close();
   if (canUndo) {
-    notice.hidden = false;
-    notice.querySelector('span').textContent = 'List restored';
-    document.querySelector('#undo').focus();
+    offerUndo(before, 'List restored');
   } else {
     titleInput.focus();
   }

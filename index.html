@@ -9,6 +9,7 @@
   <script src="scripts.js"></script>
   <link rel="stylesheet" href="todo.css">
   <script defer src="task-data.js"></script>
+  <script defer src="paste.js"></script>
   <script defer src="todo.js"></script>
 </head>
 <body id="home">
@@ -75,6 +76,14 @@
             <p>Move two clocks through New Year’s Eve and watch the same task come due nine hours apart.</p>
           </div>
         </article>
+        <article class="preview">
+          <img src="ridge.svg" width="160" height="120" alt="" loading="lazy">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="dash.html">The space after the dash</a></h3>
+            <p>How a packing list can change by ten degrees when you paste it.</p>
+          </div>
+        </article>
       </section>
 
       <section id="tasks" aria-labelledby="list-title" tabindex="-1">
@@ -131,6 +140,13 @@
         <button id="more" hidden>Show more tasks</button>
         <p id="empty" hidden></p>
         <div class="list-actions">
+          <button id="paste-list" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M8 12h8m-8 4h6"/>
+              <rect x="8" y="2" width="8" height="6" rx="2"/>
+            </svg>
+            Paste list
+          </button>
           <button id="backups" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 4h18v5H3zM5 9v11h14V9m-9 4h4"/>
@@ -177,6 +193,20 @@
       <p id="edit-warning" hidden role="alert">The list changed in another tab. Copy your draft, then cancel and reopen the task to edit the latest version.</p>
       <button type="button" id="cancel">Cancel</button>
       <button class="primary" value="save">Save</button>
+    </form>
+  </dialog>
+  <dialog id="paste" aria-labelledby="paste-title">
+    <h2 id="paste-title">Paste a list</h2>
+    <form method="dialog">
+      <div class="paste-preview">
+        <label for="lines">One task per line</label>
+        <textarea id="lines" rows="5" placeholder="Pack lunch&#10;- [x] Buy tickets&#10;- [ ] Check the tide" autofocus></textarea>
+        <label><input type="checkbox" checked> Read bullets and checkboxes</label>
+        <div role="status"></div>
+        <ol></ol>
+      </div>
+      <button type="button" id="cancel-paste">Cancel</button>
+      <button class="primary" disabled>Add to list</button>
     </form>
   </dialog>
   <dialog id="backup" aria-labelledby="backup-title">
