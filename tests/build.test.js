@@ -131,6 +131,47 @@ describe("topics and sections", () => {
   });
 });
 
+describe("notes", () => {
+  test("are numbered in the order they are mentioned and listed under the text", () => {
+    const { html } = post("a", { body: "One[^b], two[^a], one again[^b].\n\n[^a]: About *two*.\n[^b]: About one,\non two lines.\n\n    And more.\n\nThe end." });
+    expect(html.match(/<sup.*?<\/sup>/g).map((mark) => mark.replace(/ aria-label="[^"]*"/, ""))).toEqual([
+      '<sup class="mark"><a href="#note_1" id="mark_1">1</a></sup>',
+      '<sup class="mark"><a href="#note_2" id="mark_2">2</a></sup>',
+      '<sup class="mark"><a href="#note_1">1</a></sup>',
+    ]);
+    expect(html).toMatch(/<p>The end\.<\/p>\n<section class="notes"/);
+    expect(html).toMatch(/<li id="note_1"><p>About one,\non two lines\.<\/p>\n<p>And more\. <a class="back" href="#mark_1"/);
+    expect(html).toMatch(/<li id="note_2"><p>About <em>two<\/em>\. <a class="back" href="#mark_2"/);
+  });
+
+  test("can mention other notes, and stay out of code and of the list of sections", () => {
+    const code = "`[^x]`\n\n```\n[^x]: Not a note\n```";
+    const page = render({ site, home, posts: [post("a", { body: `## One[^a]\n\n## Two\n\n## Three\n\n${code}\n\n[^a]: See[^b].\n[^b]: Yes.` })] }).get("posts/a.html");
+    expect(page).toContain("<code>[^x]</code>");
+    expect(page).toContain("<code>[^x]: Not a note");
+    expect(page).toContain('<li id="note_2"><p>Yes.');
+    expect(page).toMatch(/<li><a href="#[^"]*">One<\/a><\/li>/);
+  });
+
+  test.each([
+    ["a mention without a note", "One[^a].", '"[^a]" has no note'],
+    ["a note nothing points at", "One.\n\n[^a]: Text", "nothing in the text points at"],
+    ["the same note twice", "One[^a].\n\n[^a]: Text\n[^a]: Text", "there twice"],
+  ])("explains %s", (_, body, message) => {
+    expect(() => post("a", { body })).toThrow(message);
+  });
+});
+
+describe("pictures", () => {
+  test("a title is shown as the caption, and pictures on following lines go side by side", () => {
+    const { html } = post("a", { body: '![A](a.jpg "Fish & \\"chips\\"")\n\n![B](b.jpg)\n\n![C](c.jpg)\n![D](d.jpg "Dee")\n\nText ![E](e.jpg "Eee") text' });
+    expect(html).toContain("<figcaption>Fish &amp; &quot;chips&quot;</figcaption></figure>");
+    expect(html).toMatch(/<p><img [^>]*src="b\.jpg"[^>]*><\/p>/);
+    expect(html).toMatch(/<div class="pictures">\n<figure><img [^>]*c\.jpg[^>]*><\/figure>\n<figure><img [^>]*d\.jpg[^>]*><figcaption>Dee<\/figcaption><\/figure>\n<\/div>/);
+    expect(html).toContain('title="Eee"');
+  });
+});
+
 describe("similar posts", () => {
   const filler = Array.from({ length: 30 }, (_, i) => post(`filler-${i}`, { date: `2025-01-${String(i + 1).padStart(2, "0")}`, body: "Something else entirely." }));
   const names = (posts, slug) => {

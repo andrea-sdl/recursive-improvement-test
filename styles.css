@@ -180,6 +180,15 @@
     }
   }
 
+  /* Only for screen readers. */
+  .unseen {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
   .site-header {
     display: flex;
     flex-wrap: wrap;
@@ -533,6 +542,17 @@
       outline: 3px solid currentColor;
       outline-offset: -7px;
     }
+
+    /* High contrast themes take away the colours and the ring. */
+    @media (forced-colors: active) {
+      border: 1px solid;
+
+      &:has(:checked) {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+      }
+    }
   }
 
   .results {
@@ -877,7 +897,7 @@
       }
     }
 
-    article:has(> .contents) .prose :is(h2, h3) {
+    article:has(> .contents) .prose :is(h2, h3, .mark a, .notes li) {
       scroll-margin-top: 4.5rem;
     }
   }
@@ -1026,6 +1046,64 @@
       height: auto;
     }
 
+    figure {
+      margin-inline: 0;
+
+      img {
+        display: block;
+      }
+    }
+
+    figcaption {
+      margin-top: 0.6rem;
+      color: var(--quiet);
+      font: 1rem/1.45 var(--ui);
+      text-wrap: pretty;
+    }
+
+    /* Two pictures or more side by side, as many as fit. */
+    .pictures {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+      gap: 1rem;
+
+      figure {
+        margin: 0;
+      }
+
+      img {
+        width: 100%;
+      }
+    }
+
+    .mark {
+      font: 0.7em/1 var(--ui);
+
+      a {
+        /* Room for a finger, without moving the text around it. */
+        margin: -0.6em -0.3em;
+        padding: 0.6em 0.3em;
+        scroll-margin-top: 30vh;
+      }
+    }
+
+    .notes {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--line);
+      font: 1rem/1.55 var(--ui);
+
+      li {
+        scroll-margin-top: 1rem;
+      }
+    }
+
+    /* The note, or the place in the text, that a link just led to. */
+    :is(.notes li, .mark a):target {
+      background: var(--line);
+      box-shadow: 0 0 0 0.35rem var(--line);
+    }
+
     hr {
       margin-block: 2.5em;
       border: 0;
@@ -1065,5 +1143,25 @@
   .cover {
     display: block;
     min-height: 0;
+  }
+
+  /* Printers leave out backgrounds, and pale letters would be left on white. */
+  .cover,
+  .prose pre {
+    background: none;
+    color: #000;
+  }
+
+  .prose pre {
+    border: 1px solid;
+    white-space: pre-wrap;
+  }
+
+  .back {
+    display: none;
+  }
+
+  :is(figure, pre, blockquote, tr) {
+    break-inside: avoid;
   }
 }

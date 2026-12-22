@@ -36,9 +36,21 @@ Everything below is [Markdown](https://commonmark.org/help/). Leave an empty lin
 
 With three headings or more, the post also shows a list of its sections: beside the text on wide screens, and behind a bar at the top on phones.
 
-Lists, tables, images, code and task lists work too.
+Lists, tables, code and task lists work too. So do notes[^note], for things that would get in the way of the sentence.
 
-To link to another post, use its file name: `[the designs](every-post-has-its-own-design.md)`. Put pictures in a folder called `images` and write `![What it shows](../images/picture.jpg)`. The build stops and tells you if a link or a picture leads nowhere.
+[^note]: This one is written as `notes[^note]` in the text, and as `[^note]: This one is…` on a line of its own. The name can be any word. Readers see numbers.
+
+To link to another post, use its file name: `[the designs](every-post-has-its-own-design.md)`. The build stops and tells you if a link or a picture leads nowhere.
+
+## Add pictures
+
+Put them in a folder called `images`. The words in square brackets are for people who can't see the picture. The ones in quotes are the caption, and can be left out:
+
+```markdown
+![A boat at low tide](../images/boat.jpg "The harbour in March")
+```
+
+Pictures on lines that follow each other, with no empty line between them, are shown side by side.
 
 ## Change its name later
 

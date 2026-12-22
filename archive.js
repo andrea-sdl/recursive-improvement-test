@@ -6,6 +6,7 @@
   const found = document.querySelector(".found");
   const random = document.getElementById("random");
   const clear = document.getElementById("clear");
+  const meant = document.getElementById("meant");
   const CLOSEST = 6;
   const fullDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
   // Missing when no post has a topic.
@@ -106,20 +107,65 @@
     return matches;
   }
 
+  /** How many letters to add, drop, change or swap to get from one word to the other. */
+  function distance(a, b) {
+    let before = [];
+    let last = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const row = [i];
+      for (let j = 1; j <= b.length; j++) {
+        row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+      }
+      before = last;
+      last = row;
+    }
+    return last[b.length];
+  }
+
+  /** Every word on the blog and how many posts use it. */
+  let counts;
+  function countWords() {
+    counts = new Map(Object.entries(globalThis.blog.words).map(([word, numbers]) => [word, numbers.split(" ").length]));
+    for (const { title } of posts) for (const word of title.split(" ")) counts.set(word, (counts.get(word) ?? 0) + 1);
+    return counts;
+  }
+
+  /** The word on the blog closest to a misspelt one, the most used among equals. */
+  function nearest(word) {
+    // Short words and numbers are close to too many others to guess.
+    if (word.length < 4 || /^\d+$/.test(word)) return word;
+    let best = { word, away: word.length > 6 ? 2 : 1, count: 0 };
+    for (const [other, count] of counts ?? countWords()) {
+      if (Math.abs(other.length - word.length) > best.away) continue;
+      const away = distance(word, other);
+      if (away < best.away || (away === best.away && count > best.count)) best = { word: other, away, count };
+    }
+    return best.word;
+  }
+
+  const fits = (post, query, inside) => query.every((word, i) => post.title.includes(word) || inside[i].has(post));
+
+  /** Another spelling of a search that finds nothing, or "" when none would find something. */
+  function correct(query, inside, allowed) {
+    const other = query.map((word, i) => (inside[i].size || posts.some(({ title }) => title.includes(word)) ? word : nearest(word)));
+    if (other.every((word, i) => word === query[i])) return "";
+    const found = other.map(using);
+    return posts.some((post) => allowed(post) && fits(post, other, found)) ? other.join(" ") : "";
+  }
+
   function filter() {
     const query = wordsIn(form.q.value);
     const design = form.elements.design.value;
     const topic = topics?.value ?? "";
     if (query.length && words !== "failed") loadWords();
     const inside = query.map(using);
+    const allowed = (post) => (!design || post.design === design) && (!topic || post.topics.includes(topic));
     const matches = [];
     for (const { section, jump, rows } of years) {
       let shown = 0;
       for (const post of rows) {
-        const match =
-          (!design || post.design === design) &&
-          (!topic || post.topics.includes(topic)) &&
-          query.every((word, i) => post.title.includes(word) || inside[i].has(post));
+        const match = allowed(post) && fits(post, query, inside);
         post.row.hidden = !match;
         if (!match) continue;
         shown++;
@@ -144,6 +190,10 @@
         : count === 1
           ? "1 post"
           : `${count.toLocaleString("en")} posts`;
+    const suggestion = count === 0 && words === "loaded" ? correct(query, inside, allowed) : "";
+    meant.hidden = !suggestion;
+    meant.textContent = `Did you mean “${suggestion}”?`;
+    meant.value = suggestion;
     random.hidden = count < 2;
     clear.hidden = !(form.q.value.trim() || design || topic);
   }
@@ -229,6 +279,13 @@
     filter();
     writeAddress();
     // This button is gone now, so the keyboard needs somewhere to go on from.
+    form.q.focus();
+  });
+
+  meant.addEventListener("click", () => {
+    form.q.value = meant.value;
+    filter();
+    writeAddress();
     form.q.focus();
   });
 

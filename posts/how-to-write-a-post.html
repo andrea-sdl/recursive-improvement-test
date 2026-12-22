@@ -56,8 +56,13 @@ design: citrus
 <p>A line that starts with an angle bracket becomes a quote like this one.</p>
 </blockquote>
 <p>With three headings or more, the post also shows a list of its sections: beside the text on wide screens, and behind a bar at the top on phones.</p>
-<p>Lists, tables, images, code and task lists work too.</p>
-<p>To link to another post, use its file name: <code>[the designs](every-post-has-its-own-design.md)</code>. Put pictures in a folder called <code>images</code> and write <code>![What it shows](../images/picture.jpg)</code>. The build stops and tells you if a link or a picture leads nowhere.</p>
+<p>Lists, tables, code and task lists work too. So do notes<sup class="mark"><a href="#note_1" id="mark_1" aria-label="Note 1">1</a></sup>, for things that would get in the way of the sentence.</p>
+<p>To link to another post, use its file name: <code>[the designs](every-post-has-its-own-design.md)</code>. The build stops and tells you if a link or a picture leads nowhere.</p>
+<h2 id="add-pictures">Add pictures</h2>
+<p>Put them in a folder called <code>images</code>. The words in square brackets are for people who can't see the picture. The ones in quotes are the caption, and can be left out:</p>
+<pre tabindex="0"><code class="language-markdown">![A boat at low tide](../images/boat.jpg &quot;The harbour in March&quot;)
+</code></pre>
+<p>Pictures on lines that follow each other, with no empty line between them, are shown side by side.</p>
 <h2 id="change-its-name-later">Change its name later</h2>
 <p>The file name is the address, so renaming the file breaks links to the post. Add the old name to the top of the file, and the old address leads to the new one:</p>
 <pre tabindex="0"><code class="language-yaml">formerly: [my-old-name]
@@ -68,6 +73,11 @@ design: citrus
 <li>Run <code>bun run build</code> when you are happy with it.</li>
 <li>Commit the changes and push them.</li>
 </ol>
+<section class="notes" aria-label="Notes">
+<ol>
+<li id="note_1"><p>This one is written as <code>notes[^note]</code> in the text, and as <code>[^note]: This one is…</code> on a line of its own. The name can be any word. Readers see numbers. <a class="back" href="#mark_1" aria-label="Back to where note 1 is mentioned">Back</a></p></li>
+</ol>
+</section>
 <ul class="similar">
 <li><a href="index.html?topic=writing">All posts about Writing</a></li>
 <li><a href="index.html?topic=getting-started">All posts about Getting started</a></li>
@@ -78,6 +88,7 @@ design: citrus
 <ul>
 <li><a href="#start-with-the-details">Start with the details</a></li>
 <li><a href="#then-write">Then write</a></li>
+<li><a href="#add-pictures">Add pictures</a></li>
 <li><a href="#change-its-name-later">Change its name later</a></li>
 <li><a href="#see-it-then-publish-it">See it, then publish it</a></li>
 </ul>

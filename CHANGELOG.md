@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-22, sixth round
+
+This round is about writing posts with notes and pictures, and about the places where a reader could get stuck.
+
+### Added
+
+- **Notes under a post.** `[^name]` in the text and `[^name]: The note` on its own line. They are numbered in the order they appear, and each has a link back to the text. The build stops if one is there without the other. Before, a note written this way became a broken link.
+- **Captions.** The title of a picture, `![…](boat.jpg "The harbour in March")`, is shown under it. Before, it only appeared when the pointer rested on the picture.
+- **Pictures side by side**, when they are on lines that follow each other.
+- **"Did you mean…?"** when a search finds nothing because of a typing mistake. It only offers words that are on the blog and that find something with the topic and design you chose.
+- **Putting the to-do list in order.** Drag an item by the two short lines next to Edit, or use the arrow keys on them. It works with a finger too, and screen readers say the new position.
+- Tests for all of these.
+
+### Changed
+
+- The post about writing posts has a section on pictures and an example of a note.
+- Printed posts have a black title and black code with a border, instead of the pale colours that go with the backgrounds printers leave out. Pictures, quotes and code are kept on one page where they fit.
+
+### Fixed
+
+- With a high contrast theme, such as the ones in Windows, nothing on All posts showed which design and view were chosen.
+
 ## 2026-12-22, fifth round
 
 This round is about getting from one post to the next one worth reading, and about testing the pages in a real browser. It was tried with 3,000 made-up posts, which build in about a second and a half.

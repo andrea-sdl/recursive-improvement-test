@@ -50,6 +50,84 @@ export function contrast(a, b) {
 /** A topic as it is written in addresses: "Getting started" becomes "getting-started". */
 export const topicKey = (topic) => topic.normalize("NFC").toLowerCase().replace(/[\s-]+/g, "-");
 
+const markdown = (text, ids) => Bun.markdown.html(text, { headings: { ids }, autolinks: true });
+
+/**
+ * Takes the texts of the notes, "[^name]: Some text", out of a post. A note goes
+ * on over the lines right below it, and over indented ones after an empty line.
+ */
+function splitNotes(source, fail) {
+  const notes = new Map();
+  const rest = [];
+  let fence = "";
+  let note;
+  for (const line of source.split("\n")) {
+    const indented = /^(\t| {2,})\S/.test(line);
+    const ticks = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+    const start = line.match(/^ {0,3}\[\^([\p{L}\p{N}_-]+)\]:[ \t]*(.*)$/u);
+    if (fence) {
+      // Code can show how a note is written without being one.
+      if (ticks?.startsWith(fence) && line.trim() === ticks) fence = "";
+      rest.push(line);
+    } else if (start) {
+      if (notes.has(start[1])) fail(`the note "[^${start[1]}]:" is there twice`);
+      note = [start[2]];
+      notes.set(start[1], note);
+    } else if (note && !line.trim()) {
+      note.push("");
+      rest.push("");
+    } else if (note && (indented || (note.at(-1) && !ticks))) {
+      note.push(line.replace(/^(\t| {1,4})/, ""));
+    } else {
+      note = undefined;
+      fence = ticks ?? "";
+      rest.push(line);
+    }
+  }
+  return { text: rest.join("\n"), notes };
+}
+
+/** Numbers the places that point at a note, and lists the notes under the text. */
+function addNotes(html, notes, fail) {
+  const order = [];
+  const seen = new Set();
+  const mark = (text) =>
+    text.replace(/<(pre|code)\b[\s\S]*?<\/\1>|<[^>]*>|\[\^([\p{L}\p{N}_-]+)\]/gu, (all, _, name) => {
+      if (name === undefined) return all;
+      if (!notes.has(name)) fail(`"${all}" has no note. Add a line that starts with "${all}:", or put it between backticks if it isn't a note`);
+      if (!order.includes(name)) order.push(name);
+      const number = order.indexOf(name) + 1;
+      // The way back leads to the first place that points at the note.
+      const id = seen.has(name) ? "" : ` id="mark_${number}"`;
+      seen.add(name);
+      return `<sup class="mark"><a href="#note_${number}"${id} aria-label="Note ${number}">${number}</a></sup>`;
+    });
+
+  const text = mark(html);
+  const items = [];
+  // A note can point at another one, which makes the list longer on the way.
+  for (const name of order) {
+    const number = items.length + 1;
+    const back = `<a class="back" href="#mark_${number}" aria-label="Back to where note ${number} is mentioned">Back</a>`;
+    const note = mark(markdown(notes.get(name).join("\n"), false)).trim();
+    items.push(`<li id="note_${number}">${note.endsWith("</p>") ? `${note.slice(0, -4)} ${back}</p>` : `${note}\n${back}`}</li>`);
+  }
+  const unused = [...notes.keys()].find((name) => !seen.has(name));
+  if (unused !== undefined) fail(`nothing in the text points at the note "[^${unused}]:"`);
+  return items.length ? `${text}<section class="notes" aria-label="Notes">\n<ol>\n${items.join("\n")}\n</ol>\n</section>\n` : text;
+}
+
+/** Shows the title of a picture, ![](a.jpg "Title"), as its caption, and puts pictures on lines that follow each other side by side. */
+const arrangePictures = (html) =>
+  html.replace(/<p>((?:\s*<img [^>]*>)+)\s*<\/p>/g, (all, images) => {
+    const figures = [...images.matchAll(/<img [^>]*>/g)].map(([img]) => {
+      const caption = img.match(/ title="([^"]*)"/)?.[1];
+      return caption ? `<figure>${img.replace(/ title="[^"]*"/, "")}<figcaption>${caption}</figcaption></figure>` : `<figure>${img}</figure>`;
+    });
+    if (figures.length > 1) return `<div class="pictures">\n${figures.join("\n")}\n</div>`;
+    return figures[0].includes("<figcaption>") ? figures[0] : all;
+  });
+
 /** Splits a Markdown file into its front matter and body, and checks both. */
 export function parsePost(slug, source) {
   const fail = (why) => {
@@ -102,6 +180,8 @@ export function parsePost(slug, source) {
     }
   }
 
+  const { text, notes } = splitNotes(match[2], fail);
+
   return {
     slug,
     title: String(title),
@@ -112,7 +192,7 @@ export function parsePost(slug, source) {
     colours,
     formerly: formerly.map(String),
     draft,
-    html: Bun.markdown.html(match[2], { headings: { ids: true }, autolinks: true })
+    html: arrangePictures(addNotes(markdown(text, true), notes, fail))
       // Wide tables scroll inside their own box instead of widening the page.
       .replaceAll("<table>", '<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>')
       .replaceAll("</table>", "</table></div>")
@@ -214,7 +294,7 @@ ${body}
 function contents(html) {
   const sections = [...html.matchAll(/<h2 id="([^"]*)">([\s\S]*?)<\/h2>/g)];
   if (sections.length < SECTIONS_FOR_CONTENTS) return { button: "", list: "" };
-  const items = sections.map(([, id, text]) => `<li><a href="#${id}">${text.replace(/<[^>]*>/g, "")}</a></li>`);
+  const items = sections.map(([, id, text]) => `<li><a href="#${id}">${text.replace(/<sup class="mark">.*?<\/sup>|<[^>]*>/g, "")}</a></li>`);
   // After the text, so that a search that opens a post at a word finds it in the text first.
   return {
     button: `<button class="contents-button" type="button" popovertarget="post_sections">In this post</button>\n`,
@@ -405,6 +485,7 @@ ${
 </form>
 <div class="results">
   <p class="found" role="status">${countPosts(posts.length)}</p>
+  <button class="text-button" id="meant" type="button" hidden></button>
   <button class="text-button" id="random" type="button" hidden>Open a random one</button>
   <button class="text-button" id="clear" type="button" hidden>Show all posts</button>
 </div>

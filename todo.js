@@ -48,6 +48,7 @@
     const label = document.createElement("label");
     const checkbox = document.createElement("input");
     const text = document.createElement("span");
+    const move = document.createElement("button");
     const edit = document.createElement("button");
     const remove = document.createElement("button");
 
@@ -59,6 +60,20 @@
     });
     text.textContent = item.text;
     label.append(checkbox, text);
+
+    move.type = "button";
+    move.className = "todo-move";
+    move.setAttribute("aria-label", `Move ${item.text}`);
+    move.title = "Drag, or press the up and down arrow keys";
+    move.addEventListener("pointerdown", (event) => drag(event, move, li));
+    move.addEventListener("keydown", (event) => {
+      const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      if (!shift(li, step)) return;
+      changed();
+      $("todo-moved").textContent = `${item.text}, now ${items.indexOf(item) + 1} of ${items.length}`;
+    });
 
     edit.type = "button";
     edit.className = "todo-edit";
@@ -77,8 +92,46 @@
       (list.children[Math.min(index, items.length - 1)]?.querySelector(".todo-remove") ?? input).focus();
     });
 
-    li.append(label, edit, remove);
+    li.append(label, move, edit, remove);
     return li;
+  }
+
+  /** Swaps an item with the one above (-1) or below (1), and says whether there was one. */
+  function shift(li, step) {
+    const other = step < 0 ? li.previousElementSibling : li.nextElementSibling;
+    if (!other) return false;
+    const index = [...list.children].indexOf(li);
+    items = items.with(index, items[index + step]).with(index + step, items[index]);
+    // The other row is the one that moves on the page. Taking this one off,
+    // even for a moment, would end the drag and lose the keyboard's place.
+    if (step < 0) li.after(other);
+    else li.before(other);
+    return true;
+  }
+
+  function drag(event, handle, li) {
+    if (event.button !== 0) return;
+    handle.setPointerCapture(event.pointerId);
+    li.classList.add("moving");
+    let moved = false;
+    const follow = ({ clientY }) => {
+      const passed = (row, step) => {
+        if (!row) return false;
+        // Past the point where this row will still be under the pointer after the swap.
+        const box = row.getBoundingClientRect();
+        const own = li.getBoundingClientRect().height;
+        return step < 0 ? clientY < box.top + own : clientY > box.bottom - own;
+      };
+      while (passed(li.previousElementSibling, -1) && shift(li, -1)) moved = true;
+      while (passed(li.nextElementSibling, 1) && shift(li, 1)) moved = true;
+    };
+    const stop = () => {
+      handle.removeEventListener("pointermove", follow);
+      li.classList.remove("moving");
+      if (moved && li.isConnected) changed();
+    };
+    handle.addEventListener("pointermove", follow);
+    handle.addEventListener("lostpointercapture", stop, { once: true });
   }
 
   /** Swaps an item for a field. Enter or leaving the field saves, Escape doesn't. */

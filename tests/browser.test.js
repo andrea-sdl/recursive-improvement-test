@@ -111,6 +111,26 @@ describe.skipIf(missing)("the to-do list", () => {
     expect((await items())[0]).toBe("Redo it");
   });
 
+  test("items move with the arrow keys and by dragging", async () => {
+    await page.run(`document.querySelector("li:nth-child(3) .todo-move").focus()`);
+    await page.view.press("ArrowUp");
+    expect(await items()).toEqual(["Redo it", "Buy <b>bread</b>", "Work on the blog (done)"]);
+    expect(await focused()).toBe("todo-move");
+    expect(await page.run(`return document.getElementById("todo-moved").textContent`)).toBe("Buy <b>bread</b>, now 2 of 3");
+
+    const middle = (row) =>
+      page.run(`const handle = document.querySelector("li:nth-child(${row}) .todo-move"); handle.scrollIntoView({ block: "center", behavior: "instant" });
+        const box = handle.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }`);
+    const mouse = (type, at) => page.view.cdp("Input.dispatchMouseEvent", { type, ...at, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+    const from = await middle(2);
+    await mouse("mousePressed", from);
+    await mouse("mouseMoved", { x: from.x, y: from.y + 200 });
+    await mouse("mouseReleased", { x: from.x, y: from.y + 200 });
+    expect(await items()).toEqual(["Redo it", "Work on the blog (done)", "Buy <b>bread</b>"]);
+    // The new order is the one that is saved.
+    expect(await page.run(`return JSON.parse(localStorage.getItem("todo")).map((item) => item.text)`)).toEqual(["Redo it", "Work on the blog", "Buy <b>bread</b>"]);
+  });
+
   test("removing can be undone, and the list is kept", async () => {
     await press("#todo-clear");
     expect(await items()).toEqual(["Redo it", "Buy <b>bread</b>"]);
@@ -144,6 +164,24 @@ describe.skipIf(missing)("the All posts page", () => {
     expect(await page.run("return location.search")).toBe("?topic=animals&design=rose");
     await page.run(`document.getElementById("clear").click()`);
     expect(await page.run(`return ${shown}.length + location.search`)).toBe("9");
+  });
+
+  test("a misspelt search offers the right word", async () => {
+    using page = await open("posts/index.html?q=catalgoues");
+    await page.until(`!document.getElementById("meant").hidden`);
+    expect(await page.run(`return document.getElementById("meant").textContent`)).toBe("Did you mean “catalogues”?");
+    await page.run(`document.getElementById("meant").click()`);
+    expect(await page.run(`return ${shown}.length + location.search + document.getElementById("meant").hidden`)).toBe("8?q=cataloguestrue");
+    // Not when the right word finds nothing either, because of the topic.
+    await page.run(`const { topic, q } = document.querySelector(".filters").elements; topic.value = "animals"; q.value = "catalgoues"; q.dispatchEvent(new Event("input", { bubbles: true }))`);
+    expect(await page.run(`return document.getElementById("meant").hidden`)).toBe(true);
+  });
+
+  test("the chosen design can be told apart in a high contrast theme", async () => {
+    using page = await open("posts/index.html?design=moss");
+    await page.view.cdp("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
+    const colour = (value) => page.run(`return getComputedStyle(document.querySelector("[name=design][value=${value}]").parentElement).backgroundColor`);
+    expect(await colour("moss")).not.toBe(await colour("rose"));
   });
 
   test("says so when nothing matches", async () => {

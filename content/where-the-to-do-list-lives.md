@@ -23,4 +23,6 @@ Clearing the browser's site data empties the list and brings back the two items 
 
 Press Edit to change the words. Enter saves them, and Escape leaves the item as it was.
 
+To put the items in another order, drag one by the two short lines next to Edit. With a keyboard, go to those lines and press the up or down arrow.
+
 Removed something by mistake? Press Undo under the list before you change anything else.
