@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-22, fifth round
+
+This round is about getting from one post to the next one worth reading, and about testing the pages in a real browser. It was tried with 3,000 made-up posts, which build in about a second and a half.
+
+### Added
+
+- **"More like this"** under a post: up to three posts that share its topics or its more unusual words. It leaves out the older and newer post, which are linked below it, so it appears once there are enough posts. In the trial, adding one post changed 78 of the 3,000 pages.
+- **The closest matches come first in a search.** All matches are still listed by year, but when there are more than six, the best six are shown above them. Words in the title count most, and whole words count more than parts.
+- **The list of sections on phones.** It opens from a bar that stays at the top while you read. Before, only wide screens had it.
+- **Editing to-do items.** Enter or leaving the field saves, Escape cancels.
+- **Renaming a post without breaking its links.** `formerly: [my-old-name]` leaves a page at the old address that leads to the new one.
+- **Tests in a real browser** for the to-do list, the All posts page and the bar of sections, which had none. They use the browser control built into Bun, so there is still nothing to install apart from Chrome, Chromium or Edge. Without one they are skipped, except on GitHub.
+
+### Changed
+
+- On phones, the design buttons on All posts are one row that slides sideways, so the posts start higher up.
+
+### Fixed
+
+- "Show all posts" did not clear the design in Chrome. The new tests found this.
+- A search that matched inside a post could open it at a longer word, such as "catalogue" for "cat", when the word itself was there too.
+- A post with a heading called "Content" had a link in its list of sections that went to the top of the page.
+
 ## 2026-12-22, fourth round
 
 This round is about finding posts by what they are about, and finding your place inside a long one. It was tried with 3,000 made-up posts, which still build in under a second.

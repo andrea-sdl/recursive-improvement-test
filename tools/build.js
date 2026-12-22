@@ -15,7 +15,8 @@ const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
 
 const POSTS_ON_HOME = 6;
 const SECTIONS_FOR_CONTENTS = 3;
-const SETTINGS = ["title", "date", "description", "topics", "design", "colours", "draft"];
+const RELATED = 3;
+const SETTINGS = ["title", "date", "description", "topics", "design", "colours", "formerly", "draft"];
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
 const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
@@ -31,6 +32,7 @@ export const titleHtml = (title) =>
 const SPECULATION = `<script type="speculationrules">{"prerender":[{"where":{"selector_matches":"a[href$='.html']:not([href*=':'], [aria-current])"},"eagerness":"moderate"}]}</script>\n`;
 
 const designTitle = (name) => name[0].toUpperCase() + name.slice(1);
+const isSlug = (text) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text);
 const countPosts = (count) => (count === 1 ? "1 post" : `${count.toLocaleString("en")} posts`);
 
 /** How far apart two #rrggbb colours are in lightness, from 1 to 21 (WCAG). */
@@ -53,7 +55,7 @@ export function parsePost(slug, source) {
   const fail = (why) => {
     throw new Error(`content/${slug}.md: ${why}`);
   };
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) fail("use only lowercase letters, numbers and dashes in the file name");
+  if (!isSlug(slug)) fail("use only lowercase letters, numbers and dashes in the file name");
   if (slug === "index") fail('"index" is taken by the list of all posts, pick another file name');
 
   const match = source.replaceAll("\r\n", "\n").match(/^---\n([\s\S]*?)\n---(?:\n|$)([\s\S]*)$/);
@@ -75,6 +77,7 @@ export function parsePost(slug, source) {
   const description = meta.description ?? "";
   const design = meta.design ?? designFor(slug);
   const topics = meta.topics ?? [];
+  const formerly = meta.formerly ?? [];
   if (!title) fail("needs a title");
   const day = String(date ?? "");
   const parsed = new Date(`${day}T00:00:00Z`);
@@ -84,6 +87,9 @@ export function parsePost(slug, source) {
   if (!designNames.includes(design)) fail(`unknown design "${design}", pick one of ${designNames.join(", ")}`);
   if (!Array.isArray(topics) || !topics.every((topic) => ["string", "number"].includes(typeof topic) && String(topic).trim())) {
     fail('"topics" must be a list, such as [Food, Travel]');
+  }
+  if (!Array.isArray(formerly) || !formerly.every((name) => isSlug(String(name)) && name !== "index")) {
+    fail('"formerly" must be a list of earlier file names without the .md, such as [my-old-name]');
   }
   if (typeof draft !== "boolean") fail(`"draft" must be true or false, not "${draft}"`);
   if (colours !== undefined) {
@@ -104,6 +110,7 @@ export function parsePost(slug, source) {
     topics: [...new Set(topics.map((topic) => String(topic).trim()))],
     design,
     colours,
+    formerly: formerly.map(String),
     draft,
     html: Bun.markdown.html(match[2], { headings: { ids: true }, autolinks: true })
       // Wide tables scroll inside their own box instead of widening the page.
@@ -137,6 +144,7 @@ export function topicsOf(posts) {
 
 const longDate = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+const mediumDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 const time = (post, format) => `<time datetime="${post.date}">${format.format(new Date(post.date))}</time>`;
 
 /** The design of a post as attributes, with its own colours if it has them. */
@@ -184,7 +192,7 @@ ${canonical ? `<link rel="canonical" href="${escape(canonical)}">\n<meta propert
 <link rel="stylesheet" href="${up}styles.css">
 ${head}${SPECULATION}</head>
 <body${bodyAttributes}>
-<a class="skip" href="#content">Skip to content</a>
+<a class="skip" href="#page_content">Skip to content</a>
 <header class="site-header">
   <a class="site-name" href="${up}index.html">${escape(site.name)}</a>
   <nav aria-label="Main">
@@ -198,16 +206,82 @@ ${body}
 `;
 }
 
-/** Links to the sections of a post, for posts long enough to need them. */
+/**
+ * Links to the sections of a post, for posts long enough to need them. They sit
+ * beside the text on wide screens, and open from the button on narrow ones.
+ * The ids have an underscore so they can't clash with the id of a heading.
+ */
 function contents(html) {
   const sections = [...html.matchAll(/<h2 id="([^"]*)">([\s\S]*?)<\/h2>/g)];
-  if (sections.length < SECTIONS_FOR_CONTENTS) return "";
+  if (sections.length < SECTIONS_FOR_CONTENTS) return { button: "", list: "" };
   const items = sections.map(([, id, text]) => `<li><a href="#${id}">${text.replace(/<[^>]*>/g, "")}</a></li>`);
   // After the text, so that a search that opens a post at a word finds it in the text first.
-  return `<nav class="contents" aria-label="In this post">\n<ul>\n${items.join("\n")}\n</ul>\n</nav>\n`;
+  return {
+    button: `<button class="contents-button" type="button" popovertarget="post_sections">In this post</button>\n`,
+    list: `<nav class="contents" id="post_sections" popover aria-label="In this post" onclick="if (event.target.closest('a')) this.hidePopover()">\n<ul>\n${items.join("\n")}\n</ul>\n</nav>\n`,
+  };
 }
 
-function postPage(site, post, newer, older) {
+/** A post as a small cover, on All posts and under a post. */
+const tile = (post, { attributes, art = "", format = shortDate }) =>
+  `<li ${attributes}><a href="${post.slug}.html"><span class="swatch">${art}</span><span class="row-title">${titleHtml(post.title)}</span>${time(post, format)}</a></li>`;
+
+/** The different words in a post's text. */
+const wordsOf = ({ description, html }) => new Set(wordsIn(`${description} ${html.replace(/<[^>]*>|&#?\w+;/g, " ")}`));
+
+/**
+ * The posts most like each post, as a map of post to posts, best first.
+ *
+ * Two posts are alike when they share words that few other posts use, and more
+ * so when they share a topic. Only plain arithmetic is used, with no logarithms,
+ * so every computer gets the same order.
+ * @param posts newest first
+ * @param words a map of post to its words
+ */
+export function relatedTo(posts, words = new Map(posts.map((post) => [post, wordsOf(post)]))) {
+  // A word in many posts says little about any of them.
+  const rare = Math.min(60, Math.max(2, posts.length / 10));
+  const using = new Map();
+  const about = new Map();
+  const add = (map, key, number) => (map.has(key) ? map.get(key).push(number) : map.set(key, [number]));
+  posts.forEach((post, number) => {
+    for (const word of words.get(post)) if (word.length > 2) add(using, word, number);
+    for (const topic of post.topics) add(about, topic, number);
+  });
+
+  const related = new Map();
+  posts.forEach((post, number) => {
+    const weight = new Float64Array(posts.length);
+    const shared = new Uint16Array(posts.length);
+    const topics = new Uint16Array(posts.length);
+    for (const word of words.get(post)) {
+      const others = using.get(word);
+      if (!others || others.length > rare) continue;
+      for (const other of others) {
+        weight[other] += 1 / Math.sqrt(others.length);
+        shared[other]++;
+      }
+    }
+    for (const topic of post.topics) for (const other of about.get(topic)) topics[other]++;
+
+    // The neighbours by date are linked from the page already.
+    const best = [];
+    posts.forEach((_, other) => {
+      if (Math.abs(other - number) < 2 || !(topics[other] || shared[other] > 2)) return;
+      // Long posts share more words with everything, so length counts against them.
+      const score = (0.01 + weight[other] / Math.sqrt(words.get(posts[other]).size + 1)) * (1 + topics[other]);
+      const place = best.findIndex((entry) => entry.score < score);
+      if (place >= 0) best.splice(place, 0, { score, other });
+      else if (best.length < RELATED) best.push({ score, other });
+      best.length = Math.min(best.length, RELATED);
+    });
+    related.set(post, best.map(({ other }) => posts[other]));
+  });
+  return related;
+}
+
+function postPage(site, post, { newer, older, related }) {
+  const sections = contents(post.html);
   const around = [
     { post: older, label: "Older post" },
     { post: newer, label: "Newer post" },
@@ -221,7 +295,7 @@ function postPage(site, post, newer, older) {
     head:
       `<meta property="og:type" content="article">\n<meta property="article:published_time" content="${post.date}">\n` +
       (post.stylesheet ? `<link rel="stylesheet" href="../content/${post.slug}.css">\n` : ""),
-    body: `<main id="content">
+    body: `<main id="page_content">
 <article>
 <header class="cover" style="view-transition-name: post-${post.slug}">
   <div class="band-text">
@@ -231,14 +305,40 @@ function postPage(site, post, newer, older) {
   </div>
   ${drawing(post.design, post.slug)}
 </header>
-<div class="prose">
+${sections.button}<div class="prose">
 ${post.html}<ul class="similar">
 ${post.topics.map((topic) => `<li><a href="index.html?topic=${escape(encodeURIComponent(topicKey(topic)))}">All posts about ${escape(topic)}</a></li>\n`).join("")}<li><a href="index.html?design=${post.design}">All posts in the ${designTitle(post.design)} design</a></li>
 </ul>
 </div>
-${contents(post.html)}</article>
-</main>
+${sections.list}</article>
+${
+      related.length
+        ? `<section class="related" aria-labelledby="related_posts">
+<h2 id="related_posts">More like this</h2>
+<ul>
+${related.map((other) => tile(other, { attributes: look(other, `view-transition-name:post-${other.slug}`), art: drawing(other.design, other.slug), format: mediumDate })).join("\n")}
+</ul>
+</section>\n`
+        : ""
+    }</main>
 ${around.length ? `<nav class="bands around" aria-label="More posts">\n${bands(around)}\n</nav>` : ""}`,
+  });
+}
+
+/** Left at the old address of a post that was renamed. */
+function movedPage(site, post) {
+  return page({
+    site,
+    title: post.title,
+    description: "This post has a new address.",
+    // The canonical link names the new address too.
+    path: `posts/${post.slug}.html`,
+    head: `<meta http-equiv="refresh" content="0; url=${post.slug}.html">\n`,
+    bodyAttributes: ` class="post" ${look(post)}`,
+    body: `<main id="page_content" class="prose">
+<h1>This post has moved</h1>
+<p><a href="${post.slug}.html">${titleHtml(post.title)}</a></p>
+</main>`,
   });
 }
 
@@ -252,7 +352,7 @@ function missingPage(site) {
     up,
     head: '<meta name="robots" content="noindex">\n',
     bodyAttributes: ' class="post" data-design="rose"',
-    body: `<main id="content">
+    body: `<main id="page_content">
 <div class="cover">
   <div class="band-text">
     <h1 class="title">There is no page here</h1>
@@ -268,7 +368,7 @@ function archivePage(site, posts, topics) {
   const years = Map.groupBy(posts, (post) => post.date.slice(0, 4));
   const used = designNames.filter((name) => posts.some((post) => post.design === name));
   const row = (post) =>
-    `<li ${look(post)}${post.topics.length ? ` data-topics="${escape(post.topics.map(topicKey).join(" "))}"` : ""}><a href="${post.slug}.html"><span class="swatch"></span><span class="row-title">${titleHtml(post.title)}</span>${time(post, shortDate)}</a></li>`;
+    tile(post, { attributes: look(post) + (post.topics.length ? ` data-topics="${escape(post.topics.map(topicKey).join(" "))}"` : "") });
 
   return page({
     site,
@@ -277,7 +377,7 @@ function archivePage(site, posts, topics) {
     path: "posts/index.html",
     // Drawn before the first paint, so the page can grow back out of a post.
     head: `<script src="../shared.js" defer blocking="render"></script>\n<script src="../archive.js" defer blocking="render"></script>\n`,
-    body: `<main id="content" class="archive">
+    body: `<main id="page_content" class="archive">
 <h1>All posts</h1>
 <form class="filters" role="search" hidden>
   <label class="field"><span>Search posts</span><input type="search" name="q" autocomplete="off"></label>
@@ -290,13 +390,17 @@ ${
       : ""
   }  <fieldset>
     <legend>Design</legend>
+    <div class="strip">
     <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
     ${used.map((name) => `<label class="chip" data-design="${name}"><input type="radio" name="design" value="${name}"><span>${designTitle(name)}</span></label>`).join("\n    ")}
+    </div>
   </fieldset>
   <fieldset>
     <legend>Show as</legend>
+    <div class="strip">
     <label class="chip"><input type="radio" name="view" value="covers" checked><span>Covers</span></label>
     <label class="chip"><input type="radio" name="view" value="list"><span>List</span></label>
+    </div>
   </fieldset>
 </form>
 <div class="results">
@@ -316,11 +420,10 @@ ${[...years].map(([year, list]) => `<section class="year" id="y${year}">\n<h2>${
  * Each number is written as the step from the one before, in base 36, which
  * keeps the file at about a third of the size.
  */
-function wordIndex(posts) {
+function wordIndex(posts, words) {
   const index = new Map();
   posts.toReversed().forEach((post, number) => {
-    const text = post.html.replace(/<[^>]*>|&#?\w+;/g, " ");
-    for (const word of new Set(wordsIn(`${post.description} ${text}`))) {
+    for (const word of words.get(post)) {
       if (!index.has(word)) index.set(word, []);
       index.get(word).push(number);
     }
@@ -441,12 +544,24 @@ export function render({ site, home, posts }) {
   if (url && !/^https?:\/\//.test(url)) throw new Error('site.json: "url" must start with https://');
   const settings = { ...site, url };
   const sorted = posts.toSorted(byNewest);
+  const words = new Map(sorted.map((post) => [post, wordsOf(post)]));
+  const related = relatedTo(sorted, words);
   const files = new Map([
     ["index.html", fillHome(home, sorted, settings)],
     ["posts/index.html", archivePage(settings, sorted, topicsOf(sorted))],
-    ["posts/words.js", wordIndex(sorted)],
+    ["posts/words.js", wordIndex(sorted, words)],
   ]);
-  sorted.forEach((post, i) => files.set(`posts/${post.slug}.html`, postPage(settings, post, sorted[i - 1], sorted[i + 1])));
+  sorted.forEach((post, i) => {
+    const links = { newer: sorted[i - 1], older: sorted[i + 1], related: related.get(post) };
+    files.set(`posts/${post.slug}.html`, postPage(settings, post, links));
+  });
+  for (const post of sorted) {
+    for (const name of post.formerly) {
+      const path = `posts/${name}.html`;
+      if (files.has(path)) throw new Error(`content/${post.slug}.md: "formerly" names ${name}, but that address is in use`);
+      files.set(path, movedPage(settings, post));
+    }
+  }
   if (url) {
     files.set("feed.xml", feed(settings, sorted));
     files.set("sitemap.xml", sitemap(settings, sorted));

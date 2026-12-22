@@ -19,4 +19,8 @@ Closing the page is fine, and so is restarting the computer. If the blog is open
 
 Clearing the browser's site data empties the list and brings back the two items it started with. A private window forgets everything when it closes. A different browser or device starts its own list.
 
+## Changing an item
+
+Press Edit to change the words. Enter saves them, and Escape leaves the item as it was.
+
 Removed something by mistake? Press Undo under the list before you change anything else.

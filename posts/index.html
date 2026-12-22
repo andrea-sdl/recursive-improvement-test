@@ -16,7 +16,7 @@
 <script type="speculationrules">{"prerender":[{"where":{"selector_matches":"a[href$='.html']:not([href*=':'], [aria-current])"},"eagerness":"moderate"}]}</script>
 </head>
 <body>
-<a class="skip" href="#content">Skip to content</a>
+<a class="skip" href="#page_content">Skip to content</a>
 <header class="site-header">
   <a class="site-name" href="../index.html">My Blog</a>
   <nav aria-label="Main">
@@ -24,7 +24,7 @@
     <a href="../index.html#todo">To do</a>
   </nav>
 </header>
-<main id="content" class="archive">
+<main id="page_content" class="archive">
 <h1>All posts</h1>
 <form class="filters" role="search" hidden>
   <label class="field"><span>Search posts</span><input type="search" name="q" autocomplete="off"></label>
@@ -37,15 +37,19 @@
   </select></label>
   <fieldset>
     <legend>Design</legend>
+    <div class="strip">
     <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
     <label class="chip" data-design="harbor"><input type="radio" name="design" value="harbor"><span>Harbor</span></label>
     <label class="chip" data-design="citrus"><input type="radio" name="design" value="citrus"><span>Citrus</span></label>
     <label class="chip" data-design="moss"><input type="radio" name="design" value="moss"><span>Moss</span></label>
+    </div>
   </fieldset>
   <fieldset>
     <legend>Show as</legend>
+    <div class="strip">
     <label class="chip"><input type="radio" name="view" value="covers" checked><span>Covers</span></label>
     <label class="chip"><input type="radio" name="view" value="list"><span>List</span></label>
+    </div>
   </fieldset>
 </form>
 <div class="results">

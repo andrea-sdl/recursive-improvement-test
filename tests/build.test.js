@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { brokenLinks, byNewest, contrast, fillHome, parsePost, render, sizePictures, titleHtml, topicsOf } from "../tools/build.js";
+import { brokenLinks, byNewest, contrast, fillHome, parsePost, relatedTo, render, sizePictures, titleHtml, topicsOf } from "../tools/build.js";
 import { slugOf, starter } from "../tools/new.js";
 
 const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
@@ -32,6 +32,7 @@ describe("reading a post", () => {
     ["a misspelt setting", "a", "---\ntitle: A\ndate: 2026-01-02\nDraft: true\n---\n", 'unknown setting "Draft"'],
     ["front matter that isn't settings", "a", "---\nhello\n---\n", "must be lines"],
     ["topics that aren't a list", "a", "---\ntitle: A\ndate: 2026-01-02\ntopics: Food\n---\n", "must be a list"],
+    ["an earlier name that isn't a file name", "a", "---\ntitle: A\ndate: 2026-01-02\nformerly: [Old name.md]\n---\n", '"formerly" must be'],
     ["colours without quotes", "a", "---\ntitle: A\ndate: 2026-01-02\ncolours: #fff\n---\n", "three colours in quotes"],
     ["colours that can't be read", "a", '---\ntitle: A\ndate: 2026-01-02\ncolours: ["#ffffff", "#888888", "#ff0000"]\n---\n', "contrast 3.5"],
   ])("explains %s", (_, slug, source, message) => {
@@ -130,6 +131,51 @@ describe("topics and sections", () => {
   });
 });
 
+describe("similar posts", () => {
+  const filler = Array.from({ length: 30 }, (_, i) => post(`filler-${i}`, { date: `2025-01-${String(i + 1).padStart(2, "0")}`, body: "Something else entirely." }));
+  const names = (posts, slug) => {
+    const sorted = posts.toSorted(byNewest);
+    return relatedTo(sorted).get(sorted.find((other) => other.slug === slug)).map((other) => other.slug);
+  };
+
+  test("share a topic or unusual words, best first", () => {
+    const posts = [
+      post("bread", { date: "2026-01-01", meta: "topics: [Food]", body: "Sourdough, rye and a patient oven." }),
+      ...filler,
+      post("rye", { date: "2024-01-01", meta: "topics: [Food]", body: "Rye sourdough from a cold oven." }),
+      post("oven", { date: "2023-01-01", body: "An oven for sourdough and rye." }),
+      post("soup", { date: "2022-01-01", meta: "topics: [Food]", body: "Leeks." }),
+      post("sea", { date: "2021-01-01", body: "Salt, wind and one oven." }),
+    ];
+    expect(names(posts, "bread")).toEqual(["rye", "oven", "soup"]);
+    expect(names(posts, "sea")).toEqual([]);
+  });
+
+  test("leave out the older and newer post, which are linked already", () => {
+    const posts = ["01", "02", "03", "04"].map((day) => post(`p${day}`, { date: `2026-01-${day}`, meta: "topics: [Food]" }));
+    expect(names(posts, "p02")).toEqual(["p04"]);
+    const files = render({ site, home, posts });
+    expect(files.get("posts/p02.html").match(/view-transition-name:\s?post-p\d+/g).length).toBe(new Set(files.get("posts/p02.html").match(/post-p\d+/g)).size);
+    expect(render({ site, home, posts: posts.slice(0, 2) }).get("posts/p01.html")).not.toContain("More like this");
+  });
+});
+
+describe("a renamed post", () => {
+  test("leaves a page at its old address that leads to the new one", () => {
+    const files = render({ site: { ...site, url: "https://example.com" }, home, posts: [post("new", { meta: "formerly: [old, 2026]" })] });
+    for (const path of ["posts/old.html", "posts/2026.html"]) {
+      expect(files.get(path)).toContain('<meta http-equiv="refresh" content="0; url=new.html">');
+      expect(files.get(path)).toContain('rel="canonical" href="https://example.com/posts/new.html"');
+    }
+    expect(files.get("sitemap.xml")).not.toContain("old.html");
+  });
+
+  test("can't take the address of another post", () => {
+    expect(() => render({ site, home, posts: [post("a", { meta: "formerly: [b]" }), post("b")] })).toThrow("content/a.md");
+    expect(() => render({ site, home, posts: ["a", "b"].map((slug) => post(slug, { meta: "formerly: [c]" })) })).toThrow("in use");
+  });
+});
+
 describe("a post's own look", () => {
   const colours = 'colours: ["#111111", "#f5f5f0", "#ff4b2b"]';
   const own = "--ground:#111111;--ink:#f5f5f0;--mark:#ff4b2b";
@@ -168,7 +214,7 @@ describe("a site with an address", () => {
 
   test("the page for missing addresses works at any depth", () => {
     const links = [...files.get("404.html").matchAll(/(?:href|src)="([^"]*)"/g)].map(([, link]) => link);
-    expect(links.filter((link) => link !== "#content" && !link.startsWith("/blog/"))).toEqual([]);
+    expect(links.filter((link) => link !== "#page_content" && !link.startsWith("/blog/"))).toEqual([]);
   });
 });
 

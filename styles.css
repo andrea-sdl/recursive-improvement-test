@@ -433,9 +433,6 @@
     }
 
     fieldset {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
       min-width: 0;
       margin: 0;
       padding: 0;
@@ -446,6 +443,27 @@
       margin-bottom: 0.6rem;
       padding: 0;
       color: var(--quiet);
+    }
+  }
+
+  .strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    min-width: 0;
+
+    /* One row that slides sideways, so the posts start higher up on a phone. */
+    @media (width < 48rem) {
+      flex-wrap: nowrap;
+      /* Room for the ring around the chosen one, which would be cut off. */
+      margin: -6px calc(-1 * var(--gutter));
+      padding: 6px var(--gutter);
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      .chip {
+        flex: none;
+      }
     }
   }
 
@@ -607,6 +625,12 @@
     }
   }
 
+  /* The best matches of a search, above the years. */
+  .closest {
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+  }
+
   .row-title {
     overflow-wrap: anywhere;
   }
@@ -621,8 +645,9 @@
     }
   }
 
-  /* All posts as covers: the same rows, laid out as a wall. */
-  .covers .year {
+  /* Posts as small covers: All posts laid out as a wall, and the similar ones under a post. */
+  .covers .year,
+  .related {
     ul {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
@@ -635,12 +660,14 @@
     }
 
     a {
+      display: grid;
       grid-template: 9.5rem 1fr auto / minmax(0, 1fr);
       gap: 0;
       align-items: start;
       height: 100%;
       min-height: 18rem;
       padding: 0;
+      text-decoration: none;
       background: var(--ground);
       color: var(--ink);
       overflow: clip;
@@ -691,6 +718,38 @@
       color: inherit;
     }
   }
+
+  .post .related {
+    padding: 0 var(--gutter) clamp(3rem, 6vw, 5rem);
+
+    h2 {
+      margin-bottom: 1.25rem;
+      font-size: 1.5rem;
+    }
+
+    ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    @media (width < 48rem) {
+      ul {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      a {
+        grid-template: 1fr auto / 7rem minmax(0, 1fr);
+        min-height: 7.5rem;
+      }
+
+      .swatch {
+        grid-row: 1 / -1;
+        height: 100%;
+      }
+    }
+  }
 }
 
 @layer post {
@@ -727,12 +786,107 @@
     }
   }
 
-  /* The sections of a longer post, beside the text where there is room. */
+  /* The sections of a longer post. On narrow screens they open from a bar that
+     stays at the top; where there is room they are beside the text. */
+  .contents-button {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.5rem var(--gutter);
+    border: 0;
+    border-top: 1px solid color-mix(in oklab, var(--ink) 35%, var(--ground));
+    background: var(--ground);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+
+    &::after {
+      content: "";
+      float: right;
+      width: 0.6em;
+      height: 0.6em;
+      margin-top: 0.3em;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      rotate: 45deg;
+    }
+
+    &:focus-visible {
+      outline-offset: -5px;
+    }
+  }
+
   .contents {
-    display: none;
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      /* The browser keeps track of the section on screen. */
+      scroll-target-group: auto;
+    }
+
+    a {
+      display: block;
+      border-left: 3px solid var(--line);
+      color: var(--quiet);
+      text-decoration: none;
+      overflow-wrap: break-word;
+
+      &:hover {
+        color: var(--text);
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+      }
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+
+      &:target-current {
+        border-color: var(--link);
+        color: var(--text);
+      }
+    }
+  }
+
+  @media (width < 72rem) {
+    .contents {
+      /* Under the button, wherever that is. Without anchors: under the bar at the top. */
+      inset: 3rem 0 auto;
+      width: 100%;
+      max-width: none;
+      max-height: 70svh;
+      margin: 0;
+      padding: 1rem var(--gutter) 1.5rem;
+      border: 0;
+      border-bottom: 1px solid var(--control-line);
+      background: var(--paper);
+      color: var(--text);
+
+      @supports (position-area: bottom) {
+        inset: auto;
+        position-area: bottom span-all;
+        position-try-fallbacks: flip-block;
+      }
+
+      a {
+        padding: 0.65rem 0 0.65rem 1rem;
+      }
+    }
+
+    article:has(> .contents) .prose :is(h2, h3) {
+      scroll-margin-top: 4.5rem;
+    }
   }
 
   @media (width >= 72rem) {
+    .contents-button {
+      display: none;
+    }
+
     article:has(> .contents) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, calc(38rem + 2 * var(--gutter))) minmax(0, 1fr);
@@ -750,42 +904,19 @@
     .contents {
       display: block;
       position: sticky;
-      top: 0;
+      inset: 0 auto auto;
+      width: auto;
+      margin: 0;
+      border: 0;
+      background: none;
+      color: inherit;
       align-self: start;
       max-height: 100vh;
       padding: clamp(2.5rem, 6vw, 5rem) var(--gutter) 2rem 0;
       overflow-y: auto;
 
-      ul {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        /* The browser keeps track of the section on screen. */
-        scroll-target-group: auto;
-      }
-
       a {
-        display: block;
         padding: 0.4rem 0 0.4rem 1rem;
-        border-left: 3px solid var(--line);
-        color: var(--quiet);
-        text-decoration: none;
-        overflow-wrap: break-word;
-
-        &:hover {
-          color: var(--text);
-          text-decoration: underline;
-          text-underline-offset: 0.25em;
-        }
-
-        &:focus-visible {
-          outline-offset: -3px;
-        }
-
-        &:target-current {
-          border-color: var(--link);
-          color: var(--text);
-        }
       }
     }
   }
@@ -924,6 +1055,8 @@
   .site-header,
   .around,
   .contents,
+  .contents-button,
+  .related,
   .similar,
   .drawing {
     display: none;

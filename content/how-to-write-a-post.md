@@ -34,11 +34,19 @@ Everything below is [Markdown](https://commonmark.org/help/). Leave an empty lin
 
 > A line that starts with an angle bracket becomes a quote like this one.
 
-With three headings or more, the post also shows a list of its sections beside the text on wide screens.
+With three headings or more, the post also shows a list of its sections: beside the text on wide screens, and behind a bar at the top on phones.
 
 Lists, tables, images, code and task lists work too.
 
 To link to another post, use its file name: `[the designs](every-post-has-its-own-design.md)`. Put pictures in a folder called `images` and write `![What it shows](../images/picture.jpg)`. The build stops and tells you if a link or a picture leads nowhere.
+
+## Change its name later
+
+The file name is the address, so renaming the file breaks links to the post. Add the old name to the top of the file, and the old address leads to the new one:
+
+```yaml
+formerly: [my-old-name]
+```
 
 ## See it, then publish it
 

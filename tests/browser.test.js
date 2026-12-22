@@ -1,0 +1,179 @@
+// The to-do list, the All posts page and the bar of sections, tried in a real browser.
+//
+// Bun drives the browser itself. It needs Chrome, Chromium or Edge on this
+// computer. Without one these tests are skipped, except on GitHub, where they fail.
+//
+//   BUN_CHROME_PATH   where the browser is, if Bun doesn't find it
+//   CHROME_ARGS       extra options for it, separated by spaces
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { parsePost, render } from "../tools/build.js";
+
+const root = join(import.meta.dir, "..");
+const post = (slug, date, meta, body) => parsePost(slug, `---\ntitle: ${slug.replaceAll("-", " ")}\ndate: ${date}\n${meta}\n---\n\n${body}\n`);
+
+// Eight newer posts mention cats. An old one has them in its title.
+const posts = [
+  ...Array.from({ length: 8 }, (_, i) => post(`note-${i + 1}`, `2026-02-0${i + 1}`, "design: moss\ntopics: [Notes]", "Some catalogues, and a cat.")),
+  post("the-cat", "2020-01-01", "design: rose\ntopics: [Animals]", `${["One", "Two", "Three"].map((name) => `## ${name}\n\n${"Long text. ".repeat(300)}`).join("\n\n")}`),
+];
+const files = render({
+  site: { name: "Test", description: "", url: "" },
+  home: await Bun.file(join(root, "index.html")).text(),
+  posts,
+});
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch(request) {
+    const path = new URL(request.url).pathname.slice(1);
+    const file = Bun.file(join(root, path));
+    return new Response(files.get(path) ?? file, { headers: { "Content-Type": file.type } });
+  },
+});
+
+/** Opens a page and gives back a function that runs code in it. */
+async function open(path, { width = 1280, height = 800 } = {}) {
+  const view = new Bun.WebView({ width, height, backend: { type: "chrome", argv: process.env.CHROME_ARGS?.split(" ") ?? [] } });
+  await view.navigate(new URL(path, server.url).href);
+  const run = (code) => view.evaluate(`(() => { ${code} })()`);
+  /** Waits until the code gives a true value, for things that take a moment. */
+  const until = async (code) => {
+    for (let i = 0; i < 100; i++) {
+      if (await run(`return Boolean(${code})`)) return;
+      await Bun.sleep(20);
+    }
+    throw new Error(`Never happened: ${code}`);
+  };
+  return { view, run, until, [Symbol.dispose]: () => view.close() };
+}
+
+let missing = "";
+try {
+  using page = await open("index.html");
+  await page.run("return document.title");
+} catch (error) {
+  missing = error.message;
+  if (process.env.CI) throw error;
+  console.warn(`Skipping the browser tests: ${missing}`);
+}
+
+afterAll(() => server.stop(true));
+
+describe.skipIf(missing)("the to-do list", () => {
+  let page;
+  beforeAll(async () => {
+    page = await open("index.html");
+  });
+  afterAll(() => page?.view.close());
+
+  const items = () => page.run(`return [...document.querySelectorAll("#todo-list li")].map((li) => li.querySelector("label").textContent + (li.querySelector("input").checked ? " (done)" : ""))`);
+  const press = (selector) => page.run(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const focused = () => page.run("return document.activeElement.className || document.activeElement.id");
+
+  test("starts with two items and adds a third", async () => {
+    expect(await items()).toEqual(["Redo the design", "Work on the blog (done)"]);
+    await page.run(`document.getElementById("todo-input").focus()`);
+    await page.view.type("Buy milk");
+    await page.view.press("Enter");
+    expect(await items()).toEqual(["Redo the design", "Work on the blog (done)", "Buy milk"]);
+  });
+
+  test("an empty item is refused with a message", async () => {
+    await press("#todo-add");
+    expect(await page.run(`return document.getElementById("todo-error").textContent`)).toBe("You must write something!");
+    expect(await items()).toHaveLength(3);
+  });
+
+  test("Enter saves an edit and Escape drops it", async () => {
+    await press("li:nth-child(3) .todo-edit");
+    await page.view.type("Buy <b>bread</b>");
+    await page.view.press("Enter");
+    expect((await items())[2]).toBe("Buy <b>bread</b>");
+    expect(await focused()).toBe("todo-edit");
+
+    await press("li:nth-child(3) .todo-edit");
+    await page.view.type("Nothing");
+    await page.view.press("Escape");
+    expect((await items())[2]).toBe("Buy <b>bread</b>");
+  });
+
+  test("leaving the field saves too, unless it is empty", async () => {
+    await press("li:nth-child(1) .todo-edit");
+    await page.view.type("Redo it");
+    await page.run(`document.getElementById("todo-input").focus()`);
+    expect((await items())[0]).toBe("Redo it");
+
+    await press("li:nth-child(1) .todo-edit");
+    await page.run(`document.activeElement.value = " "; document.getElementById("todo-input").focus()`);
+    expect((await items())[0]).toBe("Redo it");
+  });
+
+  test("removing can be undone, and the list is kept", async () => {
+    await press("#todo-clear");
+    expect(await items()).toEqual(["Redo it", "Buy <b>bread</b>"]);
+    await press("#todo-undo");
+    await press("li:nth-child(1) input");
+    await page.view.reload();
+    expect(await items()).toEqual(["Redo it (done)", "Work on the blog (done)", "Buy <b>bread</b>"]);
+  });
+});
+
+describe.skipIf(missing)("the All posts page", () => {
+  const shown = `[...document.querySelectorAll(".year:not([hidden], .closest) li:not([hidden]) a")].map((a) => a.getAttribute("href"))`;
+  const closest = `[...document.querySelectorAll(".closest:not([hidden]) a")].map((a) => a.getAttribute("href"))`;
+
+  test("a search puts the closest matches first and opens a post at the word", async () => {
+    using page = await open("posts/index.html?q=cat");
+    await page.until(`${shown}.length === 9`);
+    const best = await page.run(`return ${closest}`);
+    expect(best).toHaveLength(6);
+    expect(best[0]).toBe("the-cat.html");
+    // The whole word, not the "catalogues" that comes before it.
+    expect(best[1]).toBe("note-8.html#:~:text=cat");
+  });
+
+  test("filters come from the address, go back to it, and can be cleared", async () => {
+    using page = await open("posts/index.html?topic=notes&design=moss");
+    expect(await page.run(`return ${shown}.length`)).toBe(8);
+    expect(await page.run(`return ${closest}.length`)).toBe(0);
+    await page.run(`document.querySelector("[name=topic]").value = "animals"; document.querySelector("[name=design][value=rose]").click()`);
+    expect(await page.run(`return ${shown}`)).toEqual(["the-cat.html"]);
+    expect(await page.run("return location.search")).toBe("?topic=animals&design=rose");
+    await page.run(`document.getElementById("clear").click()`);
+    expect(await page.run(`return ${shown}.length + location.search`)).toBe("9");
+  });
+
+  test("says so when nothing matches", async () => {
+    using page = await open("posts/index.html?q=zebra");
+    await page.until(`document.querySelector(".found").textContent === "No posts match."`);
+  });
+});
+
+describe.skipIf(missing)("the sections of a post", () => {
+  const visible = `document.getElementById("post_sections").checkVisibility()`;
+
+  test("open from the bar on a phone, and close when one is chosen", async () => {
+    using page = await open("posts/the-cat.html", { width: 390, height: 800 });
+    expect(await page.run(`return ${visible}`)).toBe(false);
+    await page.run(`document.querySelector(".contents-button").click()`);
+    expect(await page.run(`return ${visible}`)).toBe(true);
+    await page.run(`document.querySelector("#post_sections li:nth-child(2) a").click()`);
+    expect(await page.run(`return ${visible} + location.hash`)).toBe("false#two");
+  });
+
+  test("are beside the text on a wide screen", async () => {
+    using page = await open("posts/the-cat.html");
+    expect(await page.run(`return ${visible}`)).toBe(true);
+    expect(await page.run(`return document.querySelector(".contents-button").checkVisibility()`)).toBe(false);
+  });
+
+  test("no page is wider than a phone", async () => {
+    for (const path of ["index.html", "posts/index.html", "posts/the-cat.html", "posts/note-1.html"]) {
+      using page = await open(path, { width: 360, height: 740 });
+      expect(await page.run("return document.documentElement.scrollWidth - innerWidth"), path).toBeLessThanOrEqual(0);
+    }
+  });
+});

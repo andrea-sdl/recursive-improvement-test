@@ -16,7 +16,7 @@
 <script type="speculationrules">{"prerender":[{"where":{"selector_matches":"a[href$='.html']:not([href*=':'], [aria-current])"},"eagerness":"moderate"}]}</script>
 </head>
 <body class="post" data-design="citrus">
-<a class="skip" href="#content">Skip to content</a>
+<a class="skip" href="#page_content">Skip to content</a>
 <header class="site-header">
   <a class="site-name" href="../index.html">My Blog</a>
   <nav aria-label="Main">
@@ -24,7 +24,7 @@
     <a href="../index.html#todo">To do</a>
   </nav>
 </header>
-<main id="content">
+<main id="page_content">
 <article>
 <header class="cover" style="view-transition-name: post-how-to-write-a-post">
   <div class="band-text">
@@ -34,6 +34,7 @@
   </div>
   <svg class="drawing" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h100a100 100 0 0 1-100 100zM400 100h-100a100 100 0 0 1 100-100zM400 100v-100a100 100 0 0 1 100 100zM0 100h100a100 100 0 0 1-100 100zM200 200v-100a100 100 0 0 1 100 100zM400 200h-100a100 100 0 0 1 100-100zM400 100h100a100 100 0 0 1-100 100zM600 200h-100a100 100 0 0 1 100-100zM100 200v100a100 100 0 0 1-100-100zM400 300v-100a100 100 0 0 1 100 100zM0 300h100a100 100 0 0 1-100 100zM200 400h-100a100 100 0 0 1 100-100zM200 300h100a100 100 0 0 1-100 100zM500 400v-100a100 100 0 0 1 100 100z" fill="currentColor"/><path d="M100 100v-100a100 100 0 0 1 100 100zM500 0h100a100 100 0 0 1-100 100zM200 100v100a100 100 0 0 1-100-100zM100 300v-100a100 100 0 0 1 100 100zM600 300h-100a100 100 0 0 1 100-100zM300 400v-100a100 100 0 0 1 100 100zM500 400h-100a100 100 0 0 1 100-100z" fill="var(--mark)"/></svg>
 </header>
+<button class="contents-button" type="button" popovertarget="post_sections">In this post</button>
 <div class="prose">
 <p>A post is a single text file in the <code>content</code> folder. The file name becomes the address: <code>how-to-write-a-post.md</code> turns into <code>posts/how-to-write-a-post.html</code>.</p>
 <h2 id="start-with-the-details">Start with the details</h2>
@@ -54,9 +55,13 @@ design: citrus
 <blockquote>
 <p>A line that starts with an angle bracket becomes a quote like this one.</p>
 </blockquote>
-<p>With three headings or more, the post also shows a list of its sections beside the text on wide screens.</p>
+<p>With three headings or more, the post also shows a list of its sections: beside the text on wide screens, and behind a bar at the top on phones.</p>
 <p>Lists, tables, images, code and task lists work too.</p>
 <p>To link to another post, use its file name: <code>[the designs](every-post-has-its-own-design.md)</code>. Put pictures in a folder called <code>images</code> and write <code>![What it shows](../images/picture.jpg)</code>. The build stops and tells you if a link or a picture leads nowhere.</p>
+<h2 id="change-its-name-later">Change its name later</h2>
+<p>The file name is the address, so renaming the file breaks links to the post. Add the old name to the top of the file, and the old address leads to the new one:</p>
+<pre tabindex="0"><code class="language-yaml">formerly: [my-old-name]
+</code></pre>
 <h2 id="see-it-then-publish-it">See it, then publish it</h2>
 <ol>
 <li>Run <code>bun run dev</code> and open the address it prints. The page reloads each time you save, and tells you if something in a post needs fixing.</li>
@@ -69,10 +74,11 @@ design: citrus
 <li><a href="index.html?design=citrus">All posts in the Citrus design</a></li>
 </ul>
 </div>
-<nav class="contents" aria-label="In this post">
+<nav class="contents" id="post_sections" popover aria-label="In this post" onclick="if (event.target.closest('a')) this.hidePopover()">
 <ul>
 <li><a href="#start-with-the-details">Start with the details</a></li>
 <li><a href="#then-write">Then write</a></li>
+<li><a href="#change-its-name-later">Change its name later</a></li>
 <li><a href="#see-it-then-publish-it">See it, then publish it</a></li>
 </ul>
 </nav>

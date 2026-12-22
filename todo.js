@@ -48,6 +48,7 @@
     const label = document.createElement("label");
     const checkbox = document.createElement("input");
     const text = document.createElement("span");
+    const edit = document.createElement("button");
     const remove = document.createElement("button");
 
     checkbox.type = "checkbox";
@@ -58,6 +59,12 @@
     });
     text.textContent = item.text;
     label.append(checkbox, text);
+
+    edit.type = "button";
+    edit.className = "todo-edit";
+    edit.textContent = "Edit";
+    edit.setAttribute("aria-label", `Edit ${item.text}`);
+    edit.addEventListener("click", () => editItem(item, li));
 
     remove.type = "button";
     remove.className = "todo-remove";
@@ -70,8 +77,45 @@
       (list.children[Math.min(index, items.length - 1)]?.querySelector(".todo-remove") ?? input).focus();
     });
 
-    li.append(label, remove);
+    li.append(label, edit, remove);
     return li;
+  }
+
+  /** Swaps an item for a field. Enter or leaving the field saves, Escape doesn't. */
+  function editItem(item, li) {
+    const field = document.createElement("input");
+    field.type = "text";
+    field.className = "todo-field";
+    field.maxLength = input.maxLength;
+    field.value = item.text;
+    field.enterKeyHint = "done";
+    field.setAttribute("aria-label", `Edit ${item.text}`);
+
+    let open = true;
+    const close = (save, stay) => {
+      // Taking the field off the page makes it lose focus, which would end up here again.
+      if (!open) return;
+      open = false;
+      const text = field.value.trim();
+      if (save && text && text !== item.text) {
+        item.text = text;
+        changed();
+      }
+      const shown = row(item);
+      li.replaceWith(shown);
+      if (stay) shown.querySelector(".todo-edit").focus();
+    };
+    field.addEventListener("keydown", (event) => {
+      // Enter also picks a suggestion when writing Japanese or Chinese, for example.
+      if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+      // Otherwise the same press of Enter goes on to the Edit button and opens the field again.
+      event.preventDefault();
+      close(event.key === "Enter", true);
+    });
+    field.addEventListener("blur", () => close(true, false));
+
+    li.replaceChildren(field);
+    field.select();
   }
 
   const draw = () => {

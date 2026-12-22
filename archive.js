@@ -6,6 +6,8 @@
   const found = document.querySelector(".found");
   const random = document.getElementById("random");
   const clear = document.getElementById("clear");
+  const CLOSEST = 6;
+  const fullDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
   // Missing when no post has a topic.
   const topics = form.elements.topic;
 
@@ -44,6 +46,47 @@
     document.head.append(script);
   }
 
+  // A long list of matches is by date, which can bury the best ones. They are
+  // repeated above the years. The copies are made anew for every search.
+  const closest = document.createElement("section");
+  closest.className = "year closest";
+  closest.hidden = true;
+  closest.innerHTML = "<h2>Closest</h2><ul></ul>";
+  years[0]?.section.before(closest);
+
+  /** How well a post fits the search: words in the title first, whole words before parts. */
+  function closeness(post, query, inside) {
+    const title = ` ${post.title} `;
+    let score = title.includes(` ${query.join(" ")} `) ? 4 : 0;
+    query.forEach((word, i) => {
+      if (title.includes(` ${word} `)) score += 8;
+      else if (title.includes(` ${word}`)) score += 5;
+      else if (title.includes(word)) score += 3;
+      else score += inside[i].get(post) === word ? 2 : 1;
+    });
+    return score;
+  }
+
+  function showClosest(matches, query, inside) {
+    let best = [];
+    if (query.length && matches.length > CLOSEST) {
+      const scored = matches.map((post) => ({ post, score: closeness(post, query, inside) }));
+      // Sorting keeps the newest first among equals. When all fit equally well, the dates say enough.
+      if (scored.some(({ score }) => score !== scored[0].score)) best = scored.sort((a, b) => b.score - a.score).slice(0, CLOSEST);
+    }
+    closest.hidden = best.length === 0;
+    closest.lastChild.replaceChildren(
+      ...best.map(({ post }) => {
+        draw(post);
+        const copy = post.row.cloneNode(true);
+        // Not under its year here, so the date has to say it.
+        const time = copy.querySelector("time");
+        time.textContent = fullDate.format(new Date(time.dateTime));
+        return copy;
+      }),
+    );
+  }
+
   /** Posts using a word that starts with these letters, as a map of post to the word. */
   function using(start) {
     const matches = new Map();
@@ -55,7 +98,9 @@
       let number = 0;
       for (const step of numbers.split(" ")) {
         number += Number.parseInt(step, 36);
-        matches.set(posts[posts.length - 1 - number], word);
+        const post = posts[posts.length - 1 - number];
+        // The words are in order, so the whole word comes before longer ones.
+        if (!matches.has(post)) matches.set(post, word);
       }
     }
     return matches;
@@ -67,7 +112,7 @@
     const topic = topics?.value ?? "";
     if (query.length && words !== "failed") loadWords();
     const inside = query.map(using);
-    let count = 0;
+    const matches = [];
     for (const { section, jump, rows } of years) {
       let shown = 0;
       for (const post of rows) {
@@ -78,6 +123,7 @@
         post.row.hidden = !match;
         if (!match) continue;
         shown++;
+        matches.push(post);
         // Found inside the text: open the post at that word.
         const first = query.findIndex((word) => word.length > 1 && !post.title.includes(word));
         const href = first < 0 ? post.href : `${post.href}#:~:text=${encodeURIComponent(inside[first].get(post))}`;
@@ -85,8 +131,9 @@
       }
       section.hidden = shown === 0;
       if (jump) jump.hidden = shown === 0;
-      count += shown;
     }
+    showClosest(matches, query, inside);
+    const count = matches.length;
     found.textContent =
       count === 0
         ? query.length && words === "loading"
@@ -125,13 +172,18 @@
     if (view === "covers") for (const { row } of posts) nearby.observe(row);
   }
 
+  /** Setting the value of the whole group does nothing in Chrome when it is empty, so this checks the button itself. */
+  function chooseDesign(name) {
+    const buttons = [...form.elements.design];
+    // Not a design on this page: show everything.
+    (buttons.find((button) => button.value === name) ?? buttons[0]).checked = true;
+  }
+
   // The search, the topic and the design are in the address, so a filtered page can be shared.
   function readAddress() {
     const address = new URLSearchParams(location.search);
     form.q.value = address.get("q") ?? "";
-    form.elements.design.value = address.get("design") ?? "";
-    // Not a design on this page: show everything.
-    if (!form.querySelector("[name=design]:checked")) form.elements.design.value = "";
+    chooseDesign(address.get("design") ?? "");
     if (topics) {
       topics.value = address.get("topic") ?? "";
       if (topics.selectedIndex < 0) topics.value = "";
@@ -141,6 +193,9 @@
     } catch {}
     show(form.elements.view.value);
     filter();
+    // On a phone the designs are in a strip, and the chosen one may be out of sight.
+    const chosen = form.querySelector("[name=design]:checked").parentElement;
+    chosen.parentElement.scrollLeft = chosen.offsetLeft - chosen.parentElement.offsetLeft - 48;
   }
 
   function writeAddress() {
@@ -169,7 +224,7 @@
 
   clear.addEventListener("click", () => {
     form.q.value = "";
-    form.elements.design.value = "";
+    chooseDesign("");
     if (topics) topics.value = "";
     filter();
     writeAddress();
@@ -187,12 +242,18 @@
     if (!event.viewTransition || !url) return;
     const slug = new URL(url).pathname.split("/").at(-1).replace(".html", "");
     const post = posts.find((other) => other.slug === slug);
-    const box = post?.row.getBoundingClientRect();
-    if (!box?.height || box.bottom < 0 || box.top > innerHeight) return;
+    if (!post) return;
+    // It can be on the page twice, among the closest matches and under its year.
+    const link = [...closest.querySelectorAll("a"), post.link].find((other) => {
+      if (other.pathname !== post.link.pathname) return false;
+      const box = other.getBoundingClientRect();
+      return box.height && box.bottom >= 0 && box.top <= innerHeight;
+    });
+    if (!link) return;
     if (archive.classList.contains("covers")) draw(post);
-    post.link.style.viewTransitionName = `post-${slug}`;
+    link.style.viewTransitionName = `post-${slug}`;
     event.viewTransition.finished.finally(() => {
-      post.link.style.viewTransitionName = "";
+      link.style.viewTransitionName = "";
     });
   }
   addEventListener("pageswap", (event) => morph(event, event.activation?.entry?.url));

@@ -20,6 +20,7 @@ description: One sentence for the list of posts.   # optional
 topics: [Food, Travel]                             # optional
 design: harbor                                     # optional
 colours: ["#111111", "#f5f5f0", "#ff4b2b"]         # optional: background, text, accent
+formerly: [my-old-name]                            # optional: earlier file names
 draft: true                                        # optional, remove it to publish
 ---
 
@@ -32,6 +33,8 @@ Topics are what the post is about. All posts can be narrowed down to one, and a 
 
 The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac`, `ice`, `rose` and `cocoa`. Without one, the post gets a design based on its file name.
 
+To rename a post, rename its file and add the old name to `formerly`. The old address then leads to the new one. A post without a `design` line may get a different design with its new name, and its drawing changes.
+
 To go further, add a stylesheet with the same name as the post, such as `content/my-first-post.css`. It applies to that post's page only, and its rules win over the ones in `styles.css`.
 
 | Command | What it does |
@@ -40,7 +43,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `bun run dev` | Shows the site at `localhost:3000`, drafts included, reloads when you save, and says what is wrong if a post has a mistake. It writes no files |
 | `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit |
 | `bun run check` | Fails if the written pages are out of date |
-| `bun test` | Runs the tests |
+| `bun test` | Runs the tests. Some need Chrome, Chromium or Edge and are skipped without it |
 
 ## What is where
 
@@ -53,6 +56,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `todo.js`, `archive.js` | Yes: the to-do list, and the All posts page |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
 | `tools/` | Yes: the build, the local server and the command that starts a post |
+| `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |
 | `posts/`, `feed.xml`, `sitemap.xml`, `404.html` | No, the build writes these |
 
 ## Put it online
