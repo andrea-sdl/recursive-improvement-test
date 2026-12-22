@@ -16,7 +16,7 @@ const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
 const POSTS_ON_HOME = 6;
 const SECTIONS_FOR_CONTENTS = 3;
 const RELATED = 3;
-const SETTINGS = ["title", "date", "description", "topics", "design", "colours", "formerly", "draft"];
+const SETTINGS = ["title", "date", "updated", "description", "topics", "design", "colours", "formerly", "draft"];
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
 const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
@@ -33,6 +33,11 @@ const SPECULATION = `<script type="speculationrules">{"prerender":[{"where":{"se
 
 const designTitle = (name) => name[0].toUpperCase() + name.slice(1);
 const isSlug = (text) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text);
+/** Whether a text is a date that exists, such as 2026-12-22. */
+const isDay = (text) => {
+  const parsed = new Date(`${text}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(+parsed) && parsed.toISOString().slice(0, 10) === text;
+};
 const countPosts = (count) => (count === 1 ? "1 post" : `${count.toLocaleString("en")} posts`);
 
 /** How far apart two #rrggbb colours are in lightness, from 1 to 21 (WCAG). */
@@ -158,10 +163,10 @@ export function parsePost(slug, source) {
   const formerly = meta.formerly ?? [];
   if (!title) fail("needs a title");
   const day = String(date ?? "");
-  const parsed = new Date(`${day}T00:00:00Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(+parsed) || parsed.toISOString().slice(0, 10) !== day) {
-    fail("needs a real date written as YYYY-MM-DD");
-  }
+  if (!isDay(day)) fail("needs a real date written as YYYY-MM-DD");
+  const updated = String(meta.updated ?? "");
+  if (updated && !isDay(updated)) fail('"updated" must be a real date written as YYYY-MM-DD');
+  if (updated && updated < day) fail(`"updated" is ${updated}, which is before the date of the post`);
   if (!designNames.includes(design)) fail(`unknown design "${design}", pick one of ${designNames.join(", ")}`);
   if (!Array.isArray(topics) || !topics.every((topic) => ["string", "number"].includes(typeof topic) && String(topic).trim())) {
     fail('"topics" must be a list, such as [Food, Travel]');
@@ -187,6 +192,8 @@ export function parsePost(slug, source) {
     title: String(title),
     description: String(description),
     date: day,
+    // Changed on the day it came out says nothing new.
+    updated: updated === day ? "" : updated,
     topics: [...new Set(topics.map((topic) => String(topic).trim()))],
     design,
     colours,
@@ -225,7 +232,7 @@ export function topicsOf(posts) {
 const longDate = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
 const mediumDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
-const time = (post, format) => `<time datetime="${post.date}">${format.format(new Date(post.date))}</time>`;
+const time = ({ date }, format) => `<time datetime="${date}">${format.format(new Date(date))}</time>`;
 
 /** The design of a post as attributes, with its own colours if it has them. */
 function look({ design, colours }, style = "") {
@@ -360,6 +367,15 @@ export function relatedTo(posts, words = new Map(posts.map((post) => [post, word
   return related;
 }
 
+/** The first picture in a post, which other sites show next to a link to it. */
+function sharedPicture(site, { slug, html }) {
+  const link = site.url && html.match(/<img [^>]*?src="([^"]*)"/)?.[1];
+  // Pictures written into the page itself have no address, and vector ones aren't shown.
+  if (!link || /^data:|\.svg$/i.test(link)) return "";
+  const url = new URL(link.replaceAll("&amp;", "&"), `${site.url}/posts/${slug}.html`);
+  return `<meta property="og:image" content="${escape(url)}">\n<meta name="twitter:card" content="summary_large_image">\n`;
+}
+
 function postPage(site, post, { newer, older, related }) {
   const sections = contents(post.html);
   const around = [
@@ -374,12 +390,15 @@ function postPage(site, post, { newer, older, related }) {
     bodyAttributes: ` class="post" ${look(post)}`,
     head:
       `<meta property="og:type" content="article">\n<meta property="article:published_time" content="${post.date}">\n` +
+      (post.updated ? `<meta property="article:modified_time" content="${post.updated}">\n` : "") +
+      sharedPicture(site, post) +
+      `<script src="../read.js" defer></script>\n` +
       (post.stylesheet ? `<link rel="stylesheet" href="../content/${post.slug}.css">\n` : ""),
     body: `<main id="page_content">
 <article>
 <header class="cover" style="view-transition-name: post-${post.slug}">
   <div class="band-text">
-    ${time(post, longDate)}
+    ${post.updated ? `<p>${time(post, longDate)}, updated ${time({ date: post.updated }, longDate)}</p>` : time(post, longDate)}
     <h1 class="title">${titleHtml(post.title)}</h1>
     ${post.description ? `<p class="band-description">${escape(post.description)}</p>` : ""}
   </div>
@@ -413,7 +432,8 @@ function movedPage(site, post) {
     description: "This post has a new address.",
     // The canonical link names the new address too.
     path: `posts/${post.slug}.html`,
-    head: `<meta http-equiv="refresh" content="0; url=${post.slug}.html">\n`,
+    // The script keeps the part of the page a link points at. Without scripts the browser goes to the top.
+    head: `<script>location.replace("${post.slug}.html" + location.hash)</script>\n<meta http-equiv="refresh" content="0; url=${post.slug}.html">\n`,
     bodyAttributes: ` class="post" ${look(post)}`,
     body: `<main id="page_content" class="prose">
 <h1>This post has moved</h1>
@@ -486,6 +506,7 @@ ${
 <div class="results">
   <p class="found" role="status">${countPosts(posts.length)}</p>
   <button class="text-button" id="meant" type="button" hidden></button>
+  <label class="unread" hidden><input type="checkbox" id="unread"><span>Only ones I haven't read</span></label>
   <button class="text-button" id="random" type="button" hidden>Open a random one</button>
   <button class="text-button" id="clear" type="button" hidden>Show all posts</button>
 </div>
@@ -592,12 +613,12 @@ ${posts.slice(0, 20).map(item).join("\n")}
 
 /** Every page of the site, for search engines. */
 function sitemap(site, posts) {
-  const newest = posts[0]?.date;
+  const newest = posts.map((post) => post.updated || post.date).sort().at(-1);
   const entry = (path, date) => `<url><loc>${escape(`${site.url}/${path}`)}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 ${WRITTEN} -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[entry("", newest), entry("posts/index.html", newest), ...posts.map((post) => entry(`posts/${post.slug}.html`))].join("\n")}
+${[entry("", newest), entry("posts/index.html", newest), ...posts.map((post) => entry(`posts/${post.slug}.html`, post.updated))].join("\n")}
 </urlset>
 `;
 }

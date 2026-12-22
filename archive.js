@@ -1,4 +1,4 @@
-// The All posts page: search, filter by topic and design, covers or list, random post.
+// The All posts page: search, filter by topic and design, covers or list, posts not read yet, random post.
 {
   const { drawing, wordsIn } = globalThis.blog;
   const form = document.querySelector(".filters");
@@ -7,6 +7,7 @@
   const random = document.getElementById("random");
   const clear = document.getElementById("clear");
   const meant = document.getElementById("meant");
+  const unread = document.getElementById("unread");
   const CLOSEST = 6;
   const fullDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
   // Missing when no post has a topic.
@@ -154,13 +155,37 @@
     return posts.some((post) => allowed(post) && fits(post, other, found)) ? other.join(" ") : "";
   }
 
+  /** Marks the posts this browser has seen the end of, as noted by read.js. */
+  function showRead() {
+    let read = [];
+    try {
+      read = JSON.parse(localStorage.getItem("read") ?? "[]");
+    } catch {}
+    read = new Set(Array.isArray(read) ? read : []);
+    for (const post of posts) {
+      post.read = read.has(post.slug);
+      const mark = post.link.querySelector(".read");
+      if (post.read && !mark) {
+        const text = document.createElement("span");
+        text.className = "read";
+        text.textContent = "Read";
+        post.link.append(text);
+      } else if (!post.read) mark?.remove();
+    }
+    const some = posts.some((post) => post.read);
+    archive.classList.toggle("some-read", some);
+    unread.parentElement.hidden = !some;
+    if (!some) unread.checked = false;
+  }
+
   function filter() {
     const query = wordsIn(form.q.value);
     const design = form.elements.design.value;
     const topic = topics?.value ?? "";
     if (query.length && words !== "failed") loadWords();
     const inside = query.map(using);
-    const allowed = (post) => (!design || post.design === design) && (!topic || post.topics.includes(topic));
+    const chosen = (post) => (!design || post.design === design) && (!topic || post.topics.includes(topic));
+    const allowed = (post) => chosen(post) && !(unread.checked && post.read);
     const matches = [];
     for (const { section, jump, rows } of years) {
       let shown = 0;
@@ -186,7 +211,9 @@
           ? "Searching inside posts…"
           : query.length && words === "failed"
             ? "No titles match, and the search inside posts didn't load."
-            : "No posts match."
+            : unread.checked && posts.some((post) => chosen(post) && fits(post, query, inside))
+              ? "You have read all of these."
+              : "No posts match."
         : count === 1
           ? "1 post"
           : `${count.toLocaleString("en")} posts`;
@@ -195,7 +222,7 @@
     meant.textContent = `Did you mean “${suggestion}”?`;
     meant.value = suggestion;
     random.hidden = count < 2;
-    clear.hidden = !(form.q.value.trim() || design || topic);
+    clear.hidden = !(form.q.value.trim() || design || topic || unread.checked);
   }
 
   // Covers are drawn when they come near the screen, so thousands of them cost nothing.
@@ -242,6 +269,7 @@
       form.elements.view.value = localStorage.getItem("view") === "list" ? "list" : "covers";
     } catch {}
     show(form.elements.view.value);
+    showRead();
     filter();
     // On a phone the designs are in a strip, and the chosen one may be out of sight.
     const chosen = form.querySelector("[name=design]:checked").parentElement;
@@ -269,6 +297,8 @@
     filter();
     writeAddress();
   });
+  // Not part of the address: what someone has read is only known in their browser.
+  unread.addEventListener("change", filter);
   form.q.addEventListener("focus", loadWords);
   form.addEventListener("submit", (event) => event.preventDefault());
 
@@ -276,6 +306,7 @@
     form.q.value = "";
     chooseDesign("");
     if (topics) topics.value = "";
+    unread.checked = false;
     filter();
     writeAddress();
     // This button is gone now, so the keyboard needs somewhere to go on from.
@@ -290,7 +321,10 @@
   });
 
   random.addEventListener("click", () => {
-    const open = posts.filter(({ row }) => !row.hidden);
+    const shown = posts.filter(({ row }) => !row.hidden);
+    // One that is new to the reader, as long as there are any.
+    const fresh = shown.filter(({ read }) => !read);
+    const open = fresh.length ? fresh : shown;
     open[Math.floor(Math.random() * open.length)].link.click();
   });
 
@@ -320,6 +354,14 @@
   readAddress();
   // The browser may put back earlier choices after a reload; the address wins.
   addEventListener("pageshow", (event) => {
-    if (!event.persisted) readAddress();
+    if (!event.persisted) return readAddress();
+    // Back from a post, which may have been read in the meantime.
+    showRead();
+    filter();
+  });
+  addEventListener("storage", (event) => {
+    if (event.key !== "read" && event.key !== null) return;
+    showRead();
+    filter();
   });
 }

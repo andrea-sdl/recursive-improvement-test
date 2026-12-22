@@ -15,9 +15,11 @@ The [to-do list](../index.html#todo) on the home page belongs to whoever is look
 
 Closing the page is fine, and so is restarting the computer. If the blog is open in two tabs, a change in one shows up in the other.
 
+The blog also notes which posts you have read to the end, in the same place and just as privately. [All posts](index.html) marks them, and can leave them out.
+
 ## What makes it forget
 
-Clearing the browser's site data empties the list and brings back the two items it started with. A private window forgets everything when it closes. A different browser or device starts its own list.
+Clearing the browser's site data empties the list, brings back the two items it started with and forgets which posts you have read. A private window forgets everything when it closes. A different browser or device starts its own list.
 
 ## Changing an item
 

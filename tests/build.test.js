@@ -25,6 +25,8 @@ describe("reading a post", () => {
     ["no front matter", "a", "Hello", "front matter"],
     ["no title", "a", "---\ndate: 2026-01-02\n---\n", "title"],
     ["a date that doesn't exist", "a", "---\ntitle: A\ndate: 2026-02-30\n---\n", "real date"],
+    ["an update on a date that doesn't exist", "a", "---\ntitle: A\ndate: 2026-01-02\nupdated: soon\n---\n", '"updated" must be'],
+    ["an update before the post", "a", "---\ntitle: A\ndate: 2026-01-02\nupdated: 2026-01-01\n---\n", "before the date"],
     ["an unknown design", "a", "---\ntitle: A\ndate: 2026-01-02\ndesign: plaid\n---\n", "unknown design"],
     ["a file name with spaces", "My post", "---\ntitle: A\ndate: 2026-01-02\n---\n", "lowercase"],
     ["the reserved name", "index", "---\ntitle: A\ndate: 2026-01-02\n---\n", "taken"],
@@ -207,6 +209,7 @@ describe("a renamed post", () => {
     for (const path of ["posts/old.html", "posts/2026.html"]) {
       expect(files.get(path)).toContain('<meta http-equiv="refresh" content="0; url=new.html">');
       expect(files.get(path)).toContain('rel="canonical" href="https://example.com/posts/new.html"');
+      expect(files.get(path)).toContain('location.replace("new.html" + location.hash)');
     }
     expect(files.get("sitemap.xml")).not.toContain("old.html");
   });
@@ -251,6 +254,24 @@ describe("a site with an address", () => {
     expect(files.get("sitemap.xml").match(/<loc>.*?<\/loc>/g)).toEqual(
       ["", "posts/index.html", "posts/a.html", "posts/b.html"].map((path) => `<loc>https://example.com/blog/${path}</loc>`),
     );
+  });
+
+  test("a shared link shows the first picture, with its full address", () => {
+    expect(files.get("posts/a.html")).toContain('<meta property="og:image" content="https://example.com/blog/images/pic.jpg">');
+    expect(files.get("posts/b.html")).not.toContain("og:image");
+    const page = (body) => render({ site: { ...site, url: "https://example.com" }, home, posts: [post("a", { body })] }).get("posts/a.html");
+    expect(page("![x](https://pics.example/a.png?a=1&b=2)")).toContain('content="https://pics.example/a.png?a=1&amp;b=2"');
+    expect(page("![x](../images/plan.svg)")).not.toContain("og:image");
+  });
+
+  test("an update is shown on the post and passed on to search engines", () => {
+    const posts = [post("a", { meta: "updated: 2026-03-04" }), post("b", { meta: "updated: 2026-01-02" }), post("c", { date: "2026-02-01" })];
+    const updated = render({ site: { ...site, url: "https://example.com" }, home, posts });
+    expect(updated.get("posts/a.html")).toContain(', updated <time datetime="2026-03-04">March 4, 2026</time></p>');
+    expect(updated.get("posts/a.html")).toContain('<meta property="article:modified_time" content="2026-03-04">');
+    // On the day the post came out it says nothing new.
+    expect(updated.get("posts/b.html")).not.toContain("updated");
+    expect(updated.get("sitemap.xml").match(/<lastmod>.*?<\/lastmod>/g)).toEqual(Array(3).fill("<lastmod>2026-03-04</lastmod>"));
   });
 
   test("the page for missing addresses works at any depth", () => {

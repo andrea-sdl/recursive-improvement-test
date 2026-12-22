@@ -21,6 +21,7 @@ topics: [Food, Travel]                             # optional
 design: harbor                                     # optional
 colours: ["#111111", "#f5f5f0", "#ff4b2b"]         # optional: background, text, accent
 formerly: [my-old-name]                            # optional: earlier file names
+updated: 2027-01-15                                # optional: the day of a later change
 draft: true                                        # optional, remove it to publish
 ---
 
@@ -28,6 +29,8 @@ Text goes here.
 ```
 
 Link to another post by its file name, `[like this](my-first-post.md)`. Pictures go in a folder called `images`: `![What it shows](../images/picture.jpg "Optional caption")`. On lines that follow each other, they are shown side by side.
+
+Once the site has an address, the first picture in a post is also the one other sites show next to a link to it.
 
 For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other.
 
@@ -55,7 +58,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `content/` | Yes, these are the posts and their own stylesheets |
 | `site.json` | Yes: name, description and address of the site |
 | `styles.css`, `todo.css` | Yes. The colours and typefaces of the designs are at the top of `styles.css` |
-| `todo.js`, `archive.js` | Yes: the to-do list, and the All posts page |
+| `todo.js`, `archive.js`, `read.js` | Yes: the to-do list, the All posts page, and what marks a post as read |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
 | `tools/` | Yes: the build, the local server and the command that starts a post |
 | `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |

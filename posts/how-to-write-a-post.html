@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../styles.css">
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="2026-12-22">
+<script src="../read.js" defer></script>
 <script type="speculationrules">{"prerender":[{"where":{"selector_matches":"a[href$='.html']:not([href*=':'], [aria-current])"},"eagerness":"moderate"}]}</script>
 </head>
 <body class="post" data-design="citrus">
@@ -63,7 +64,11 @@ design: citrus
 <pre tabindex="0"><code class="language-markdown">![A boat at low tide](../images/boat.jpg &quot;The harbour in March&quot;)
 </code></pre>
 <p>Pictures on lines that follow each other, with no empty line between them, are shown side by side.</p>
-<h2 id="change-its-name-later">Change its name later</h2>
+<p>The first picture is also the one that messaging apps and social networks can show next to a link to the post.</p>
+<h2 id="change-it-later">Change it later</h2>
+<p>When you add something worth coming back for, put the day at the top of the file. The post shows it next to its own date:</p>
+<pre tabindex="0"><code class="language-yaml">updated: 2027-01-15
+</code></pre>
 <p>The file name is the address, so renaming the file breaks links to the post. Add the old name to the top of the file, and the old address leads to the new one:</p>
 <pre tabindex="0"><code class="language-yaml">formerly: [my-old-name]
 </code></pre>
@@ -89,7 +94,7 @@ design: citrus
 <li><a href="#start-with-the-details">Start with the details</a></li>
 <li><a href="#then-write">Then write</a></li>
 <li><a href="#add-pictures">Add pictures</a></li>
-<li><a href="#change-its-name-later">Change its name later</a></li>
+<li><a href="#change-it-later">Change it later</a></li>
 <li><a href="#see-it-then-publish-it">See it, then publish it</a></li>
 </ul>
 </nav>

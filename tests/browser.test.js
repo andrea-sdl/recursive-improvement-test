@@ -16,7 +16,7 @@ const post = (slug, date, meta, body) => parsePost(slug, `---\ntitle: ${slug.rep
 // Eight newer posts mention cats. An old one has them in its title.
 const posts = [
   ...Array.from({ length: 8 }, (_, i) => post(`note-${i + 1}`, `2026-02-0${i + 1}`, "design: moss\ntopics: [Notes]", "Some catalogues, and a cat.")),
-  post("the-cat", "2020-01-01", "design: rose\ntopics: [Animals]", `${["One", "Two", "Three"].map((name) => `## ${name}\n\n${"Long text. ".repeat(300)}`).join("\n\n")}`),
+  post("the-cat", "2020-01-01", "design: rose\ntopics: [Animals]\nformerly: [the-kitten]", `${["One", "Two", "Three"].map((name) => `## ${name}\n\n${"Long text. ".repeat(300)}`).join("\n\n")}`),
 ];
 const files = render({
   site: { name: "Test", description: "", url: "" },
@@ -188,6 +188,58 @@ describe.skipIf(missing)("the All posts page", () => {
     using page = await open("posts/index.html?q=zebra");
     await page.until(`document.querySelector(".found").textContent === "No posts match."`);
   });
+});
+
+describe.skipIf(missing)("posts that were read", () => {
+  const marked = `[...document.querySelectorAll(".year:not(.closest) li:not([hidden]) a:has(.read)")].map((a) => a.getAttribute("href"))`;
+  const shown = `document.querySelectorAll(".year:not(.closest) li:not([hidden])").length`;
+  const go = (page, path) => page.view.navigate(new URL(path, server.url).href);
+
+  test("are marked once the end was on screen, and can be left out", async () => {
+    using page = await open("posts/index.html");
+    await page.run("localStorage.clear()");
+    await go(page, "posts/index.html?topic=animals");
+    expect(await page.run(`return document.querySelector(".unread").hidden`)).toBe(true);
+
+    // Opening a long post isn't reading it.
+    await go(page, "posts/the-cat.html");
+    await Bun.sleep(100);
+    expect(await page.run(`return localStorage.getItem("read")`)).toBe(null);
+    await page.run(`document.querySelector(".similar").scrollIntoView({ behavior: "instant" })`);
+    await page.until(`localStorage.getItem("read") === '["the-cat"]'`);
+
+    await go(page, "posts/index.html");
+    expect(await page.run(`return ${marked}`)).toEqual(["the-cat.html"]);
+    await page.run(`document.getElementById("unread").click()`);
+    expect(await page.run(`return ${shown}`)).toBe(8);
+    await page.run(`document.querySelector("[name=topic]").value = "animals"; document.querySelector("[name=topic]").dispatchEvent(new Event("input", { bubbles: true }))`);
+    expect(await page.run(`return document.querySelector(".found").textContent`)).toBe("You have read all of these.");
+    await page.run(`document.getElementById("clear").click()`);
+    expect(await page.run(`return ${shown}`)).toBe(9);
+  });
+
+  test("come last when opening a random one", async () => {
+    using page = await open("posts/index.html");
+    await page.run(`localStorage.setItem("read", JSON.stringify(["the-cat", ...[1, 2, 3, 4, 5, 6, 7].map((i) => "note-" + i)]))`);
+    await go(page, "posts/index.html");
+    await page.run(`document.getElementById("random").click()`);
+    await page.until(`location.pathname.endsWith("/note-8.html")`);
+  });
+
+  test("unreadable notes about them do no harm", async () => {
+    using page = await open("posts/index.html");
+    for (const saved of ["{", "null", '{"a":1}']) {
+      await page.run(`localStorage.setItem("read", ${JSON.stringify(saved)})`);
+      await go(page, "posts/index.html");
+      expect(await page.run(`return ${shown} + " " + ${marked}.length`), saved).toBe("9 0");
+    }
+    await page.run("localStorage.clear()");
+  });
+});
+
+test.skipIf(missing)("an old address keeps the part of the page a link points at", async () => {
+  using page = await open("posts/the-kitten.html#two");
+  await page.until(`location.pathname + location.hash === "/posts/the-cat.html#two"`);
 });
 
 describe.skipIf(missing)("the sections of a post", () => {

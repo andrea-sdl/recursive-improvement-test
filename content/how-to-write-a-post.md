@@ -52,7 +52,15 @@ Put them in a folder called `images`. The words in square brackets are for peopl
 
 Pictures on lines that follow each other, with no empty line between them, are shown side by side.
 
-## Change its name later
+The first picture is also the one that messaging apps and social networks can show next to a link to the post.
+
+## Change it later
+
+When you add something worth coming back for, put the day at the top of the file. The post shows it next to its own date:
+
+```yaml
+updated: 2027-01-15
+```
 
 The file name is the address, so renaming the file breaks links to the post. Add the old name to the top of the file, and the old address leads to the new one:
 

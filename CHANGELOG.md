@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-22, seventh round
+
+This round is about coming back to the blog: knowing what you have read already, and what has changed since.
+
+### Added
+
+- **All posts marks what you have read.** A post counts as read once the end of its text was on screen. After the first one, "Only ones I haven't read" appears above the posts, and "Open a random one" picks a post that is new to you while there are any. This is kept in the reader's browser, like the to-do list, and sent nowhere. It is a small new script, `read.js`, and the starter post about the to-do list says so.
+- **The day a post was updated.** `updated: 2027-01-15` is shown next to the date of the post and is in the sitemap. The build stops if it isn't a real date or is earlier than the post.
+- **A picture next to shared links.** Once the site has an address, the first picture in a post is offered to the apps and sites where someone shares it. Posts without a picture are shared as before.
+- Tests for all of these.
+
+### Fixed
+
+- A link to a part of a renamed post, such as `my-old-name.html#a-heading`, went to the top of the post. It goes to that part now.
+
 ## 2026-12-22, sixth round
 
 This round is about writing posts with notes and pictures, and about the places where a reader could get stuck.
