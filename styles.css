@@ -1368,6 +1368,19 @@
       background: var(--ground);
       color: var(--ink);
     }
+
+    /* The word that a search opened the post at. */
+    ::target-text {
+      background: var(--ground);
+      color: var(--ink);
+    }
+
+    /* The other way round where the page has those colours already. */
+    :is(.cover, pre, mark) ::target-text,
+    mark::target-text {
+      background: var(--ink);
+      color: var(--ground);
+    }
   }
 
   .cover {
@@ -1705,6 +1718,50 @@
       font: 1.0625rem/1.5 var(--ui);
     }
 
+    /* Which part of a series this is, with the other parts folded away. */
+    .series {
+      margin-bottom: 2.25em;
+      font: 1.0625rem/1.5 var(--ui);
+
+      ol {
+        padding-left: 2em;
+      }
+
+      [aria-current] {
+        font-weight: 700;
+      }
+    }
+
+    /* The posts that link to this one. */
+    .mentions {
+      margin-top: 3rem;
+      font: 1.0625rem/1.5 var(--ui);
+
+      > p {
+        color: var(--quiet);
+      }
+
+      ul {
+        margin-top: 0.4em;
+        padding: 0;
+        list-style: none;
+      }
+
+      details {
+        margin-top: 0.4em;
+        border: 0;
+        padding: 0;
+      }
+
+      summary {
+        font: inherit;
+      }
+
+      + .similar {
+        margin-top: 2rem;
+      }
+    }
+
     :is(p, li) {
       text-wrap: pretty;
       overflow-wrap: break-word;
@@ -1888,7 +1945,8 @@
 
       &::details-content {
         block-size: 0;
-        overflow: clip;
+        /* Only cut off below: the numbers of a long list stick out at the side. */
+        overflow: visible clip;
 
         @media (prefers-reduced-motion: no-preference) {
           transition: block-size 0.3s, content-visibility 0.3s allow-discrete;
@@ -2054,6 +2112,7 @@
   .contents-button,
   .related,
   .similar,
+  .mentions,
   .code button,
   .drawing {
     display: none;

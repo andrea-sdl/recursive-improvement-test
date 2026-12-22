@@ -30,6 +30,12 @@ Only the title and the date are required. Add `draft: true` to keep a post off t
 
 Topics say what a post is about. Each one leads to all the posts that share it, and a new topic exists as soon as a post uses it. Write it the same way every time: the build stops if one post says `Food` and another `food`.
 
+A post in several parts is a series. Give every part the same line, and the blog puts them in order by date, lists them above the text and links each part to the next:
+
+```yaml
+series: Learning to sail
+```
+
 ## Then write
 
 Everything below is [Markdown](https://commonmark.org/help/). Leave an empty line between paragraphs, and use two hash signs for a heading.
@@ -64,7 +70,7 @@ Something that should stand apart starts with a word in square brackets. The wor
 
 Code goes between two lines of three backticks. Put the name of the language after the first ones, such as `js`, `css` or `sh`, and its comments and keywords are set in italics and bold. Readers get a button to copy it.
 
-To link to another post, use its file name: `[the designs](every-post-has-its-own-design.md)`. The build stops and tells you if a link or a picture leads nowhere.
+To link to another post, use its file name: `[the designs](every-post-has-its-own-design.md)`. The build stops and tells you if a link or a picture leads nowhere. The other post then says that yours mentions it, so readers can go both ways.
 
 ## Add pictures
 

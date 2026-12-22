@@ -54,6 +54,9 @@
 </code></pre></div>
 <p>Only the title and the date are required. Add <code>draft: true</code> to keep a post off the site until it is ready. The <a href="every-post-has-its-own-design.html#the-eight-designs">design and the palette</a> can be left out too.</p>
 <p>Topics say what a post is about. Each one leads to all the posts that share it, and a new topic exists as soon as a post uses it. Write it the same way every time: the build stops if one post says <code>Food</code> and another <code>food</code>.</p>
+<p>A post in several parts is a series. Give every part the same line, and the blog puts them in order by date, lists them above the text and links each part to the next:</p>
+<div class="code"><pre tabindex="0" translate="no"><code><b>series</b>: Learning to sail
+</code></pre></div>
 <h2 id="then-write">Then write</h2>
 <p>Everything below is <a href="https://commonmark.org/help/">Markdown</a>. Leave an empty line between paragraphs, and use two hash signs for a heading.</p>
 <blockquote>
@@ -79,7 +82,7 @@
 <p>Its links break unless you add the old name to the post.</p>
 </div>
 <p>Code goes between two lines of three backticks. Put the name of the language after the first ones, such as <code>js</code>, <code>css</code> or <code>sh</code>, and its comments and keywords are set in italics and bold. Readers get a button to copy it.</p>
-<p>To link to another post, use its file name: <code>[the designs](every-post-has-its-own-design.md)</code>. The build stops and tells you if a link or a picture leads nowhere.</p>
+<p>To link to another post, use its file name: <code>[the designs](every-post-has-its-own-design.md)</code>. The build stops and tells you if a link or a picture leads nowhere. The other post then says that yours mentions it, so readers can go both ways.</p>
 <h2 id="add-pictures">Add pictures</h2>
 <p>Put them in a folder called <code>images</code>. The words in square brackets are for people who can't see the picture. The ones in quotes are the caption, and can be left out:</p>
 <div class="code"><pre tabindex="0" translate="no"><code>![A boat at low tide](../images/boat.jpg &quot;The harbour in March&quot;)

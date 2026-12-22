@@ -19,6 +19,7 @@ const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globa
 const POSTS_ON_HOME = 6;
 const SECTIONS_FOR_CONTENTS = 3;
 const RELATED = 3;
+const MENTIONS = 5;
 const TOPICS_ON_HOME = 12;
 // Letters in the first paragraph, enough for three lines beside a large first letter.
 const LONG_OPENING = 160;
@@ -27,7 +28,7 @@ const PICTURE_WIDTHS = [640, 1280];
 const PICTURE_QUALITY = 80;
 // Below this many bytes a picture is used as it is.
 const SMALL_PICTURE = 100_000;
-const SETTINGS = ["title", "date", "updated", "description", "topics", "design", "palette", "colours", "language", "formerly", "draft"];
+const SETTINGS = ["title", "date", "updated", "description", "topics", "series", "design", "palette", "colours", "language", "formerly", "draft"];
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
 const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
@@ -229,6 +230,7 @@ export function parsePost(slug, source) {
   const palette = meta.palette ?? paletteFor(slug);
   const topics = meta.topics ?? [];
   const formerly = meta.formerly ?? [];
+  const series = meta.series ?? "";
   if (!title) fail("needs a title");
   const day = String(date ?? "");
   if (!isDay(day)) fail("needs a real date written as YYYY-MM-DD");
@@ -240,6 +242,7 @@ export function parsePost(slug, source) {
   if (!Array.isArray(topics) || !topics.every((topic) => ["string", "number"].includes(typeof topic) && String(topic).trim())) {
     fail('"topics" must be a list, such as [Food, Travel]');
   }
+  if (!["string", "number"].includes(typeof series)) fail('"series" must be the name of one series, such as Learning to sail');
   if (!Array.isArray(formerly) || !formerly.every((name) => isSlug(String(name)) && name !== "index")) {
     fail('"formerly" must be a list of earlier file names without the .md, such as [my-old-name]');
   }
@@ -273,6 +276,7 @@ export function parsePost(slug, source) {
     // Changed on the day it came out says nothing new.
     updated: updated === day ? "" : updated,
     topics: [...new Set(topics.map((topic) => String(topic).trim()))],
+    series: String(series).trim(),
     design,
     palette,
     colours,
@@ -293,20 +297,74 @@ export function parsePost(slug, source) {
 /** Newest first; same-day posts by file name, so the order never wobbles. */
 export const byNewest = (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug);
 
-/** Every topic in use, as a sorted map of address to name. Stops at a topic spelt in two ways, which would split it. */
-export function topicsOf(posts) {
+/** Every name in use, as a map of address to name. Stops at one spelt in two ways, which would split it. */
+function namesIn(posts, kind, namesOf) {
   const first = new Map();
-  for (const { slug, topics } of posts) {
-    for (const name of topics) {
+  for (const post of posts) {
+    const { slug } = post;
+    for (const name of namesOf(post)) {
       const key = topicKey(name);
       const seen = first.get(key);
       if (!seen) first.set(key, { name, slug });
       else if (seen.name !== name) {
-        throw new Error(`content/${slug}.md: the topic "${name}" is written "${seen.name}" in content/${seen.slug}.md, use the same spelling`);
+        throw new Error(`content/${slug}.md: the ${kind} "${name}" is written "${seen.name}" in content/${seen.slug}.md, use the same spelling`);
       }
     }
   }
-  return new Map([...first].map(([key, { name }]) => [key, name]).sort((a, b) => a[1].localeCompare(b[1], "en")));
+  return new Map([...first].map(([key, { name }]) => [key, name]));
+}
+
+/** Every topic in use, sorted, as a map of address to name. */
+export const topicsOf = (posts) =>
+  new Map([...namesIn(posts, "topic", ({ topics }) => topics)].sort((a, b) => a[1].localeCompare(b[1], "en")));
+
+/**
+ * What a post leads on to, as a map of post to { parts, before, after }: the
+ * parts of its series, first to last, and the posts linked at the end of its
+ * page. In a series those are the parts around it, otherwise the ones by date.
+ * @param posts newest first
+ */
+export function aroundOf(posts) {
+  namesIn(posts, "series", ({ series }) => (series ? [series] : []));
+  const all = Map.groupBy(posts, ({ series }) => series);
+  // Parts of the same day go by file name, with part-2 before part-10.
+  for (const parts of all.values()) parts.sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug, "en", { numeric: true }));
+  return new Map(
+    posts.map((post, i) => {
+      const parts = post.series ? all.get(post.series) : [];
+      const place = parts.indexOf(post);
+      const beside = (part, partLabel, step, label) => {
+        if (part) return { post: part, label: partLabel };
+        let other = i + step;
+        // Parts of the same day can be next by date, and would be out of order here.
+        while (parts.includes(posts[other])) other += step;
+        return posts[other] && { post: posts[other], label };
+      };
+      return [post, {
+        parts,
+        before: beside(parts[place - 1], "Previous part", 1, "Older post"),
+        after: beside(place < 0 ? undefined : parts[place + 1], "Next part", -1, "Newer post"),
+      }];
+    }),
+  );
+}
+
+/** Which posts link to each post in their text, as a map of post to posts. Parts of one series have each other listed already. */
+export function mentionsOf(posts) {
+  const at = new Map(posts.flatMap((post) => [post.slug, ...post.formerly].map((name) => [`posts/${name}.html`, post])));
+  const mentions = new Map(posts.map((post) => [post, new Set()]));
+  for (const post of posts) {
+    for (const [, link] of post.html.matchAll(/<a [^>]*?href="([^"]*)"/g)) {
+      let to;
+      try {
+        to = at.get(target(post.slug, link)?.path);
+      } catch {
+        // brokenLinks names the links that aren't addresses.
+      }
+      if (to && to !== post && !(post.series && post.series === to.series)) mentions.get(to).add(post);
+    }
+  }
+  return new Map([...mentions].map(([post, others]) => [post, [...others]]));
 }
 
 const longDate = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
@@ -398,7 +456,7 @@ const tile = (post, { attributes, art = "", format = shortDate }) =>
   `<li ${attributes}><a href="${post.slug}.html"><span class="swatch">${art}</span><span class="row-title"${inLanguage(post)}>${titleHtml(post.title)}</span>${time(post, format)}</a></li>`;
 
 /** The different words in a post's text. */
-const wordsOf = ({ description, html }) => new Set(wordsIn(`${description} ${html.replace(/<p class="callout-label" lang="en">.*?<\/p>|<[^>]*>|&#?\w+;/g, " ")}`));
+const wordsOf = ({ description, series, html }) => new Set(wordsIn(`${description} ${series} ${html.replace(/<p class="callout-label" lang="en">.*?<\/p>|<[^>]*>|&#?\w+;/g, " ")}`));
 
 /**
  * The posts most like each post, as a map of post to posts, best first.
@@ -408,8 +466,9 @@ const wordsOf = ({ description, html }) => new Set(wordsIn(`${description} ${htm
  * so every computer gets the same order.
  * @param posts newest first
  * @param words a map of post to its words
+ * @param around what aroundOf gives: those posts are linked from the page already
  */
-export function relatedTo(posts, words = new Map(posts.map((post) => [post, wordsOf(post)]))) {
+export function relatedTo(posts, words = new Map(posts.map((post) => [post, wordsOf(post)])), around = aroundOf(posts)) {
   // A word in many posts says little about any of them.
   const rare = Math.min(60, Math.max(2, posts.length / 10));
   const using = new Map();
@@ -421,7 +480,7 @@ export function relatedTo(posts, words = new Map(posts.map((post) => [post, word
   });
 
   const related = new Map();
-  posts.forEach((post, number) => {
+  posts.forEach((post) => {
     const weight = new Float64Array(posts.length);
     const shared = new Uint16Array(posts.length);
     const topics = new Uint16Array(posts.length);
@@ -435,10 +494,11 @@ export function relatedTo(posts, words = new Map(posts.map((post) => [post, word
     }
     for (const topic of post.topics) for (const other of about.get(topic)) topics[other]++;
 
-    // The neighbours by date are linked from the page already.
+    const { parts, before, after } = around.get(post);
+    const linked = new Set([post, ...parts, before?.post, after?.post]);
     const best = [];
-    posts.forEach((_, other) => {
-      if (Math.abs(other - number) < 2 || !(topics[other] || shared[other] > 2)) return;
+    posts.forEach((candidate, other) => {
+      if (!(topics[other] || shared[other] > 2) || linked.has(candidate)) return;
       // Long posts share more words with everything, so length counts against them.
       const score = (0.01 + weight[other] / Math.sqrt(words.get(posts[other]).size + 1)) * (1 + topics[other]);
       const place = best.findIndex((entry) => entry.score < score);
@@ -492,12 +552,32 @@ export function coverPicture(site, post, own = "") {
   };
 }
 
-function postPage(site, post, { newer, older, related }) {
+const linkTo = (post) => `<a href="${post.slug}.html"${inLanguage(post)}>${titleHtml(post.title)}</a>`;
+
+/** Above the text of a post in a series: which part it is, and the others behind it. */
+function seriesList(post, parts) {
+  if (!parts.length) return "";
+  const lang = post.language ? ' lang="en"' : "";
+  const place = `<span${inLanguage(post)}>${escape(post.series)}</span>, part ${parts.indexOf(post) + 1}`;
+  if (parts.length === 1) return `<p class="series"${lang}>${place}</p>\n`;
+  const items = parts.map((part) => (part === post ? `<li aria-current="true"${inLanguage(part)}>${titleHtml(part.title)}</li>` : `<li>${linkTo(part)}</li>`));
+  return `<details class="series"${lang}>\n<summary>${place} of ${parts.length}</summary>\n<ol>\n${items.join("\n")}\n</ol>\n</details>\n`;
+}
+
+/** Under the text: the posts that link to this one, the newest first and the rest folded away. */
+function mentionsList(post, mentions) {
+  if (!mentions.length) return "";
+  const list = (posts) => `<ul>\n${posts.map((other) => `<li>${linkTo(other)}</li>`).join("\n")}\n</ul>`;
+  const rest = mentions.slice(MENTIONS);
+  return `<section class="mentions" aria-labelledby="post_mentions"${post.language ? ' lang="en"' : ""}>
+<p id="post_mentions">Mentioned in</p>
+${list(mentions.slice(0, MENTIONS))}
+${rest.length ? `<details>\n<summary>${rest.length} more</summary>\n${list(rest)}\n</details>\n` : ""}</section>\n`;
+}
+
+function postPage(site, post, { parts, before, after, related, mentions }) {
   const sections = contents(post);
-  const around = [
-    { post: older, label: "Older post" },
-    { post: newer, label: "Newer post" },
-  ].filter(({ post }) => post);
+  const around = [before, after].filter(Boolean);
   return page({
     site,
     title: post.title,
@@ -516,7 +596,7 @@ function postPage(site, post, { newer, older, related }) {
 <article>
 ${cover(post)}
 ${sections.button}<div class="prose"${inLanguage(post)}>
-${post.html}<ul class="similar"${post.language ? ' lang="en"' : ""}>
+${seriesList(post, parts)}${post.html}${mentionsList(post, mentions)}<ul class="similar"${post.language ? ' lang="en"' : ""}>
 ${post.topics.map((topic) => `<li><a href="index.html?topic=${escape(encodeURIComponent(topicKey(topic)))}">All posts about ${escape(topic)}</a></li>\n`).join("")}<li><a href="index.html?design=${post.design}">All posts in the ${designTitle(post.design)} design</a></li>
 </ul>
 </div>
@@ -819,16 +899,18 @@ export function render({ site, home, posts }) {
   const settings = { ...site, url };
   const sorted = posts.toSorted(byNewest);
   const words = new Map(sorted.map((post) => [post, wordsOf(post)]));
-  const related = relatedTo(sorted, words);
+  const around = aroundOf(sorted);
+  const related = relatedTo(sorted, words, around);
+  const mentions = mentionsOf(sorted);
   const files = new Map([
     ["index.html", fillHome(home, sorted, settings)],
     ["posts/index.html", archivePage(settings, sorted, topicsOf(sorted))],
     ["posts/words.js", wordIndex(sorted, words)],
   ]);
-  sorted.forEach((post, i) => {
-    const links = { newer: sorted[i - 1], older: sorted[i + 1], related: related.get(post) };
+  for (const post of sorted) {
+    const links = { ...around.get(post), related: related.get(post), mentions: mentions.get(post) };
     files.set(`posts/${post.slug}.html`, postPage(settings, post, links));
-  });
+  }
   for (const post of sorted) {
     for (const name of post.formerly) {
       const path = `posts/${name}.html`;

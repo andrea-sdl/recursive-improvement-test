@@ -30,6 +30,10 @@ const files = render({ site, home, posts });
 const withCode = post("with-code", "2019-01-01", "design: citrus", "> [!WARNING]\n> Careful.\n\n```js\nconst a = 1 < 2; // yes\n\nb();\n```\n\n| A | B |\n| --- | ---: |\n| a | 1 |");
 files.set("posts/with-code.html", render({ site, home, posts: [withCode] }).get("posts/with-code.html"));
 
+// A series of twelve parts, each in the next design.
+const parts = Array.from({ length: 12 }, (_, i) => post(`part-${i + 1}`, "2018-01-01", `design: ${designNames[i % designNames.length]}\nseries: Sailing`, "Some harbour.\n\n```sh\nmooring\n```"));
+for (const [path, content] of render({ site, home, posts: parts })) if (path.startsWith("posts/part-")) files.set(path, content);
+
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -346,6 +350,30 @@ describe.skipIf(missing)("the drawings follow the scrolling", () => {
     await scroll(page, 300);
     expect(atRest(await page.run(`return ${state(".cover .drawing")}`))).toBe(true);
   });
+});
+
+test.skipIf(missing)("the parts of a series fold out, with their numbers in full", async () => {
+  for (const width of [360, 1280]) {
+    using page = await open("posts/part-2.html", { width, height: 800 });
+    expect(await page.run(`return document.querySelector(".series ol").checkVisibility({ contentVisibilityAuto: true })`)).toBe(false);
+    await page.run(`document.querySelector(".series summary").click()`);
+    await page.until(`document.querySelector(".series ol").getBoundingClientRect().height > 300`);
+    // Nothing is cut off at the side, where the numbers are.
+    expect(await page.run(`return getComputedStyle(document.querySelector(".series"), "::details-content").overflowX`)).toBe("visible");
+    expect(await page.run("return document.documentElement.scrollWidth - innerWidth")).toBeLessThanOrEqual(0);
+    await page.run(`document.querySelector(".series li:nth-child(3) a").click()`);
+    await page.until(`location.pathname === "/posts/part-3.html"`);
+  }
+});
+
+test.skipIf(missing)("the word a search leads to stands out from what is around it", async () => {
+  using page = await open("posts/part-1.html");
+  for (const design of designNames) {
+    const [text, code] = await page.run(`document.body.dataset.design = "${design}";
+      return [".prose > p:not(.series)", "pre code"].map((selector) => getComputedStyle(document.querySelector(selector), "::target-text").backgroundColor)`);
+    const [ground, ink] = await page.run(`const { backgroundColor, color } = getComputedStyle(document.querySelector("pre")); return [backgroundColor, color]`);
+    expect([text, code], design).toEqual([ground, ink]);
+  }
 });
 
 test.skipIf(missing)("a post is listed the same way whatever the design of the page", async () => {

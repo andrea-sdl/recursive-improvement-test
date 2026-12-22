@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-22, fourteenth round
+
+This round is about how posts connect. The blog could guess which posts are alike, but there was no way to write one in several parts, and a post didn't say which others link to it. It was tried with 3,000 made-up posts, whose pages are put together in about a third of a second.
+
+### Added
+
+- **Series.** `series: Learning to sail` makes a post one of the parts of that series. Above the text it says "Learning to sail, part 2 of 5", which folds out into the list of all parts. The links at the end lead to the previous and the next part. At the first and last part they go on by date, as in other posts.
+- **"Mentioned in"**, under a post: the posts that link to it, newest first. When there are more than five, the rest are folded away. Links to an earlier name of the post count too.
+- **The word a search opens a post at is in the colours of the post**, in browsers that allow it. Before, it had the browser's own highlight.
+- The name of a series can be searched for on All posts.
+- Tests for all of these.
+
+### Changed
+
+- The build stops at a series spelt in two ways, as it does for topics.
+- "More like this" leaves out the other parts of a series, because they are listed above the text.
+- The post about writing posts explains series and mentions.
+
+### Fixed
+
+- Numbers from 10 up lost their first digit in a numbered list inside a part that unfolds (`<details>`).
+
 ## 2026-12-22, thirteenth round
 
 This round is about first impressions: the top of the home page, and what people see when someone shares a post. Both were plain, on a blog where every post has its own design.

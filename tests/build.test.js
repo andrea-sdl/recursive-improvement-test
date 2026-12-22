@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, fillHome, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
+import { aroundOf, brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, fillHome, mentionsOf, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
 import { setCode } from "../tools/code.js";
 import { slugOf, starter } from "../tools/new.js";
 
@@ -48,6 +48,7 @@ describe("reading a post", () => {
     ["a misspelt setting", "a", "---\ntitle: A\ndate: 2026-01-02\nDraft: true\n---\n", 'unknown setting "Draft"'],
     ["front matter that isn't settings", "a", "---\nhello\n---\n", "must be lines"],
     ["topics that aren't a list", "a", "---\ntitle: A\ndate: 2026-01-02\ntopics: Food\n---\n", "must be a list"],
+    ["a series that is a list", "a", "---\ntitle: A\ndate: 2026-01-02\nseries: [Sailing]\n---\n", '"series" must be the name'],
     ["an earlier name that isn't a file name", "a", "---\ntitle: A\ndate: 2026-01-02\nformerly: [Old name.md]\n---\n", '"formerly" must be'],
     ["colours without quotes", "a", "---\ntitle: A\ndate: 2026-01-02\ncolours: #fff\n---\n", "three colours in quotes"],
     ["colours that can't be read", "a", '---\ntitle: A\ndate: 2026-01-02\ncolours: ["#ffffff", "#888888", "#ff0000"]\n---\n', "contrast 3.5"],
@@ -243,6 +244,72 @@ describe("similar posts", () => {
     const files = render({ site, home, posts });
     expect(files.get("posts/p02.html").match(/view-transition-name:\s?post-p\d+/g).length).toBe(new Set(files.get("posts/p02.html").match(/post-p\d+/g)).size);
     expect(render({ site, home, posts: posts.slice(0, 2) }).get("posts/p01.html")).not.toContain("More like this");
+  });
+});
+
+describe("a series", () => {
+  const part = (slug, date, more = "") => post(slug, { date, meta: `series: Sailing\n${more}` });
+  const around = (posts, slug) => {
+    const sorted = posts.toSorted(byNewest);
+    const { parts, before, after } = aroundOf(sorted).get(sorted.find((other) => other.slug === slug));
+    return { parts: parts.map((other) => other.slug), before: before && `${before.label}: ${before.post.slug}`, after: after && `${after.label}: ${after.post.slug}` };
+  };
+
+  test("goes from part to part, and by date at its ends", () => {
+    const posts = [post("old", { date: "2026-01-01" }), part("one", "2026-01-02"), post("between", { date: "2026-01-03" }), part("two", "2026-01-04"), post("new", { date: "2026-01-05" })];
+    const parts = ["one", "two"];
+    expect(around(posts, "one")).toEqual({ parts, before: "Older post: old", after: "Next part: two" });
+    expect(around(posts, "two")).toEqual({ parts, before: "Previous part: one", after: "Newer post: new" });
+    // Other posts go by date, whatever is in a series.
+    expect(around(posts, "between")).toEqual({ parts: [], before: "Older post: one", after: "Newer post: two" });
+  });
+
+  test("puts parts of the same day in the order of their numbers", () => {
+    const posts = [post("old", { date: "2026-01-01" }), ...["p-10", "p-2", "p-1"].map((slug) => part(slug, "2026-01-02")), post("new", { date: "2026-01-03" })];
+    const parts = ["p-1", "p-2", "p-10"];
+    expect(around(posts, "p-1")).toEqual({ parts, before: "Older post: old", after: "Next part: p-2" });
+    expect(around(posts, "p-10")).toEqual({ parts, before: "Previous part: p-2", after: "Newer post: new" });
+  });
+
+  test("is listed above the text, can be searched for, and isn't repeated under More like this", () => {
+    const posts = [part("one", "2026-01-01", "topics: [Boats]"), part("two", "2026-01-02", "topics: [Boats]"), part("tre", "2026-01-03", "topics: [Boats]\nlanguage: it")];
+    const files = render({ site, home, posts });
+    expect(files.get("posts/one.html")).toContain("<summary><span>Sailing</span>, part 1 of 3</summary>");
+    expect(files.get("posts/one.html")).toMatch(/<li aria-current="true">one<\/li>\n<li><a href="two\.html">two<\/a><\/li>\n<li><a href="tre\.html" lang="it">tre/);
+    expect(files.get("posts/tre.html")).toContain('<details class="series" lang="en">\n<summary><span lang="it">Sailing</span>, part 3 of 3');
+    expect(files.get("posts/one.html")).not.toContain("More like this");
+    expect(files.get("posts/words.js")).toContain('"sailing"');
+    // The first one has nothing to fold out yet, and other posts say nothing.
+    const alone = render({ site, home, posts: [posts[0], post("other")] });
+    expect(alone.get("posts/one.html")).toContain('<p class="series"><span>Sailing</span>, part 1</p>');
+    expect(alone.get("posts/other.html")).not.toContain('class="series"');
+  });
+
+  test("has to be spelt the same way everywhere", () => {
+    expect(() => render({ site, home, posts: [part("a", "2026-01-02"), post("b", { meta: "series: sailing" })] })).toThrow('the series "sailing" is written "Sailing" in content/a.md');
+  });
+});
+
+describe("posts that link to a post", () => {
+  test("are found once each, also through an earlier name", () => {
+    const to = post("to", { meta: "formerly: [before]", body: "[Me](to.md) and [there](https://example.com/posts/to.html)" });
+    const from = post("from", { body: "[One](to.md#a) [two](./to.md) [three](%)" });
+    const renamed = post("renamed", { body: "[One](before.md)" });
+    const names = [...mentionsOf([to, from, renamed])].map(([, others]) => others.map(({ slug }) => slug));
+    expect(names).toEqual([["from", "renamed"], [], []]);
+  });
+
+  test("leave out the parts of the same series, which are listed already", () => {
+    const [a, b] = [post("a", { meta: "series: S" }), post("b", { meta: "series: S", body: "[a](a.md)" })];
+    expect(mentionsOf([a, b]).get(a)).toEqual([]);
+  });
+
+  test("are listed under the text, with those beyond five folded away", () => {
+    const page = (count) => render({ site, home, posts: [post("to"), ...Array.from({ length: count }, (_, i) => post(`from${i}`, { date: `2026-02-0${i + 1}`, body: "[to](to.md)" }))] }).get("posts/to.html");
+    expect(page(0)).not.toContain("Mentioned in");
+    expect(page(5)).toContain('<li><a href="from4.html">from4</a></li>\n<li><a href="from3.html">');
+    expect(page(5)).not.toContain("more</summary>");
+    expect(page(7)).toMatch(/<summary>2 more<\/summary>\n<ul>\n<li><a href="from1\.html">/);
   });
 });
 

@@ -18,6 +18,7 @@ title: My first post
 date: 2026-12-22
 description: One sentence for the list of posts.   # optional
 topics: [Food, Travel]                             # optional
+series: Learning to sail                           # optional, for a post in several parts
 design: harbor                                     # optional
 palette: 3                                         # optional: 1 to 4
 colours: ["#111111", "#f5f5f0", "#ff4b2b"]         # optional: background, text, accent
@@ -51,6 +52,10 @@ The top of the home page has the design and the colours of the newest post, so i
 With more than six posts, the home page also has a search field, a link to each design and the twelve most used topics.
 
 Topics are what the post is about. All posts can be narrowed down to one, and a post links to the others that share its topics. A topic needs no setting up, but it has to be written the same way everywhere, capitals included.
+
+Posts with the same `series` are its parts, from the oldest to the newest. Parts of the same day go by file name, so `sailing-1` comes before `sailing-2`. Each part has a list of all of them above its text, and leads to the previous and the next one. The name has to be written the same way in every part.
+
+A post also names the posts that link to it, under "Mentioned in". The build finds them, so there is nothing to keep up to date.
 
 The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac`, `ice`, `rose` and `cocoa`. Each has a cover layout, typeface and drawing of its own, and four palettes, which makes 32 looks. What a post leaves out is picked from its file name. `colours` takes the place of the palette.
 
