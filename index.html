@@ -142,15 +142,35 @@
                 <select id="frequency" autocomplete="off">
                   <option value="">Never</option>
                   <option value="daily">Daily</option>
+                  <option value="custom">On selected days</option>
                   <option value="weekly">Weekly</option>
                   <option value="fortnightly">Every 2 weeks</option>
                   <option value="monthly">Monthly</option>
                   <option value="yearly">Yearly</option>
                 </select>
               </label>
-              <label hidden>Total tasks
-                <input id="repeat-count" type="number" inputmode="numeric" min="2" max="100" value="4" autocomplete="off" disabled required>
+            </div>
+            <div id="repeat-days" class="cases" role="group" aria-label="Days of the week" hidden>
+              <label><input type="checkbox" value="1" aria-label="Monday" checked>Mon</label>
+              <label><input type="checkbox" value="2" aria-label="Tuesday" checked>Tue</label>
+              <label><input type="checkbox" value="3" aria-label="Wednesday" checked>Wed</label>
+              <label><input type="checkbox" value="4" aria-label="Thursday" checked>Thu</label>
+              <label><input type="checkbox" value="5" aria-label="Friday" checked>Fri</label>
+              <label><input type="checkbox" value="6" aria-label="Saturday">Sat</label>
+              <label><input type="checkbox" value="0" aria-label="Sunday">Sun</label>
+            </div>
+            <div class="repeat-fields" id="repeat-end" hidden>
+              <label>Ends
+                <select id="end-mode" autocomplete="off">
+                  <option value="count">After</option>
+                  <option value="date">By</option>
+                </select>
               </label>
+              <label>
+                <input id="repeat-count" type="number" aria-label="Total tasks" inputmode="numeric" min="2" max="100" value="4" autocomplete="off" disabled required>
+                tasks
+              </label>
+              <input id="end-date" type="date" aria-label="End date" min="0001-01-01" max="9999-12-31" autocomplete="off" hidden disabled required>
             </div>
             <p id="repeat-summary" role="status"></p>
             <ol id="repeat-dates" aria-label="Due dates to add" tabindex="0" hidden></ol>
@@ -258,7 +278,7 @@
     </div>
   </main>
   <template id="date-controls">
-    <label>Due date <input type="date" min="0001-01-01" max="9999-12-31"></label>
+    <label><span>Due date</span> <input type="date" min="0001-01-01" max="9999-12-31"></label>
     <div>
       <button type="button" class="today">Today</button>
       <button type="button" class="tomorrow">Tomorrow</button>

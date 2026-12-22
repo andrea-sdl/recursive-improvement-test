@@ -114,3 +114,95 @@ test('a long daily series crosses daylight saving time and undo keeps other tab 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(other.locator('.task-text span')).toHaveText(['Redo the design', 'Work on the blog', 'From another tab']);
 });
+
+test('selected days start on the first match and include a matching end date', async ({ page }) => {
+  await page.locator('#new-date input').fill('2028-02-26');
+  await page.getByLabel('Repeat').selectOption('custom');
+  const preview = page.locator('#repeat-dates time');
+  expect(await dates(preview)).toEqual(['2028-02-28', '2028-02-29', '2028-03-01', '2028-03-02']);
+  await page.getByRole('checkbox', { name: 'Tuesday' }).press('Space');
+  await page.getByRole('checkbox', { name: 'Thursday' }).press('Space');
+  await page.getByRole('combobox', { name: 'Ends' }).selectOption('date');
+  const end = page.getByLabel('End date');
+  await expect(page.getByRole('button', { name: 'Add tasks' })).toBeDisabled();
+  await end.fill('2028-03-15');
+  const expected = [
+    '2028-02-28', '2028-03-01', '2028-03-03', '2028-03-06',
+    '2028-03-08', '2028-03-10', '2028-03-13', '2028-03-15'
+  ];
+  expect(await dates(preview)).toEqual(expected);
+  await end.press('Enter');
+  expect(await dates(page.locator('#list time:visible'))).toEqual(expected);
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+  await expect(page.locator('#days [aria-pressed="true"]')).toHaveAttribute('value', '2028-03-01');
+  await page.getByText('Week', { exact: true }).click();
+  expect(await dates(page.locator('#list time:visible'))).toEqual(expected.slice(0, 3));
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.reload();
+  await expect(page.locator('#list li')).toHaveCount(2);
+});
+
+test('empty weekday choices and short ranges keep the draft until corrected', async ({ page }) => {
+  await page.locator('#new-date input').fill('2028-03-10');
+  await page.getByLabel('Repeat').selectOption('custom');
+  const days = page.getByRole('group', { name: 'Days of the week' });
+  for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
+    await days.getByLabel(day).press('Space');
+  }
+  await expect(page.locator('#repeat-summary')).toContainText('at least one day');
+  await expect(page.locator('#repeat-dates time')).toHaveCount(0);
+  await page.getByLabel('New task').press('Enter');
+  await expect(page.locator('#list li')).toHaveCount(2);
+  await days.getByLabel('Sunday').check();
+  await page.getByRole('combobox', { name: 'Ends' }).selectOption('date');
+  const end = page.getByLabel('End date');
+  for (const date of ['2028-03-09', '2028-03-11', '2028-03-18']) {
+    await end.fill(date);
+    await expect(page.getByRole('button', { name: 'Add tasks' })).toBeDisabled();
+    await expect(page.locator('#repeat-dates time')).toHaveCount(0);
+  }
+  await end.fill('2028-03-20');
+  await page.getByRole('button', { name: 'Add 2 tasks' }).click();
+  await page.reload();
+  expect(await dates(page.locator('#list time:visible'))).toEqual(['2028-03-12', '2028-03-19']);
+  await expect(page.getByRole('checkbox', { name: 'Review budget' })).toHaveCount(2);
+});
+
+test('end dates cap long series without truncating them or changing count mode', async ({ page }) => {
+  await page.locator('#new-date input').fill('2028-01-01');
+  await page.getByLabel('Repeat').selectOption('daily');
+  const mode = page.getByRole('combobox', { name: 'Ends' });
+  await mode.selectOption('date');
+  const end = page.getByLabel('End date');
+  await end.fill('2028-04-09');
+  await expect(page.locator('#repeat-dates time')).toHaveCount(100);
+  await end.fill('2028-04-10');
+  await expect(page.locator('#repeat-summary')).toContainText('More than 100');
+  await end.press('Enter');
+  await expect(page.locator('#list li')).toHaveCount(2);
+  await mode.selectOption('count');
+  await expect(page.getByLabel('Total tasks')).toHaveValue('4');
+  await expect(page.getByRole('button', { name: 'Add 4 tasks' })).toBeEnabled();
+  await mode.selectOption('date');
+  await expect(end).toHaveValue('2028-04-10');
+  await page.getByRole('button', { name: 'Clear date' }).click();
+  await page.getByRole('button', { name: 'Set due date' }).click();
+  await page.getByLabel('Repeat').selectOption('daily');
+  await expect(mode).toHaveValue('count');
+  await mode.selectOption('date');
+  await expect(end).toHaveValue('');
+});
+
+test('monthly ranges stop at the last matching day even at the end of year 9999', async ({ page }) => {
+  await page.locator('#new-date input').fill('9999-08-31');
+  await page.getByLabel('Repeat').selectOption('monthly');
+  await page.getByRole('combobox', { name: 'Ends' }).selectOption('date');
+  const end = page.getByLabel('End date');
+  await end.fill('9999-12-30');
+  const preview = page.locator('#repeat-dates time');
+  expect(await dates(preview)).toEqual(['9999-08-31', '9999-09-30', '9999-10-31', '9999-11-30']);
+  await end.fill('9999-12-31');
+  await expect(preview.last()).toHaveAttribute('datetime', '9999-12-31');
+  await page.getByRole('button', { name: 'Add 5 tasks' }).click();
+  await expect(page.locator('#list time:visible')).toHaveCount(5);
+});

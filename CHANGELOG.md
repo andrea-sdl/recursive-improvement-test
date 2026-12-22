@@ -25,6 +25,8 @@
 
 ### To-do list
 
+- Added **On selected days** to **Repeat**. Monday through Friday start selected. Pick any combination of days, including weekends. The first task falls on the first selected day on or after **Start date**. The preview shows each weekday and date.
+- Every repeat schedule can now end **After** a number of tasks or **By** a date. A matching end date counts. If fewer than 2 or more than 100 tasks match, the form keeps your draft and adds nothing. Switching between the two options keeps both entries until you add the tasks or clear the date.
 - Added **Repeat** under **Set due date**. Choose daily, weekly, every two weeks, monthly or yearly and preview all dates before adding 2 to 100 tasks. **Total tasks** includes the first date. Each task can be edited or completed separately. **Undo** removes the whole group until the next list change, dismissal or reload.
 - Monthly and yearly schedules use the last day of a shorter month when needed, then return to the original day when it fits. A series starting on February 29 returns to February 29 in the next leap year. If any date would fall after year 9999, the form keeps the draft and adds nothing.
 - Added **Week** to **Calendar**. See unfinished tasks from Monday through Sunday in date order, including weeks that cross months or years. Search, **Plan tasks**, **Export checklist** and **Calendar file** cover the whole week, even beyond the first 100 matches.
@@ -78,6 +80,15 @@ All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, i
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
+
+#### Selected days and end dates
+
+Opened `index.html` directly in Chromium 160. All 48 checks in the [repeat](tests/repeat.spec.js), date, planner, paste and checklist files passed, each in a fresh browser with `--single-process` and `--no-zygote`. Inspected light and dark screenshots at 320, 390 and 1280 pixels. Both end options fit without horizontal scrolling.
+
+1. Follow **To-do list**, type `Piano practice`, press Enter on **Set due date** and enter February 26, 2028. Choose **Repeat** → **On selected days**. Press Space on Tuesday and Thursday to leave Monday, Wednesday and Friday selected.
+2. Choose **Ends** → **By** and enter March 15, 2028. The preview skipped the opening weekend and showed February 28 and March 1, 3, 6, 8, 10, 13 and 15.
+3. Press Enter in **End date**. The count changed to **1 of 10 done** and focus moved to **Undo**. Choose **Export checklist** → **Calendar file** → **Save .ics**. The eight event dates in `deadlines.ics` matched the preview.
+4. Press Escape, choose **Undo** and reload. Only **Redo the design** and **Work on the blog** remained.
 
 #### Repeating tasks
 

@@ -829,19 +829,43 @@ progress::-moz-progress-bar {
   font-size: 14px;
 }
 
-.repeat-fields, .repeat-fields label:not([hidden]) {
+.repeat-fields:not([hidden]), .repeat-fields label:not([hidden]) {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   font-weight: 600;
 }
 
-.repeat-fields {
-  flex-wrap: wrap;
+.repeat-fields label:first-child {
+  flex: 1;
 }
 
-.repeat-fields label:first-child {
-  flex: 1 1 210px;
+.repeat-fields label:first-child, .repeat-fields select {
+  min-width: 0;
+}
+
+#repeat-days, #repeat-end {
+  margin-top: 10px;
+}
+
+#repeat-days label {
+  flex: 1;
+  padding: 10px 0;
+  font-size: 13px;
+  text-align: center;
+  border: 1px solid var(--outline);
+  border-radius: 9px;
+}
+
+#repeat-days label:has(:checked) {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--card);
+}
+
+#repeat-days label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
 }
 
 .repeat-fields select {
@@ -854,12 +878,13 @@ progress::-moz-progress-bar {
   width: 72px;
 }
 
-#add-task:has(#repeat-count:enabled) :is(.new-title, .primary) {
+#add-task:has(#repeat-end:not([hidden])) :is(.new-title, .primary) {
   grid-column: 1 / -1;
 }
 
 #repeat-summary:not(:empty) {
   margin-top: 12px;
+  text-wrap: balance;
 }
 
 #repeat-summary:has(+ [hidden]) {
@@ -1809,17 +1834,10 @@ html:has(#notice:not([hidden])) {
   #repeat-dates:not([hidden]) { grid-template-columns: repeat(2, 1fr); }
 }
 
-@container (width < 390px) {
-  .repeat-fields label:not([hidden]) {
-    display: grid;
-    grid-template-columns: 80px 1fr;
-    width: 100%;
-  }
-
-  #repeat-count { width: 100%; }
-}
-
 @container (width < 340px) {
+  #repeat-days label { font-size: 12px; }
+  #repeat-end :is(input, select) { padding-inline: 4px; }
+  #repeat-count { width: 60px; }
   .schedule svg { display: none; }
   .schedule button { padding-inline: 6px; }
   .calendar-controls .icon-button { width: 32px; }
@@ -1842,6 +1860,7 @@ html:has(#notice:not([hidden])) {
 }
 
 @media (forced-colors: active) {
+  #repeat-days label:has(:checked) { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   input[type="checkbox"] { appearance: auto; }
   .filters [aria-pressed="true"], #days [aria-pressed="true"], .cases label:has(:checked) { border: 2px solid; }
   #days [aria-current] { text-decoration: underline; }
