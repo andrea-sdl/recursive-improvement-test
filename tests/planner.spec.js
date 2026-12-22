@@ -105,3 +105,89 @@ test('a change in another tab blocks a stale plan', async ({ page, context }) =>
   await expect(page.getByRole('button', { name: 'Plan tasks' })).toBeDisabled();
   await expect(page.locator('#count')).toHaveText('2 of 2 done');
 });
+
+test('shift matching deadlines across leap day without changing gaps or undated tasks', async ({ page }) => {
+  await page.getByText('Paste list', { exact: true }).click();
+  await page.getByLabel('One task per line').fill([
+    'Trip tickets (due 2028-02-28)',
+    'Trip dinner (due 2028-03-01)',
+    'Trip hotel (due 2028-02-28)',
+    'Trip ideas',
+    '- [x] Trip map (due 2028-02-28)',
+    'Other (due 2028-03-01)'
+  ].join('\n'));
+  await page.getByLabel('Read dates').check();
+  await page.getByText('Add to list').click();
+  const before = await page.evaluate(() => localStorage.getItem('blog.tasks.v1'));
+  await page.getByLabel('New task').fill('Draft');
+  await page.getByRole('button', { name: 'Search tasks' }).click();
+  await page.getByRole('searchbox').fill('trip');
+  await page.getByRole('button', { name: 'Plan tasks' }).press('Enter');
+
+  const planner = page.getByRole('dialog');
+  const all = planner.getByLabel('Select all');
+  await all.press('Space');
+  await all.press('Shift+Tab');
+  await page.keyboard.press('ArrowRight');
+  await expect(planner.getByRole('radio', { name: 'Shift dates' })).toBeChecked();
+  await expect(planner.getByRole('status')).toHaveText('3 of 3 selected');
+  await planner.getByRole('checkbox', { name: /Trip hotel/ }).uncheck();
+  const dates = planner.locator('time:visible');
+  await expect(dates).toHaveText([
+    'Feb 28, 2028', '→ Feb 29, 2028', 'Mar 1, 2028', '→ Mar 2, 2028', 'Feb 28, 2028'
+  ]);
+  await all.press('Tab');
+  await page.keyboard.press('Enter');
+  const days = planner.getByRole('spinbutton', { name: 'Days' });
+  await expect(days).toBeFocused();
+  await days.fill('2');
+  await planner.getByLabel('Direction').selectOption({ label: 'Earlier' });
+  await expect(dates).toHaveText([
+    'Feb 28, 2028', '→ Feb 26, 2028', 'Mar 1, 2028', '→ Feb 28, 2028', 'Feb 28, 2028'
+  ]);
+  expect(await page.evaluate(() => localStorage.getItem('blog.tasks.v1'))).toBe(before);
+  await days.press('Enter');
+  await expect(page.getByText('2 tasks updated')).toBeVisible();
+  await expect(page.getByLabel('New task')).toHaveValue('Draft');
+  await expect(page.getByRole('searchbox')).toHaveValue('trip');
+  const expected = JSON.parse(before);
+  expected.find(task => task.title === 'Trip tickets').due = '2028-02-26';
+  expected.find(task => task.title === 'Trip dinner').due = '2028-02-28';
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('blog.tasks.v1')))).toEqual(expected);
+  await page.getByRole('button', { name: 'Undo' }).press('Enter');
+  await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem('blog.tasks.v1'))).toBe(before);
+});
+
+test('one out-of-range deadline beyond the first batch blocks the entire move', async ({ page }) => {
+  const lines = Array(100).fill('New Year (due 2028-01-01)');
+  lines.push('Last day (due 9999-12-31)');
+  await page.getByText('Paste list', { exact: true }).click();
+  await page.getByLabel('One task per line').fill(lines.join('\n'));
+  await page.getByLabel('Read dates').check();
+  await page.getByText('Add to list').click();
+  await page.getByRole('button', { name: 'Plan tasks' }).click();
+  const planner = page.getByRole('dialog');
+  await planner.getByText('Shift dates', { exact: true }).click();
+  await planner.getByLabel('Select all').check();
+  await expect(planner.getByRole('listitem')).toHaveCount(100);
+  await expect(planner.getByRole('alert')).toContainText('9999');
+  const move = planner.getByRole('button', { name: 'Move dates' });
+  await expect(move).toBeDisabled();
+  await planner.getByLabel('Direction').selectOption({ label: 'Earlier' });
+  const days = planner.getByRole('spinbutton');
+  for (const invalid of ['', '0', '-1', '1.5', '999999999']) {
+    await days.fill(invalid);
+    await expect(move).toBeDisabled();
+    await expect(planner.locator('time + time:visible')).toHaveCount(0);
+  }
+  await days.fill('1');
+  await planner.getByText('Show more active tasks').click();
+  await expect(planner.getByRole('listitem').last()).toContainText('→ Dec 30, 9999');
+  await move.click();
+  await expect(page.getByText('101 tasks updated')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#list time:visible').first()).toHaveAttribute('datetime', '2027-12-31');
+  await page.getByText('Show more tasks').click();
+  await expect(page.locator('#list time').last()).toHaveAttribute('datetime', '9999-12-30');
+});

@@ -111,9 +111,7 @@ days.addEventListener('keydown', event => {
   const offset = offsets[event.key];
   if (!offset) return;
   event.preventDefault();
-  const date = new Date(selectedDay);
-  date.setUTCDate(date.getUTCDate() + offset);
-  selectDay(date.toISOString().slice(0, 10));
+  selectDay(shiftDay(selectedDay, offset));
 });
 
 planTask.addEventListener('click', () => {

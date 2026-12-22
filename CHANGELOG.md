@@ -25,6 +25,8 @@
 
 ### To-do list
 
+- Added **Shift dates** to **Plan tasks** when the current view includes active tasks with deadlines. Move selected tasks earlier or later by the same number of days. Each row previews the old and new dates. Completed and undated tasks stay unchanged.
+- **Move dates** requires a positive whole number of days. If any selected deadline would fall outside years 1 through 9999, the entire move is blocked, even when the task is beyond the first 100 rows. **Undo** restores the group in one step.
 - Added **Plan tasks** between **Search tasks** and **Export checklist**. Pick unfinished tasks from the current view and set one due date for the group. **Select all** includes matches beyond the first 100. Press Tab from **Select all** to skip straight to the date controls.
 - Choose **No date** and **Remove dates** to clear deadlines. Leaving the field blank keeps existing dates safe. Changes preserve task order, search and the new task draft. **Undo** restores the previous list until the next list change, dismissal or reload. If another tab updates the list during selection, reopen the planner before applying changes.
 - **Paste list** now opens UTF-8 `.txt` and `.md` checklists up to 1 MiB on your device. If you’ve already typed some lines, **Append file** adds the file below them. Review the preview before choosing **Add to list**. **Undo** removes the whole group.
@@ -67,6 +69,23 @@ All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, i
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
+
+#### Moving several deadlines
+
+Opened `index.html` directly in headless Chromium 161. Ran the [planner](tests/planner.spec.js) and [calendar](tests/dates.spec.js) checks in separate browser processes with `--single-process` and `--no-zygote` because the sandbox blocked Chromium’s usual startup.
+
+1. Choose **Paste list**, enable **Read dates** and add the following four lines.
+
+   ```text
+   Book a table (due 2028-02-28)
+   Meet friends (due 2028-03-01)
+   Order the cake
+   - [x] Send invitations (due 2028-02-25)
+   ```
+
+2. Type `Draft` in **New task**. Open **Plan tasks** with Enter. Press Shift+Tab, Right Arrow, Tab and Space to switch to **Shift dates** and select both dated tasks. The preview shows February 29 and March 2.
+3. Press Tab and Enter on **Skip to days**. Enter `2`, choose **Earlier** and press Enter on **Move dates**. The deadlines move to February 26 and 28. The draft, cake and invitations stay unchanged. Choose **Undo** and reload. The original deadlines return.
+4. In dark mode, include a task due `9999-12-31`, choose **Shift dates** and **Select all**. With **1** day **Later**, the warning and disabled **Move dates** button fit at 320 × 568 pixels. Checked light and dark screenshots and a 160-character title at widths from 320 to 1440 pixels.
 
 #### Planning several tasks
 

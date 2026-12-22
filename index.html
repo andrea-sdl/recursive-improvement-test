@@ -267,10 +267,14 @@
   </dialog>
   <dialog id="planner" aria-labelledby="planner-title">
     <h2 id="planner-title">Plan tasks</h2>
-    <p>Choose active tasks from this view.</p>
+    <p id="plan-hint">Choose active tasks from this view.</p>
     <p id="plan-warning" role="alert" hidden>The list changed. Reopen Plan tasks to review it.</p>
     <form method="dialog">
       <fieldset>
+        <div class="cases" role="radiogroup" aria-label="Planning method" hidden>
+          <label><input type="radio" name="method" value="set" checked>Set date</label>
+          <label><input type="radio" name="method" value="shift">Shift dates</label>
+        </div>
         <div class="plan-summary">
           <label><input id="plan-all" type="checkbox" autofocus> Select all</label>
           <button id="skip-to-date" type="button">Skip to due date</button>
@@ -281,6 +285,15 @@
           <button id="plan-more" type="button">Show more active tasks</button>
         </div>
         <div class="dates"></div>
+        <div id="shift" hidden>
+          <label for="shift-days">Days</label>
+          <input id="shift-days" type="number" inputmode="numeric" min="1" value="1" required disabled>
+          <select aria-label="Direction">
+            <option value="1">Later</option>
+            <option value="-1">Earlier</option>
+          </select>
+        </div>
+        <p id="shift-error" role="alert" hidden></p>
       </fieldset>
       <button id="cancel-plan" type="button">Cancel</button>
       <button class="primary" disabled>Apply date</button>

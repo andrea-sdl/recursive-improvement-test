@@ -21,6 +21,14 @@ function scheduleFilter(task, today) {
   return 'upcoming';
 }
 
+// Calendar days have no local time, even across daylight saving changes.
+function shiftDay(day, offset) {
+  const date = new Date(day);
+  date.setUTCDate(date.getUTCDate() + offset);
+  const year = date.getUTCFullYear();
+  if (year >= 1 && year <= 9999) return date.toISOString().slice(0, 10);
+}
+
 // Keep the requested day separate from the date shown in a shorter month.
 function adjacentMonth(day, offset, preferredDay) {
   const date = new Date(day);

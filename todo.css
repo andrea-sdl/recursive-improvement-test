@@ -495,7 +495,7 @@ h3 {
   font: bold 22px var(--serif);
 }
 
-.cases {
+.cases:not([hidden]) {
   display: flex;
   gap: 4px;
 }
@@ -793,7 +793,7 @@ progress::-moz-progress-bar {
   font-weight: 600;
 }
 
-.dates input {
+.dates input, #shift input, #shift select {
   flex: 1;
   min-width: 0;
   height: 40px;
@@ -1162,7 +1162,7 @@ li button svg {
   color: var(--muted);
 }
 
-#storage-warning, #edit-warning, #plan-warning, #backup-error {
+#storage-warning, #edit-warning, #plan-warning, #shift-error, #backup-error {
   color: var(--danger);
 }
 
@@ -1204,6 +1204,18 @@ dialog form h2 {
   padding: 0;
   margin: 0;
   border: none;
+}
+
+#planner .cases {
+  margin-top: 12px;
+  padding: 3px;
+  border: 1px solid var(--outline);
+  border-radius: 24px;
+}
+
+#planner .cases label {
+  flex: 1;
+  text-align: center;
 }
 
 .plan-summary, .plan-summary label {
@@ -1259,11 +1271,45 @@ dialog form h2 {
   background: var(--tint);
 }
 
-.plan-options time {
+.plan-options .plan-dates {
   margin-left: auto;
   color: var(--text);
   font-size: 13px;
   white-space: nowrap;
+  text-align: right;
+}
+
+.plan-options label:has(time + time) {
+  min-height: 60px;
+}
+
+.plan-dates:has(time + time) {
+  min-width: 106px;
+}
+
+.plan-dates time + time:not([hidden]) {
+  display: block;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+#shift:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#shift select {
+  background: var(--card);
+  font: inherit;
+}
+
+#shift-error {
+  margin-top: 8px;
+  font-size: 14px;
 }
 
 #plan-more {
@@ -1548,6 +1594,17 @@ html:has(#notice:not([hidden])) {
   .filters { padding-bottom: 10px; }
   #tasks { padding-inline: 15px; }
   #list li { margin-right: -6px; }
+}
+
+@media (max-height: 680px) {
+  #planner { padding: 16px; }
+  #planner form { gap: 12px; }
+  #planner .cases { margin-top: 8px; }
+  .plan-summary { padding-block: 9px; }
+  .plan-options {
+    max-height: clamp(96px, 100dvh - 404px, 34dvh);
+    margin-bottom: 12px;
+  }
 }
 
 @media (max-width: 413px) {
