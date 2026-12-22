@@ -18,6 +18,8 @@ const POSTS_ON_HOME = 6;
 const SECTIONS_FOR_CONTENTS = 3;
 const RELATED = 3;
 const TOPICS_ON_HOME = 12;
+// Letters in the first paragraph, enough for three lines beside a large first letter.
+const LONG_OPENING = 160;
 // Wide enough for a phone, and for the text column on a sharp screen.
 const PICTURE_WIDTHS = [640, 1280];
 const PICTURE_QUALITY = 80;
@@ -140,6 +142,15 @@ const arrangePictures = (html) =>
     return figures[0].includes("<figcaption>") ? figures[0] : all;
   });
 
+/**
+ * Marks a first paragraph that can take a large first letter, which some designs
+ * give it: a long one that starts with a letter, not with a picture, code or a quote mark.
+ */
+const markOpening = (html) =>
+  html.replace(/^<p>(?=((?:<(?:a|em|strong)\b[^>]*>)*\p{L}[\s\S]*?)<\/p>)/u, (all, text) =>
+    text.replace(/<[^>]*>/g, "").length < LONG_OPENING ? all : '<p class="opening">',
+  );
+
 /** Splits a Markdown file into its front matter and body, and checks both. */
 export function parsePost(slug, source) {
   const fail = (why) => {
@@ -209,7 +220,7 @@ export function parsePost(slug, source) {
     colours,
     formerly: formerly.map(String),
     draft,
-    html: arrangePictures(addNotes(markdown(text, true), notes, fail))
+    html: markOpening(arrangePictures(addNotes(markdown(text, true), notes, fail)))
       // Wide tables scroll inside their own box instead of widening the page.
       .replaceAll("<table>", '<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>')
       .replaceAll("</table>", "</table></div>")

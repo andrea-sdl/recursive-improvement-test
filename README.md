@@ -35,13 +35,15 @@ The build makes smaller WebP copies of large pictures in `posts/pictures`, and t
 
 Once the site has an address, the first picture in a post is also the one other sites show next to a link to it.
 
+Three dashes on a line of their own, with an empty line before and after, make a break between two parts of the text. Each design has its own shape for it.
+
 For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other.
 
 With more than six posts, the home page also has a link to each design and to the twelve most used topics.
 
 Topics are what the post is about. All posts can be narrowed down to one, and a post links to the others that share its topics. A topic needs no setting up, but it has to be written the same way everywhere, capitals included.
 
-The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac`, `ice`, `rose` and `cocoa`. Each has four palettes, which makes 32 looks. What a post leaves out is picked from its file name. `colours` takes the place of the palette.
+The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac`, `ice`, `rose` and `cocoa`. Each has a cover layout, typeface and drawing of its own, and four palettes, which makes 32 looks. What a post leaves out is picked from its file name. `colours` takes the place of the palette.
 
 To choose by eye, run `bun run dev`, open the post and press "Try other looks". The panel shows the lines to copy into the post.
 
@@ -64,7 +66,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `index.html` | Yes, except between the `start` and `end` comments, which the build fills in |
 | `content/` | Yes, these are the posts and their own stylesheets |
 | `site.json` | Yes: name, description and address of the site |
-| `styles.css`, `todo.css` | Yes. The typefaces and palettes of the designs are at the top of `styles.css` |
+| `styles.css`, `todo.css` | Yes. The typefaces, palettes and breaks of the designs are at the top of `styles.css`, and their covers are under "How each design lays out its cover" |
 | `todo.js`, `archive.js`, `read.js` | Yes: the to-do list, the All posts page, and what marks a post as read |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
 | `tools/` | Yes: the build, the local server with its panel of looks, and the command that starts a post |

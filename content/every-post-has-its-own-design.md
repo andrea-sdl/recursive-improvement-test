@@ -7,20 +7,26 @@ design: harbor
 palette: 1
 ---
 
-A post on this blog brings its own look with it. The colours, the typeface of the headings and the drawing on the cover all change from one post to the next. [All posts](index.html) shows them side by side, each the way its page will look.
+A post on this blog brings its own look with it. The colours, the typeface of the headings, the drawing and the way the cover is laid out all change from one post to the next. [All posts](index.html) shows them side by side.
 
 ## The eight designs
 
-| Name | Drawing | Palettes |
+| Name | Cover | Palettes |
 | --- | --- | --- |
-| `harbor` | Rows of waves | <span data-design="harbor">1</span> <span data-design="harbor" data-palette="2">2</span> <span data-design="harbor" data-palette="3">3</span> <span data-design="harbor" data-palette="4">4</span> |
-| `citrus` | Quarter circles | <span data-design="citrus">1</span> <span data-design="citrus" data-palette="2">2</span> <span data-design="citrus" data-palette="3">3</span> <span data-design="citrus" data-palette="4">4</span> |
-| `moss` | Growth rings | <span data-design="moss">1</span> <span data-design="moss" data-palette="2">2</span> <span data-design="moss" data-palette="3">3</span> <span data-design="moss" data-palette="4">4</span> |
-| `signal` | Hanging bars | <span data-design="signal">1</span> <span data-design="signal" data-palette="2">2</span> <span data-design="signal" data-palette="3">3</span> <span data-design="signal" data-palette="4">4</span> |
-| `lilac` | Swelling dots | <span data-design="lilac">1</span> <span data-design="lilac" data-palette="2">2</span> <span data-design="lilac" data-palette="3">3</span> <span data-design="lilac" data-palette="4">4</span> |
-| `ice` | Ridges and a low sun | <span data-design="ice">1</span> <span data-design="ice" data-palette="2">2</span> <span data-design="ice" data-palette="3">3</span> <span data-design="ice" data-palette="4">4</span> |
-| `rose` | Winding ropes | <span data-design="rose">1</span> <span data-design="rose" data-palette="2">2</span> <span data-design="rose" data-palette="3">3</span> <span data-design="rose" data-palette="4">4</span> |
-| `cocoa` | Overlapping scales | <span data-design="cocoa">1</span> <span data-design="cocoa" data-palette="2">2</span> <span data-design="cocoa" data-palette="3">3</span> <span data-design="cocoa" data-palette="4">4</span> |
+| `harbor` | Waves below the title | <span data-design="harbor">1</span> <span data-design="harbor" data-palette="2">2</span> <span data-design="harbor" data-palette="3">3</span> <span data-design="harbor" data-palette="4">4</span> |
+| `citrus` | Quarter circles beside the title | <span data-design="citrus">1</span> <span data-design="citrus" data-palette="2">2</span> <span data-design="citrus" data-palette="3">3</span> <span data-design="citrus" data-palette="4">4</span> |
+| `moss` | Growth rings first, the title beside them | <span data-design="moss">1</span> <span data-design="moss" data-palette="2">2</span> <span data-design="moss" data-palette="3">3</span> <span data-design="moss" data-palette="4">4</span> |
+| `signal` | Bars above the largest title | <span data-design="signal">1</span> <span data-design="signal" data-palette="2">2</span> <span data-design="signal" data-palette="3">3</span> <span data-design="signal" data-palette="4">4</span> |
+| `lilac` | Swelling dots, everything centred | <span data-design="lilac">1</span> <span data-design="lilac" data-palette="2">2</span> <span data-design="lilac" data-palette="3">3</span> <span data-design="lilac" data-palette="4">4</span> |
+| `ice` | A low sun over ridges, the title in the sky | <span data-design="ice">1</span> <span data-design="ice" data-palette="2">2</span> <span data-design="ice" data-palette="3">3</span> <span data-design="ice" data-palette="4">4</span> |
+| `rose` | Winding ropes, the title on a label | <span data-design="rose">1</span> <span data-design="rose" data-palette="2">2</span> <span data-design="rose" data-palette="3">3</span> <span data-design="rose" data-palette="4">4</span> |
+| `cocoa` | Overlapping scales, the title on a band across them | <span data-design="cocoa">1</span> <span data-design="cocoa" data-palette="2">2</span> <span data-design="cocoa" data-palette="3">3</span> <span data-design="cocoa" data-palette="4">4</span> |
+
+On the lists all posts are laid out the same way, which makes them easier to look through. The rest shows once a post is open.
+
+The design goes on in the text. `moss` and `lilac` open a long first paragraph with a large letter, and every design has its own shape for a break between two parts. This is the one of `harbor`:
+
+---
 
 Each design has four palettes, which makes 32 looks. A post names the ones it wants:
 

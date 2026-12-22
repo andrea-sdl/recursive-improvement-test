@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-22, tenth round
+
+This round is about the page of a post. The designs had their own colours, typeface and drawing, but every page was put together the same way. Now each design has a layout too. All eight were looked at on a phone, a laptop and a large screen, with very long titles and very short ones.
+
+### Added
+
+- **A cover layout for each design.** `harbor` has open water below the title, `moss` puts its rings first, `signal` is a poster with the largest title, `lilac` is centred like a title page, `ice` has the title in the sky above the ridges, `rose` has it on a label and `cocoa` on a band around the cover. `citrus` keeps the two halves that all of them had. The lists still show every post the same way, so they stay easy to look through.
+- **A break between two parts of a text**, drawn in the style of the design: waves, mountains, rings and so on. Three dashes on a line of their own make one. Before, this was a thin grey line.
+- **A large first letter** in `moss` and `lilac`, when the first paragraph is long enough and starts with a letter. Browsers that can't do this show a normal one.
+- Tests for all of these. The covers are tested in a real browser, at two widths.
+
+### Changed
+
+- `lilac` has centred headings and quotes.
+- In `harbor` drawings the coloured wave is always near the middle, because a wide cover doesn't show the top and bottom of the drawing. In some posts it is a different wave than before.
+- The two starter posts about designs and about writing show and explain the new parts.
+
+### Fixed
+
+- The sun in `ice` drawings could be cut off at the top, and so could the short bars in `signal`. Both are always whole now.
+
 ## 2026-12-22, ninth round
 
 This round is about the promise that every post has its own design. There were eight looks, so with 33 made-up posts the newest six already had the same blue waves twice and the same green rings twice. It was tried again with 3,000 posts, which still build in about a second.

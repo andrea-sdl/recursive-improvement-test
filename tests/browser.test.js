@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { parsePost, render } from "../tools/build.js";
 
+const { designNames, drawing } = globalThis.blog;
 const root = join(import.meta.dir, "..");
 const post = (slug, date, meta, body) => parsePost(slug, `---\ntitle: ${slug.replaceAll("-", " ")}\ndate: ${date}\n${meta}\n---\n\n${body}\n`);
 
@@ -267,6 +268,35 @@ describe.skipIf(missing)("the sections of a post", () => {
       expect(await page.run("return document.documentElement.scrollWidth - innerWidth"), path).toBeLessThanOrEqual(0);
     }
   });
+});
+
+describe.skipIf(missing)("the cover of every design", () => {
+  for (const [width, height] of [[1280, 800], [360, 740]]) {
+    test(`shows its words and its drawing at ${width} pixels`, async () => {
+      using page = await open("posts/the-cat.html", { width, height });
+      const covers = new Set();
+      for (const design of designNames) {
+        const cover = await page.run(`document.body.dataset.design = "${design}";
+          document.querySelector(".cover .drawing").outerHTML = ${JSON.stringify(drawing(design, "the-cat"))};
+          const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+          const title = box(".cover .title");
+          const art = box(".cover .drawing");
+          return {
+            // What is on top in the middle of the title.
+            words: document.elementFromPoint(title.x + title.width / 2, title.y + title.height / 2)?.closest(".band-text") !== null,
+            inside: title.right <= innerWidth && title.bottom <= box(".cover").bottom,
+            tall: art.height > 120 && art.width > 300,
+            wide: document.documentElement.scrollWidth - innerWidth,
+            layout: [art.x, art.y, art.width, art.height, title.x, title.y].map(Math.round).join(" "),
+          };`);
+        expect(cover, design).toMatchObject({ words: true, inside: true, tall: true });
+        expect(cover.wide, design).toBeLessThanOrEqual(0);
+        covers.add(cover.layout);
+      }
+      // On a phone two of them may come out the same.
+      expect(covers.size).toBeGreaterThanOrEqual(width > 768 ? designNames.length : 6);
+    });
+  }
 });
 
 test.skipIf(missing)("the panel of the local server tries other looks", async () => {

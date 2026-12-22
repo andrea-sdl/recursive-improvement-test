@@ -17,6 +17,18 @@ describe("reading a post", () => {
     expect(result.html).toContain('<h2 id="part-one">Part <em>one</em></h2>');
   });
 
+  test("marks a first paragraph that can take a large first letter", () => {
+    const long = "Many words follow. ".repeat(12);
+    const marked = (body) => post("a", { body }).html.includes('class="opening"');
+    expect(marked(long)).toBe(true);
+    expect(marked(`[A link](https://example.com) first. ${long}`)).toBe(true);
+    expect(marked(`Élan. ${long}\n\n${long}`)).toBe(true);
+    // Too short, or something else than a letter comes first.
+    for (const body of ["Short.", `Short.\n\n${long}`, `“Quoted.” ${long}`, `\`code\` ${long}`, `![](https://example.com/a.jpg) ${long}`, `## Heading\n\n${long}`]) {
+      expect(marked(body), body.slice(0, 20)).toBe(false);
+    }
+  });
+
   test("keeps dashes inside the text out of the front matter", () => {
     expect(post("a", { body: "One\n\n---\n\nTwo" }).html).toContain("<hr");
   });
@@ -423,6 +435,13 @@ describe("designs", () => {
 
   test("words are split the same way for the index and the search", () => {
     expect(wordsIn("The to-do list's CAFFÈ, 2026")).toEqual(["the", "to", "do", "list", "s", "caffe", "2026"]);
+  });
+
+  test("every design has its own shape for a break in the text", async () => {
+    const css = await Bun.file(join(import.meta.dir, "../styles.css")).text();
+    const shapes = designNames.map((name) => css.split(`\n[data-design="${name}"] {`)[1]?.split("\n}")[0].match(/--rule: (url\(.*\));/)?.[1]);
+    expect(shapes).not.toContain(undefined);
+    expect(new Set(shapes).size).toBe(designNames.length);
   });
 
   test("text is readable on every design (WCAG AA)", async () => {

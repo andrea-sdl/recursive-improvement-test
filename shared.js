@@ -36,7 +36,8 @@
     harbor(random, pick) {
       const gap = pick(30, 52, 20);
       const rows = Math.round(390 / gap);
-      const marked = 3 + Math.floor(random() * (rows - 6));
+      // Near the middle, which is all that a low and wide cover shows.
+      const marked = Math.floor(rows * (0.35 + random() * 0.3));
       const phase = random() * 6;
       const drift = 0.25 + random() * 0.5;
       const swell = ((12 + random() * 10) * gap) / 30;
@@ -235,11 +236,15 @@
   /** The colours a post gets when its front matter doesn't say. */
   const paletteFor = (slug) => choose(palettes, `palette:${slug}`);
 
+  // How a drawing fits a space of another shape. Most are cropped evenly on all
+  // sides. The ridges keep their sun, and bars can be any height and width.
+  const fit = { ice: "xMidYMin slice", signal: "none" };
+
   /** The decorative SVG for a post. */
   function drawing(design, slug) {
     const scale = choose([0, 1, 2], `scale:${slug}`);
     const art = draw[design](randomFrom(slug), (...values) => values[scale]);
-    return `<svg class="drawing" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg>`;
+    return `<svg class="drawing" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${fit[design] ?? "xMidYMid slice"}" aria-hidden="true">${art}</svg>`;
   }
 
   /** The words in a text, lowercase and without accents, so "caffe" finds "Caffè". */

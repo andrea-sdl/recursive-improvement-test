@@ -1,8 +1,10 @@
 @layer base, site, post;
 
 /* The designs. A post picks one with "design:" in its front matter.
-   To add one: colours and typeface here, three more sets of colours below,
-   and a drawing in shared.js. */
+   To add one: colours, typeface and "--rule" here, three more sets of colours
+   below, a drawing in shared.js, and if it should have one, a cover of its own
+   under "How each design lays out its cover".
+   "--rule" is the shape that repeats in a break between two parts of the text. */
 
 [data-design="harbor"] {
   --ground: #1f3bb3;
@@ -10,6 +12,7 @@
   --mark: #ff7a59;
   --face: Rockwell, "Rockwell Nova", "Roboto Slab", "DejaVu Serif", "Sitka Small", serif;
   --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M-10 10Q0 -4 10 10T30 10T50 10' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E");
 }
 
 [data-design="citrus"] {
@@ -18,6 +21,7 @@
   --mark: #e2451f;
   --face: "Arial Rounded MT Bold", "Arial Rounded MT", ui-rounded, Quicksand, Comfortaa, Nunito, sans-serif;
   --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M0 0h20a20 20 0 0 1-20 20zM40 20h-20a20 20 0 0 1 20-20z'/%3E%3C/svg%3E");
 }
 
 [data-design="moss"] {
@@ -26,6 +30,7 @@
   --mark: #ff9fc6;
   --face: "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, serif;
   --weight: 400;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' width='28' height='20'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Ccircle cx='14' cy='10' r='9'/%3E%3Ccircle cx='14' cy='10' r='5.5'/%3E%3C/g%3E%3Ccircle cx='14' cy='10' r='2.2'/%3E%3C/svg%3E");
 }
 
 [data-design="signal"] {
@@ -35,6 +40,7 @@
   --face: "DIN Condensed", Bahnschrift, "Roboto Condensed", "Nimbus Sans Narrow", Impact, sans-serif;
   --weight: 700;
   --size: 1.3;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M0 0h5v20h-5zM10 8h5v12h-5zM20 0h5v13h-5zM30 4h5v16h-5z'/%3E%3C/svg%3E");
 }
 
 [data-design="lilac"] {
@@ -43,6 +49,7 @@
   --mark: #ff6b3d;
   --face: Didot, "Bodoni MT", "Bodoni 72", "Noto Serif Display", "URW Palladio L", P052, serif;
   --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20' width='80' height='20'%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3Ccircle cx='25' cy='10' r='4'/%3E%3Ccircle cx='43' cy='10' r='7'/%3E%3Ccircle cx='61' cy='10' r='4'/%3E%3Ccircle cx='75' cy='10' r='2'/%3E%3C/svg%3E");
 }
 
 [data-design="ice"] {
@@ -51,6 +58,7 @@
   --mark: #f2c230;
   --face: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
   --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M0 20L12 3l8 9 7-7 13 15z'/%3E%3C/svg%3E");
 }
 
 [data-design="rose"] {
@@ -59,6 +67,7 @@
   --mark: #fff3c4;
   --face: "American Typewriter", "Courier New", "Nimbus Mono PS", monospace;
   --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M0 10a10 10 0 0 0 10-10M10 20a10 10 0 0 1 20 0M30 0a10 10 0 0 0 10 10' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E");
 }
 
 [data-design="cocoa"] {
@@ -68,6 +77,7 @@
   --face: Futura, "Century Gothic", "URW Gothic", Jost, sans-serif;
   --weight: 700;
   --leading: 1.16;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='20' cy='20' r='18'/%3E%3Ccircle cx='20' cy='20' r='11'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5'/%3E%3C/svg%3E");
 }
 
 /* Three more sets of colours for each design. A post picks one with "palette:",
@@ -1121,6 +1131,168 @@
     }
   }
 
+  /* How each design lays out its cover. Citrus has the two halves from above.
+     The lists keep one layout for all, so they are easy to look through. */
+
+  /* The drawing across the whole page, above or below the words. */
+  :is([data-design="harbor"], [data-design="signal"], [data-design="lilac"], [data-design="ice"]) .cover {
+    --height: clamp(13rem, 34vw, 50svh);
+
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--height), 1fr);
+
+    .drawing {
+      height: 100%;
+      min-height: 0;
+    }
+  }
+
+  /* A shade darker, so that waves and dots end at an edge and not in mid-air. */
+  :is([data-design="harbor"], [data-design="lilac"]) .cover .drawing {
+    background: oklch(from var(--ground) calc(l - 0.05) c h);
+  }
+
+  /* Open water under the words. */
+  [data-design="harbor"] .cover {
+    .drawing {
+      order: 0;
+    }
+
+    @media (width >= 48rem) {
+      .band-text {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+        grid-template-rows: auto 1fr;
+        gap: 1rem var(--gutter);
+      }
+
+      .title {
+        grid-area: 1 / 1 / 3 / 2;
+      }
+
+      .band-description {
+        margin-top: 0;
+        padding-top: 0;
+      }
+    }
+  }
+
+  /* The sky goes on behind the words: it has the colour of the page. */
+  [data-design="ice"] .cover {
+    --height: clamp(13rem, 42vw, 60svh);
+
+    .band-text {
+      padding-bottom: 0;
+    }
+
+    .drawing {
+      order: 0;
+    }
+  }
+
+  /* A poster: bars from edge to edge, and the largest title of all. */
+  [data-design="signal"] .cover {
+    grid-template-rows: minmax(var(--height), 1fr) auto;
+
+    .drawing {
+      order: -1;
+    }
+
+    .title {
+      font-size: calc(clamp(2.75rem, 7.5vw, 8.5rem) * var(--size, 1));
+      line-height: 0.95;
+    }
+  }
+
+  /* A title page, with everything on the centre line. */
+  [data-design="lilac"] {
+    .cover {
+      grid-template-rows: minmax(var(--height), 1fr) auto;
+
+      .drawing {
+        order: -1;
+      }
+
+      .band-text {
+        align-items: center;
+        text-align: center;
+      }
+    }
+
+    .prose {
+      :is(h2, h3, blockquote) {
+        text-align: center;
+      }
+
+      hr {
+        margin-inline: auto;
+      }
+    }
+  }
+
+  /* Rings first, and more of them. */
+  [data-design="moss"] .cover {
+    @media (width >= 48rem) {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+
+      .drawing {
+        order: -1;
+      }
+    }
+  }
+
+  /* The drawing fills the cover and the words lie on top, on the plain ground. */
+  :is([data-design="rose"], [data-design="cocoa"]) .cover {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+
+    > * {
+      grid-area: 1 / 1;
+    }
+
+    .drawing {
+      height: 100%;
+    }
+
+    .band-text {
+      /* Above the drawing, which comes later in the page. */
+      position: relative;
+      z-index: 1;
+      align-self: end;
+      background: var(--ground);
+    }
+  }
+
+  /* A label on wrapping paper. */
+  [data-design="rose"] .cover .band-text {
+    justify-self: start;
+    max-width: min(44rem, 100% - 2 * var(--gutter));
+    margin: clamp(8rem, 22svh, 14rem) var(--gutter) var(--gutter);
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border: clamp(3px, 0.4vw, 6px) solid;
+
+    .title {
+      font-size: calc(clamp(2.25rem, 4.6vw, 4.5rem) * var(--size, 1));
+    }
+  }
+
+  /* A paper band around a book. */
+  [data-design="cocoa"] .cover .band-text {
+    margin-block: clamp(9rem, 28svh, 18rem) clamp(2.5rem, 8svh, 5rem);
+  }
+
+  /* The first letter of the text, over three lines, for the two bookish designs.
+     The build only marks an opening that is long enough for it. */
+  @supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+    :is([data-design="moss"], [data-design="lilac"]) .prose > .opening::first-letter {
+      -webkit-initial-letter: 3;
+      initial-letter: 3;
+      margin-right: 0.12em;
+      color: var(--link);
+      font-family: var(--face);
+      font-weight: var(--weight);
+    }
+  }
+
   /* The sections of a longer post. On narrow screens they open from a bar that
      stays at the top; where there is room they are beside the text. */
   .contents-button {
@@ -1420,9 +1592,20 @@
     }
 
     hr {
-      margin-block: 2.5em;
+      width: 10rem;
+      height: 1.25rem;
+      margin: 2.75em 0;
       border: 0;
-      border-top: 1px solid var(--line);
+      /* The shape is cut out of the colour, and repeated a whole number of times. */
+      background: var(--link);
+      mask: var(--rule) 0 0 / auto 100% round;
+
+      /* Where backgrounds are left out, a line does the same. */
+      @media print, (forced-colors: active) {
+        height: 0;
+        border-top: 1px solid;
+        mask: none;
+      }
     }
 
     .scroll {
@@ -1463,10 +1646,17 @@
   .cover {
     display: block;
     min-height: 0;
+
+    .band-text {
+      margin: 0;
+      padding-inline: var(--gutter);
+      border: 0;
+    }
   }
 
   /* Printers leave out backgrounds, and pale letters would be left on white. */
   .cover,
+  .cover .band-text,
   .prose pre {
     background: none;
     color: #000;

@@ -36,6 +36,10 @@ Everything below is [Markdown](https://commonmark.org/help/). Leave an empty lin
 
 > A line that starts with an angle bracket becomes a quote like this one.
 
+Three dashes on a line of their own, with an empty line before and after, make a break between two parts. Each design draws it in its own way, and this is the one of `citrus`:
+
+---
+
 With three headings or more, the post also shows a list of its sections: beside the text on wide screens, and behind a bar at the top on phones.
 
 Lists, tables, code and task lists work too. So do notes[^note], for things that would get in the way of the sentence.
