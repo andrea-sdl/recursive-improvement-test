@@ -22,7 +22,7 @@ test('search combines with filters and keeps the original title and draft', asyn
   await search.fill('  CAFE  ');
   await expect(page.locator('#list li')).toHaveText(['Book Café Luna']);
   await expect(page.locator('#count')).toHaveText('1 of 3 done');
-  await expect(page.locator('.filters button[value]')).toHaveText(['All 1', 'Active 1', 'Completed 0']);
+  await expect(page.locator('.filters button[value]:visible')).toHaveText(['All 1', 'Active 1', 'Completed 0']);
   await page.getByRole('button', { name: 'Active 1' }).click();
   await page.getByRole('checkbox').press('Space');
   await expect(search).toBeFocused();

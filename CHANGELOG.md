@@ -20,6 +20,10 @@
 
 ### To-do list
 
+- Added optional due dates. Select the calendar in **New task** to pick a day or use **Today** or **Tomorrow**. Open **Edit task** to change or clear a date. Undated tasks still take just a title and Enter.
+- Added **Due** when the list has dates. It shows unfinished tasks due today or earlier, oldest first, and works with search. **All** and downloads keep the original order. Labels and counts update at local midnight.
+- Kept existing lists and backups compatible. Dated tasks include a `due` field in `YYYY-MM-DD` format. Restore previews show the calendar date. Invalid dates such as `2027-02-29` block replacement.
+- Fixed a lost edit when reloading immediately after **Save**. Edits now save when the form is submitted.
 - Added **Search tasks** beside the filters. Search covers the entire list, including tasks beyond the first 100. Typing `cafe` finds `Café` without changing the saved spelling. Press Escape in the field to close search and return to the search button.
 - Filter counts reflect the search. Progress and backups still cover the whole list. **Clear completed matches** removes only completed results, including matches beyond the current batch. It’s disabled while searching **Active** tasks. Adding a task, restoring a backup or choosing **Undo** closes search.
 - Made **Show more tasks** reuse the current results and **Undo** restore deleted groups in one pass. Narrow cards stack each count under its filter so there’s room for the search button.
@@ -37,6 +41,15 @@
 ### Browser checks
 
 Verified in headless Chrome 158 using `index.html` in a temporary browser profile.
+
+#### Due dates
+
+1. Enter **Post a new sketch**, press Enter on **Set due date**, choose **Tomorrow** and click **Add task**. The row shows **Due tomorrow** and the date field closes. Open the calendar again, choose **Tomorrow** and press Enter on **Clear date**. Focus returns to the calendar.
+2. Edit **Redo the design**, choose a past date and save. Add **Book Café Luna** with **Today** and select **Due**. The overdue task appears first, followed by the café task. The future and completed tasks stay out of view.
+3. In two tabs, edit **Redo the design**. Choose **Tomorrow** in the first tab and save **Today** in the second. The first tab retains the draft and disables **Save**. Press Escape to see **Due today**. Select **Due** and press Space on the task. The list shows **You’re caught up for today.** Select **All**, **Clear completed** and **Undo**, then reload. Both tasks return with the saved date intact.
+4. Inspect the list at 320, 390, 1024 and 1366 pixels. The page fits without horizontal scrolling. At 320 pixels in dark mode, the three date shortcuts fit on one line in the editor.
+
+The [date tests](tests/dates.spec.js) also check leap day and midnight in Los Angeles, immediate reload after saving, backup validation and sorting across batches. All 14 date, search and backup tests passed, each in a fresh single-process Chrome instance.
 
 #### Search and the café post
 

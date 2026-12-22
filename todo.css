@@ -91,7 +91,7 @@ button:hover:enabled {
   outline-offset: 3px;
 }
 
-.icon-button {
+.icon-button:not([hidden]) {
   display: grid;
   place-items: center;
   width: 40px;
@@ -516,7 +516,7 @@ h3 {
   min-width: 0;
 }
 
-.summary, .progress, #add-task, .primary, .filters, #task-search:not([hidden]), #list li, li label, .list-actions {
+.summary, .progress, .primary, .filters, #task-search:not([hidden]), #list li, li label, .list-actions {
   display: flex;
   align-items: center;
 }
@@ -564,8 +564,70 @@ progress::-moz-progress-bar {
 }
 
 #add-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   margin-block: 22px 18px;
   gap: 12px;
+}
+
+.new-title {
+  position: relative;
+}
+
+.new-title:has(#set-date:not([hidden])) input {
+  padding-right: 44px;
+}
+
+#set-date {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  color: var(--blue);
+}
+
+.dates {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.dates label, .dates div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.dates label {
+  gap: 12px;
+  font-weight: 600;
+}
+
+.dates input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid var(--outline);
+  border-radius: 9px;
+  padding-inline: 8px;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.dates div {
+  margin-top: 6px;
+}
+
+.dates button {
+  color: var(--blue);
+  font-size: 14px;
+  padding: 8px;
+}
+
+.remove-date {
+  margin-left: auto;
 }
 
 input[type="text"], input[type="search"] {
@@ -734,9 +796,24 @@ input:checked::before {
   transform: translate(4px, 5px) rotate(-45deg);
 }
 
-input:checked + span {
+input:checked + .task-text span {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+.task-text time:not([hidden]) {
+  display: block;
+  font-size: 13px;
+  color: var(--blue);
+  font-weight: 550;
+}
+
+.task-text time.overdue {
+  color: var(--danger);
+}
+
+input:checked + .task-text time {
+  color: var(--muted);
 }
 
 li button {
@@ -918,13 +995,14 @@ html:has(#notice:not([hidden])) {
   nav.wrap { gap: 10px; font-size: 13px; }
   .brand { font-size: 18px; }
   .preview { gap: 12px; }
+  .dates button { padding-inline: 5px; font-size: 13px; }
 }
 
 @media (max-width: 359px) {
   .brand img { display: none; }
 }
 
-@container (width < 310px) {
+@container (width < 396px) {
   .filters button[value] {
     flex: 1;
     padding-inline: 4px;

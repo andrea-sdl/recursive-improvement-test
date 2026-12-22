@@ -6,6 +6,9 @@ const moreButton = document.querySelector('#more');
 const batchSize = 100;
 const template = document.querySelector('#task');
 const titleInput = document.querySelector('#title');
+const setDateButton = document.querySelector('#set-date');
+const newDate = document.querySelector('#new-date');
+const newDue = setupDates(newDate);
 const progress = document.querySelector('progress');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
@@ -16,7 +19,9 @@ const searchInput = taskSearch.querySelector('input');
 const results = document.querySelector('#results');
 const clearButton = document.querySelector('#clear');
 const dialog = document.querySelector('#editor');
+const editForm = document.querySelector('#edit-task');
 const editInput = dialog.querySelector('input');
+const editDue = setupDates(dialog.querySelector('.dates'));
 const editWarning = dialog.querySelector('#edit-warning');
 const saveButton = dialog.querySelector('[value="save"]');
 const notice = document.querySelector('#notice');
@@ -39,6 +44,73 @@ let query = '';
 let matchingTasks = [];
 let visibleLimit = batchSize;
 let removed = [];
+let today = localDay();
+let tomorrow = localDay(1);
+let midnightTimer;
+
+// Date fields hold calendar days, independent of the browser's UTC offset.
+function localDay(offset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function setupDates(container) {
+  container.append(document.querySelector('#date-controls').content.cloneNode(true));
+  const input = container.querySelector('input');
+  container.querySelector('.today').addEventListener('click', () => {
+    input.value = localDay();
+  });
+  container.querySelector('.tomorrow').addEventListener('click', () => {
+    input.value = localDay(1);
+  });
+  container.querySelector('.remove-date').addEventListener('click', () => {
+    input.value = '';
+    if (container !== newDate) {
+      input.focus();
+      return;
+    }
+    resetNewDate();
+    setDateButton.focus();
+  });
+  return input;
+}
+
+function resetNewDate() {
+  newDue.value = '';
+  newDate.hidden = true;
+  setDateButton.hidden = false;
+}
+
+setDateButton.addEventListener('click', () => {
+  setDateButton.hidden = true;
+  newDate.hidden = false;
+  newDue.focus();
+});
+
+function setDueDate(task, value) {
+  if (value) task.due = value;
+  else delete task.due;
+}
+
+const dateFormat = new Intl.DateTimeFormat('en', {
+  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+});
+
+function dueLabel(task) {
+  const date = dateFormat.format(new Date(task.due));
+  if (task.done) return `Due ${date}`;
+  if (task.due < today) return `Overdue · ${date}`;
+  if (task.due === today) return 'Due today';
+  if (task.due === tomorrow) return 'Due tomorrow';
+  return `Due ${date}`;
+}
+
+function isDue(task) {
+  return !task.done && task.due && task.due <= today;
+}
 
 function loadTasks() {
   let saved;
@@ -133,12 +205,6 @@ function matchesSearch(task) {
   return !query || searchText(task.title).includes(query);
 }
 
-function isVisible(task) {
-  if (filter === 'active') return !task.done;
-  if (filter === 'completed') return task.done;
-  return true;
-}
-
 function render() {
   const completed = tasks.filter(task => task.done).length;
   const summary = `${completed} of ${tasks.length} done`;
@@ -155,14 +221,19 @@ function render() {
     found = tasks.filter(matchesSearch);
     done = found.filter(task => task.done).length;
   }
-  const totals = { all: found.length, active: found.length - done, completed: done };
+  const due = found.filter(isDue);
+  const totals = { all: found.length, active: found.length - done, completed: done, due: due.length };
   for (const button of filters) {
+    if (button.value === 'due') button.hidden = filter !== 'due' && !tasks.some(task => task.due);
     button.setAttribute('aria-pressed', String(button.value === filter));
     button.querySelector('span').textContent = totals[button.value];
   }
 
   matchingTasks = found;
-  if (filter !== 'all') matchingTasks = found.filter(isVisible);
+  if (filter === 'active') matchingTasks = found.filter(task => !task.done);
+  if (filter === 'completed') matchingTasks = found.filter(task => task.done);
+  if (filter === 'due') matchingTasks = due.sort((a, b) => a.due.localeCompare(b.due));
+  clearButton.hidden = filter === 'due';
   clearButton.disabled = done === 0;
   clearButton.textContent = 'Clear completed';
   let description = '';
@@ -173,6 +244,10 @@ function render() {
     description = `${total} matches`;
     if (total === 1) description = '1 match';
   }
+  if (filter === 'due') {
+    if (description) description += ' · ';
+    description += 'Active tasks due today or earlier, oldest first.';
+  }
   results.textContent = description;
 
   list.replaceChildren();
@@ -182,6 +257,7 @@ function render() {
   empty.textContent = 'Your list is empty. Add a task above.';
   if (filter === 'completed') empty.textContent = 'No completed tasks yet.';
   if (filter === 'active') empty.textContent = 'No active tasks.';
+  if (filter === 'due') empty.textContent = 'You’re caught up for today.';
   if (query) empty.textContent = 'Try another search or change the filter.';
 }
 
@@ -199,7 +275,17 @@ function createRow(task, position) {
   const checkbox = row.querySelector('input');
   const edit = row.querySelector('.edit');
   const deleteButton = row.querySelector('.delete');
-  row.querySelector('span').textContent = task.title;
+  row.querySelector('.task-text span').textContent = task.title;
+  if (task.due) {
+    const time = row.querySelector('time');
+    time.id = `due-${position}`;
+    time.dateTime = task.due;
+    time.textContent = dueLabel(task);
+    time.classList.toggle('overdue', !task.done && task.due < today);
+    time.hidden = false;
+    checkbox.setAttribute('aria-label', task.title);
+    checkbox.setAttribute('aria-describedby', time.id);
+  }
   checkbox.checked = task.done;
   edit.setAttribute('aria-label', `Edit ${task.title}`);
   deleteButton.setAttribute('aria-label', `Delete ${task.title}`);
@@ -211,20 +297,22 @@ function createRow(task, position) {
   });
   edit.addEventListener('click', () => {
     editInput.value = task.title;
+    editDue.value = task.due || '';
     editWarning.hidden = true;
     saveButton.disabled = false;
-    dialog.returnValue = '';
     dialog.showModal();
     editInput.select();
-    dialog.onclose = () => {
-      if (!edit.isConnected) {
-        titleInput.focus();
-        return;
-      }
-      if (dialog.returnValue !== 'save') return;
+    // Persist during submit. A reload can happen before the close event fires.
+    editForm.onsubmit = event => {
+      event.preventDefault();
+      if (!edit.isConnected) return;
       task.title = editInput.value.trim();
+      setDueDate(task, editDue.value);
+      dialog.close();
       saveTasks();
-      focusRow(position, '.edit');
+      const moved = matchingTasks.indexOf(task);
+      if (moved >= 0 && moved < visibleLimit) focusRow(moved, '.edit');
+      else focusRow(position, '.edit');
     };
   });
   deleteButton.addEventListener('click', () => {
@@ -269,6 +357,9 @@ function dismissNotice() {
 }
 
 document.querySelector('#cancel').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => {
+  if (!editWarning.hidden) titleInput.focus();
+});
 document.querySelector('#dismiss').addEventListener('click', dismissNotice);
 document.querySelector('#undo').addEventListener('click', () => {
   if (previousTasks) tasks = previousTasks;
@@ -350,11 +441,14 @@ for (const button of filters) {
 
 document.querySelector('#add-task').addEventListener('submit', event => {
   event.preventDefault();
-  tasks.push({ title: titleInput.value.trim(), done: false });
+  const task = { title: titleInput.value.trim(), done: false };
+  setDueDate(task, newDue.value);
+  tasks.push(task);
   resetSearch();
-  if (filter === 'completed') filter = 'all';
+  if (filter === 'completed' || (filter === 'due' && !isDue(task))) filter = 'all';
   saveTasks();
   titleInput.value = '';
+  resetNewDate();
   titleInput.focus();
 });
 
@@ -407,7 +501,7 @@ backupFile.addEventListener('change', async () => {
   let items;
   try {
     const contents = await file.text();
-    items = readTasks(contents).map(({ title, done }) => ({ title, done }));
+    items = readTasks(contents).map(({ title, done, due }) => ({ title, done, due }));
   } catch {
     if (backupFile.files[0] === file) {
       showBackupError('Couldn’t read this backup. Choose a JSON file saved with Download list.');
@@ -424,6 +518,7 @@ backupFile.addEventListener('change', async () => {
   for (const task of items.slice(0, 3)) {
     const row = document.createElement('li');
     row.textContent = task.title;
+    if (task.due) row.textContent += ` · Due ${dateFormat.format(new Date(task.due))}`;
     if (task.done) row.textContent += ' (completed)';
     sample.append(row);
   }
@@ -463,4 +558,34 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) refreshTasks();
 });
 
+function refreshDay() {
+  clearTimeout(midnightTimer);
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  midnightTimer = setTimeout(refreshDay, Math.max(100, midnight - Date.now()));
+  const current = localDay();
+  if (today === current) return;
+  // The editor uses its original row to detect changes from another tab.
+  if (dialog.open) {
+    dialog.addEventListener('close', refreshDay, { once: true });
+    return;
+  }
+  today = current;
+  tomorrow = localDay(1);
+  if (!tasks.some(task => task.due)) return;
+  const focused = document.activeElement;
+  const row = focused.closest('#list li');
+  const position = Array.from(list.children).indexOf(row);
+  render();
+  if (row) {
+    let control = 'input';
+    if (focused.matches('.edit')) control = '.edit';
+    if (focused.matches('.delete')) control = '.delete';
+    focusRow(position, control);
+  }
+}
+
+window.addEventListener('focus', refreshDay);
+window.addEventListener('pageshow', refreshDay);
+refreshDay();
 render();

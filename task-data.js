@@ -5,6 +5,16 @@ function searchText(text) {
     .normalize('NFC');
 }
 
+// Match the calendar days accepted by the date fields. Date.parse alone
+// silently moves dates such as February 30 into the following month.
+function validDueDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) {
+    return false;
+  }
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 function readTasks(saved) {
   if (saved === null) {
     return [
@@ -15,7 +25,8 @@ function readTasks(saved) {
 
   const items = JSON.parse(saved);
   const valid = Array.isArray(items) && items.every(item =>
-    typeof item?.title === 'string' && item.title.trim() && typeof item.done === 'boolean'
+    typeof item?.title === 'string' && item.title.trim() && typeof item.done === 'boolean' &&
+    (item.due === undefined || validDueDate(item.due))
   );
   if (!valid) throw new TypeError('Invalid task list');
   return items;
