@@ -25,6 +25,8 @@
 
 ### To-do list
 
+- Added **Calendar file** to **Export checklist** when the current view has active tasks with due dates. Review events in date order and choose **Save .ics** to download `deadlines.ics`. The file includes all matching deadlines, even beyond the first 100. Tasks with the same date keep their list order.
+- Each task becomes an all-day event marked as free. The file keeps the date you chose, including leap days. It’s a one-time copy. Later edits won’t sync and importing again can create duplicates.
 - Added **Pick tasks** to **Backups**. Choose a JSON backup, search for missing tasks and use **Add selected** to append them in file order. Selections stay checked across searches. **Select matches** includes results beyond the first 100 rows. **Undo** removes the group in one step.
 - Recovery compares the whole list by exact title and due date. It matches identical copies first, then keeps your current completion state for remaining matches. If your list has one copy and the backup has two, you can recover the extra copy. A different date or spelling counts as a separate task.
 - Changing files or receiving a newer list from another tab clears the selection. If saving fails, the current list and selection stay intact. **Full restore** still replaces the entire list and is the only option when saved data is unreadable.
@@ -72,6 +74,24 @@ All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, i
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
+
+#### Exporting deadlines
+
+Opened `index.html` directly in Chromium 161 with the browser time zone set to Los Angeles. The [export checks](tests/checklist.spec.js) cover filtered lists, duplicate tasks, long Unicode titles and changes in another tab.
+
+1. Choose **Paste list**, enable **Read dates** and add these lines.
+
+   ```text
+   Catch the ferry (due 2028-03-02)
+   Book Café Luna (due 2028-02-29)
+   Pack lunch
+   - [x] Get tickets (due 2028-02-28)
+   Check the tide (due 2028-03-02)
+   ```
+
+2. Type `Draft` in **New task**. Open **Export checklist** with Enter. From **Copy**, press Shift+Tab five times to reach **Checklist**, then Right Arrow to select **Calendar file**. The preview showed the café on February 29, then the ferry and tide on March 2.
+3. Press Tab twice and Enter on **Save .ics**. The downloaded file contained those three dates and titles in preview order. Escape returned focus to **Export checklist** and kept the draft. No calendar account was used.
+4. Inspected light and dark screenshots at 320, 390 and 1366 pixels. At 320 × 568 pixels with 105 events, changing the list in another tab left the warning and save button visible together. **Show more events** moved focus to event 101.
 
 #### Recovering individual tasks
 

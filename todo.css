@@ -1312,7 +1312,7 @@ dialog .cases label {
   font-size: 14px;
 }
 
-#plan-more, #recover-more {
+#plan-more, #recover-more, #event-more {
   margin: 8px;
   color: var(--blue);
   text-decoration: underline;
@@ -1396,7 +1396,7 @@ dialog .cases label {
   color: var(--ink);
 }
 
-.paste-preview label:has(input), #checklist label:not([hidden]) {
+.paste-preview label:has(input), #text-file label:not([hidden]) {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1418,10 +1418,61 @@ dialog input[type="checkbox"] {
   font-size: clamp(24px, 6vw, 30px);
 }
 
-#checklist p, #checklist label {
+#checklist p, #text-file label {
   color: var(--text);
   font-size: 14px;
   text-wrap: balance;
+}
+
+#export-format:not([hidden]) + #checklist-summary {
+  margin-block: 14px 4px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+#calendar-file .plan-options {
+  margin-block: 12px;
+  max-height: min(32dvh, 240px);
+}
+
+#calendar-file li {
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  gap: 10px;
+  padding: 12px 4px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+#calendar-file li + li {
+  border-top: 1px solid var(--line);
+}
+
+#calendar-file li:focus-visible {
+  outline-offset: -3px;
+}
+
+#checklist-change:not([hidden]) + #calendar-file .plan-options {
+  max-height: clamp(94px, 32dvh - 60px, 240px);
+}
+
+#checklist-change:not([hidden]) {
+  margin-bottom: 6px;
+}
+
+#calendar-file time {
+  align-self: start;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: var(--tint);
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+#save-calendar {
+  margin: 16px 0 0 auto;
 }
 
 #checklist textarea {

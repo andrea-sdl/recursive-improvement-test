@@ -258,6 +258,11 @@ function render() {
   planButton.disabled = !matchingTasks.some(task => !task.done);
   if (planner.open) invalidatePlan();
   exportButton.disabled = matchingTasks.length === 0;
+  if (matchingTasks.some(task => task.due && !task.done)) {
+    exportButton.title = 'Export checklist or calendar file';
+  } else {
+    exportButton.title = 'Export checklist';
+  }
   if (checklist.open) document.querySelector('#checklist-change').hidden = false;
   clearButton.hidden = dateView;
   clearButton.disabled = done === 0;
