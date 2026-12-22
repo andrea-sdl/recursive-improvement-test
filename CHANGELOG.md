@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-22, nineteenth round
+
+This round is about reading longer posts, and about photos that say more than they should. The pages were tried in Chromium, at the size of a phone and of a laptop, but not in Safari or Firefox.
+
+### Added
+
+- **Notes open where they are mentioned.** Pressing the number of a note shows it right there, in the colours of the post. Escape or a press anywhere else closes it. Before, the page jumped to the list under the text and you had to find your way back. The list is still there, and without scripts the number still leads to it. It is a small new script, `notes.js`, which only posts with notes load.
+- **Continue where you left off.** When someone leaves a longer post halfway, the home page has a link that opens it at that place, with an × to forget it. The post offers the same above its text. It is kept in the reader's browser, like the posts they have read, and goes once they reach the end. `read.js` remembers the place and the new `resume.js` puts the link on the home page.
+- **The build names photos that say where they were taken**, under "Worth a look". The original of a photo is online with the rest of the folder, so anyone could find out where you live from a picture taken at home. It looks at the photos your posts use, and doesn't change them or stop the build.
+- Tests for all of these.
+
+### Changed
+
+- `index.html` loads `resume.js`. Both new scripts are also kept for when there is no connection.
+- The post about the to-do list says that the place in a post is remembered too. The one about writing posts and the README explain the rest.
+
+### Fixed
+
+- Pressing the number of a note could mark the post as read, because the list of notes is next to the end of the post.
+
 ## 2026-12-22, eighteenth round
 
 This round is about having no connection, as on a train, and about All posts on a phone. A real browser could be started again, so the changes of the seventeenth round were tried in one too, and work.

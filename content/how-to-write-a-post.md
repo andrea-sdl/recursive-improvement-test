@@ -50,7 +50,7 @@ With three headings or more, the post also shows a list of its sections: beside 
 
 Lists, tables and task lists work too. So do notes[^note], for things that would get in the way of the sentence.
 
-[^note]: This one is written as `notes[^note]` in the text, and as `[^note]: This one is…` on a line of its own. The name can be any word. Readers see numbers.
+[^note]: This one is written as `notes[^note]` in the text, and as `[^note]: This one is…` on a line of its own. The name can be any word. Readers see numbers, and pressing one opens the note right there.
 
 Something that should stand apart starts with a word in square brackets. The words can be `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`, and the last two are filled with colour:
 
@@ -96,7 +96,7 @@ Pictures on lines that follow each other, with no empty line between them, are s
 
 Readers can press a wide picture to see it as large as their screen, and go from there to the others in the post. A picture that is a link leads where you say instead.
 
-Photos can go in straight from a camera or a phone. The build makes smaller copies of the large ones, and readers get the copy that suits their screen. The copies don't say where and when the photo was taken. The original still does if the camera noted it, and it is online with the rest of the folder, so take that out first if it should stay private.
+Photos can go in straight from a camera or a phone. The build makes smaller copies of the large ones, and readers get the copy that suits their screen. The copies don't say where and when the photo was taken. The original still does if the camera noted it, and it is online with the rest of the folder, so take that out first if it should stay private. The build names the photos that say where they were taken.
 
 The first picture is also the one that messaging apps and social networks can show next to a link to the post. A post without pictures is shown with its cover.
 

@@ -464,6 +464,46 @@
       text-wrap: pretty;
     }
 
+    /* The post that was left halfway. Added by resume.js. */
+    .resume {
+      display: flex;
+      align-items: center;
+      grid-column: 1 / -1;
+      max-width: none;
+      /* Clear of the letters of the title that hang down. */
+      margin-top: clamp(0rem, 2vw, 1.75rem);
+
+      a {
+        font-weight: 700;
+        text-underline-offset: 0.25em;
+
+        &:hover {
+          text-decoration-thickness: 2px;
+        }
+      }
+
+      button {
+        flex: none;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover {
+          background: var(--ink, var(--text));
+          color: var(--ground, var(--paper));
+        }
+
+        &:focus-visible {
+          outline-offset: -3px;
+        }
+      }
+    }
+
     @media (width < 48rem) {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -2108,6 +2148,59 @@
       }
     }
 
+    /* A note next to its number in the text. Added by notes.js. */
+    .note-box {
+      /* Along the bottom of the screen, for browsers that can't put it there. */
+      inset: auto 0 0;
+      width: auto;
+      max-width: 26rem;
+      max-height: 50svh;
+      margin: 0.5rem;
+      padding: 1rem 1.25rem;
+      border: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font: 1rem/1.55 var(--ui);
+      overflow-y: auto;
+
+      @supports (position-area: bottom) {
+        position-anchor: --note;
+        inset: auto;
+        width: max-content;
+        max-width: min(26rem, 100vw - 2 * var(--gutter));
+        margin: 0.35rem var(--gutter);
+        position-area: bottom span-all;
+        position-try-fallbacks: flip-block;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      &:focus-visible {
+        outline: 0;
+      }
+
+      /* Themes with high contrast leave out the backgrounds. */
+      @media (forced-colors: active) {
+        border: 2px solid;
+      }
+    }
+
+    /* Leads to where the reader stopped the last time. Added by read.js. */
+    .go-on {
+      font: 1.0625rem/1.5 var(--ui);
+
+      button {
+        color: var(--link);
+      }
+    }
+
+    /* A block that was gone on from gets the keyboard, and needs no ring for that. */
+    > [tabindex="-1"]:focus {
+      outline: 0;
+    }
+
     /* The note, or the place in the text, that a link just led to. */
     :is(.notes li, .mark a):target {
       background: var(--line);
@@ -2292,6 +2385,8 @@ html:has(.enlarged[open]) {
   .related,
   .similar,
   .mentions,
+  .go-on,
+  .resume,
   .code button,
   .drawing {
     display: none;

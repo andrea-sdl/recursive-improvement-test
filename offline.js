@@ -24,6 +24,8 @@ const ALWAYS = [
   "shared.js",
   "archive.js",
   "read.js",
+  "resume.js",
+  "notes.js",
   "copy.js",
   "enlarge.js",
   "saved.js",

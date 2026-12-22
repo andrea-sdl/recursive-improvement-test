@@ -18,11 +18,11 @@ Closing the page is fine, and so is restarting the computer. If the blog is open
 
 The list also opens without a connection. Once the blog is online, the browser keeps a copy of the home page, the list of all posts and the posts you have opened, up to 300 files. When a page has no copy, you see the posts that you can still read. The copies are on your device and nowhere else.
 
-The blog also notes which posts you have read to the end, in the same place and just as privately. [All posts](index.html) marks them, and can leave them out.
+The blog also notes which posts you have read to the end, in the same place and just as privately. [All posts](index.html) marks them, and can leave them out. When you leave a longer post halfway, it notes the place too. The home page then has a link that takes you back there, and the post itself offers the same. The × next to the link forgets the place.
 
 ## What makes it forget
 
-Clearing the browser's site data empties the list, brings back the two items it started with, forgets which posts you have read and removes the copies of the pages. A private window forgets everything when it closes. A different browser or device starts its own list.
+Clearing the browser's site data empties the list, brings back the two items it started with, forgets which posts you have read and where you left off, and removes the copies of the pages. A private window forgets everything when it closes. A different browser or device starts its own list.
 
 Safari also empties it when you use it for seven days without coming back to the blog. That doesn't happen to a blog you have added to the home screen of an iPhone or iPad, or to the Dock of a Mac. There it opens like an app and has a list of its own, so take your items along as described below.
 

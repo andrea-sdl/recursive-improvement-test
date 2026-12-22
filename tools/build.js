@@ -667,6 +667,7 @@ function postPage(site, post, { parts, before, after, related, mentions }) {
       `<script src="../read.js" defer></script>\n` +
       (post.html.includes('<div class="code">') ? `<script src="../copy.js" defer></script>\n` : "") +
       (post.html.includes('<a class="enlarge"') ? `<script src="../enlarge.js" defer></script>\n` : "") +
+      (post.html.includes('<section class="notes"') ? `<script src="../notes.js" defer></script>\n` : "") +
       barColour(post) +
       ownStylesheet(post),
     body: `<main id="page_content">
@@ -940,6 +941,38 @@ export function doubts(posts, names, today) {
   return found;
 }
 
+/**
+ * Whether a picture says where it was taken. Cameras and phones write that into
+ * the file, in one of two ways or both: as numbers (Exif) or as text (XMP).
+ */
+export function tellsPlace(bytes) {
+  const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+  if (file.includes("GPSLatitude")) return true;
+  // How JPEG, PNG and WebP start the part with the numbers, and how far on they are.
+  for (const [name, skip] of [["Exif\0\0", 6], ["eXIf", 4], ["EXIF", 8]]) {
+    const start = file.indexOf(name, 0, "latin1") + skip;
+    if (start < skip) continue;
+    const order = file.toString("latin1", start, start + 2);
+    if (order !== "II" && order !== "MM") continue;
+    const short = (at) => (order === "II" ? file.readUInt16LE(at) : file.readUInt16BE(at));
+    const long = (at) => (order === "II" ? file.readUInt32LE(at) : file.readUInt32BE(at));
+    /** Where the value of a setting is, in a list that starts at a place in the file. */
+    const find = (list, setting) => {
+      for (let i = 0; i < short(list); i++) if (short(list + 2 + i * 12) === setting) return start + long(list + 10 + i * 12);
+      return 0;
+    };
+    try {
+      const place = find(start + long(start + 4), 0x8825);
+      const latitude = place && find(place, 2);
+      // Degrees, minutes and seconds, as fractions. Some cameras write zeros when they don't know.
+      if (latitude && [0, 8, 16].some((step) => long(latitude + step) > 0)) return true;
+    } catch {
+      // It says that it goes on after the end of the file.
+    }
+  }
+  return false;
+}
+
 /** Whether a PNG or WebP picture moves. A copy would only have its first frame. */
 function isAnimated(bytes) {
   // Both formats say so near the start of the file.
@@ -1134,13 +1167,15 @@ export async function readPosts() {
 export async function pages({ drafts = false, warn = () => {}, takeCovers = () => new Set() } = {}) {
   const { posts: all, names } = await readPosts();
   const posts = all.filter((post) => drafts || !post.draft);
-  warn(doubts(posts, names, Temporal.Now.plainDateISO().toString()));
+  const found = doubts(posts, names, Temporal.Now.plainDateISO().toString());
   const copies = new Map();
+  const placed = new Set();
   const look = async (path) => {
     // Vector pictures and anything else Bun can't read are left as they are.
     try {
       const bytes = await Bun.file(join(root, path)).bytes();
       const about = await new Bun.Image(bytes).metadata();
+      if (tellsPlace(bytes)) placed.add(path);
       const smaller = copiesOf(path, bytes, about);
       for (const { path: copy, width } of smaller) copies.set(copy, () => shrink(join(root, path), width));
       return { ...about, copies: smaller };
@@ -1149,6 +1184,8 @@ export async function pages({ drafts = false, warn = () => {}, takeCovers = () =
     }
   };
   for (const post of posts) post.html = await preparePictures(post, look);
+  for (const path of [...placed].sort()) found.push(`${path}: says where it was taken, and anyone can download it. Take the location out with a photo app if it should stay private`);
+  warn(found);
 
   const site = await Bun.file(join(root, "site.json")).json();
   const covers = new Map();

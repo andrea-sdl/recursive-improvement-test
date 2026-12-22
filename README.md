@@ -33,7 +33,7 @@ Text goes here.
 
 Link to another post by its file name, `[like this](my-first-post.md)`. Pictures go in a folder called `images`: `![What it shows](../images/picture.jpg "Optional caption")`. On lines that follow each other, they are shown side by side. For a picture that is only decoration, write `<img src="../images/picture.jpg" alt="" role="presentation">`, so the build doesn't ask for a description.
 
-The build makes smaller WebP copies of large pictures in `posts/pictures`, and the pages use those. Pressing a picture that is at least 800 pixels wide opens its largest copy, up to 2560 pixels wide. Commit them with the rest. They leave out where and when a photo was taken, but the originals in `images` are published too and still have it. Moving pictures, vector ones and those under 100 KB are used as they are.
+The build makes smaller WebP copies of large pictures in `posts/pictures`, and the pages use those. Pressing a picture that is at least 800 pixels wide opens its largest copy, up to 2560 pixels wide. Commit them with the rest. They leave out where and when a photo was taken, but the originals in `images` are published too and still have it. The build names the ones in your posts that say where they were taken. Moving pictures, vector ones and those under 100 KB are used as they are.
 
 Once the site has an address, the first picture in a post is also the one other sites show next to a link to it. For a post without one, the build takes a picture of its cover and puts it in `posts/covers`. Commit those too. It needs Chrome, Chromium or Edge for this. Without one it says so, and links to those posts are shown without a picture. To make them all again, for example after changing the covers in `styles.css`, delete the folder and build.
 
@@ -49,7 +49,7 @@ Straight quotes, `--` and `...` are set as curly quotes, dashes and an ellipsis,
 
 Comments, `<!-- like this -->`, are left out of the page.
 
-For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other.
+For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other. Pressing the number opens the note next to it, and all notes are listed under the text as well.
 
 The top of the home page has the design and the colours of the newest post, so it changes each time you publish one.
 
@@ -77,7 +77,7 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | --- | --- |
 | `bun run new "Title"` | Starts a post. `--name my-file` picks the file name |
 | `bun run dev` | Shows the site at `localhost:3000`, drafts included, reloads when you save, and says what is wrong if a post has a mistake. It writes no files |
-| `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit. It also lists what may be a mistake: a date still to come, a picture without a description, a file in `content` that isn't a post |
+| `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit. It also lists what may be a mistake: a date still to come, a picture without a description, a photo that says where it was taken, a file in `content` that isn't a post |
 | `bun run check` | Fails if the written pages are out of date |
 | `bun run links` | Tries every link to another site and lists the ones that are gone or have moved. It needs a connection, and changes nothing |
 | `bun test` | Runs the tests. Some need Chrome, Chromium or Edge and are skipped without it. `BUN_CHROME_PATH` says where the browser is, if Bun doesn't find it |
@@ -90,7 +90,8 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `content/` | Yes, these are the posts and their own stylesheets |
 | `site.json` | Yes: name, description and address of the site |
 | `styles.css`, `todo.css` | Yes. The typefaces, palettes and breaks of the designs are at the top of `styles.css`, and their covers are under "How each design lays out its cover" |
-| `todo.js`, `archive.js`, `read.js`, `copy.js`, `enlarge.js` | Yes: the to-do list, the All posts page, what marks a post as read, the button that copies code, and what shows a picture up close |
+| `todo.js`, `archive.js`, `copy.js`, `enlarge.js`, `notes.js` | Yes: the to-do list, the All posts page, the button that copies code, what shows a picture up close, and what opens a note where it is mentioned |
+| `read.js`, `resume.js` | Yes: what remembers in the reader's browser which posts were read and where they left off, and the link on the home page that leads back there |
 | `offline.js`, `saved.js` | Yes: what keeps copies of the pages for when there is no connection, and what lists them |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
 | `tools/` | Yes: the build, how code and words are set, the pictures of covers, the check of links to other sites, the local server with its panel of looks, and the command that starts a post |

@@ -43,6 +43,13 @@ withPictures.html = await preparePictures(withPictures, (path) => ({ width: path
 files.set("posts/with-pictures.html", render({ site, home, posts: [withPictures] }).get("posts/with-pictures.html"));
 for (const name of ["one", "two", "small"]) files.set(`images/${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="teal"/></svg>`);
 
+// Notes near the edges of the text, one of which mentions another. One post reads from the right.
+const noted = `One[^a] ${"and more words ".repeat(12)}two[^b].\n\n${"Long text. ".repeat(900)}\n\n[^a]: Some *words* with [a link](note-1.html) in them, ${"and more ".repeat(9)}.\n[^b]: See the first[^a].`;
+for (const [slug, language] of [["with-notes", "it"], ["with-notes-ar", "ar"]]) {
+  const page = post(slug, "2015-01-01", `design: rose\nlanguage: ${language}`, noted);
+  files.set(`posts/${slug}.html`, render({ site, home, posts: [page] }).get(`posts/${slug}.html`));
+}
+
 // Posts in other alphabets, one in each design. On their own, like the ones above.
 const words = { ar: "البحر والمدن القديمة", ja: "港の朝と古い地図を持って歩いた日" };
 const abroad = designNames.flatMap((design) => Object.entries(words).map(([language, title]) =>
@@ -301,6 +308,79 @@ describe.skipIf(missing)("posts that were read", () => {
       await page.run(`localStorage.setItem("read", ${JSON.stringify(saved)})`);
       await go(page, "posts/index.html");
       expect(await page.run(`return ${shown} + " " + ${marked}.length`), saved).toBe("9 0");
+    }
+    await page.run("localStorage.clear()");
+  });
+});
+
+describe.skipIf(missing)("a post that was left halfway", () => {
+  const go = (page, path) => page.view.navigate(new URL(path, server.url).href);
+  const begun = (page) => page.run(`return JSON.parse(localStorage.getItem("begun") ?? "[]").map(({ slug }) => slug)`);
+  /** The words at the line where people read, and how far down the page is. */
+  const place = (page) => page.run(`const parts = [...document.querySelectorAll(".prose > :is(h2, p:not(.go-on))")];
+    return parts.findLastIndex((part) => part.getBoundingClientRect().top <= innerHeight / 4 + 1)`);
+  const offered = `document.querySelector(".go-on button")`;
+
+  test("opens where the reader stopped, from the home page and from the post", async () => {
+    for (const width of [390, 1280]) {
+      using page = await open("posts/the-cat.html", { width });
+      await page.run("localStorage.clear()");
+      // Looking at the top isn't reading.
+      await go(page, "index.html");
+      expect(await begun(page)).toEqual([]);
+      expect(await page.run(`return document.querySelector(".resume")`)).toBe(null);
+
+      await go(page, "posts/the-cat.html");
+      expect(await page.run(`return ${offered}`)).toBe(null);
+      await page.run(`document.getElementById("two").nextElementSibling.scrollIntoView({ block: "start", behavior: "instant" }); scrollBy({ top: 300, behavior: "instant" })`);
+      const stopped = await page.run("return scrollY");
+      const part = await place(page);
+      expect(part).toBe(3);
+      await go(page, "index.html");
+      expect(await begun(page)).toEqual(["the-cat"]);
+      expect(await page.run(`return document.querySelector(".resume span").textContent`)).toBe("Continue reading the cat");
+      expect(await page.run("return document.documentElement.scrollWidth - innerWidth")).toBeLessThanOrEqual(0);
+
+      await page.run(`document.querySelector(".resume a").click()`);
+      await page.until(`location.pathname.endsWith("/the-cat.html") && scrollY > 0`);
+      expect(await page.run("return location.hash")).toBe("");
+      expect(Math.abs((await page.run("return scrollY")) - stopped)).toBeLessThan(5);
+
+      // The top was all that was seen this time, which changes nothing.
+      await go(page, "posts/note-1.html");
+      await go(page, "posts/the-cat.html");
+      await page.until(offered);
+      await go(page, "posts/note-1.html");
+      await go(page, "posts/the-cat.html");
+      await page.run(`${offered}.click()`);
+      expect(await place(page)).toBe(part);
+      expect(await page.run(`return ${offered}`)).toBe(null);
+
+      // Read to the end, there is nothing to go on with.
+      await page.run(`document.querySelector(".similar").scrollIntoView({ behavior: "instant" })`);
+      await page.until(`localStorage.getItem("begun") === "[]"`);
+      await go(page, "index.html");
+      expect(await begun(page)).toEqual([]);
+      expect(await page.run(`return document.querySelector(".resume")`)).toBe(null);
+    }
+  });
+
+  test("can be forgotten, and unreadable places do no harm", async () => {
+    using page = await open("index.html");
+    const one = { slug: "the-cat", title: "<b>The cat</b>", lang: "", part: 3, into: 0.5 };
+    await page.run(`localStorage.setItem("begun", ${JSON.stringify(JSON.stringify([one, { ...one, slug: "note-1" }]))})`);
+    await go(page, "index.html");
+    expect(await page.run(`return document.querySelector(".resume a").textContent`)).toBe("<b>The cat</b>");
+    await page.run(`document.querySelector(".resume button").click()`);
+    expect(await begun(page)).toEqual(["note-1"]);
+    expect(await page.run(`return document.querySelector(".resume")`)).toBe(null);
+
+    for (const saved of ["{", "null", "[null]", '[{"slug":"../x","title":"a"}]', '[{"slug":"the-cat","part":99,"into":0}]']) {
+      await page.run(`localStorage.setItem("begun", ${JSON.stringify(saved)})`);
+      await go(page, "index.html");
+      expect(await page.run(`return document.querySelector(".resume") === null && document.querySelectorAll(".todo-edit").length`), saved).toBe(2);
+      await go(page, "posts/the-cat.html#go_on");
+      expect(await page.run(`return scrollY || ${offered}`), saved).toBe(null);
     }
     await page.run("localStorage.clear()");
   });
@@ -613,6 +693,48 @@ describe.skipIf(missing)("inside a post", () => {
 
     using other = await open("posts/note-1.html");
     expect(await other.run(`return document.querySelectorAll('.code, [src*="copy.js"]').length`)).toBe(0);
+  });
+
+  test("a note opens where it is mentioned, with the keyboard too", async () => {
+    for (const slug of ["with-notes", "with-notes-ar"]) {
+      for (const width of [360, 1280]) {
+        using page = await open(`posts/${slug}.html`, { width, height: 740 });
+        const isOpen = () => page.run(`return document.querySelector(".note-box").matches(":popover-open")`);
+        const words = () => page.run(`return document.querySelector(".note-box").textContent.trim()`);
+        const before = await page.run("localStorage.clear(); return scrollY");
+        for (const [number, start] of [[1, "Some words"], [2, "See the first"]]) {
+          await page.run(`document.getElementById("mark_${number}").focus({ preventScroll: true })`);
+          await page.view.press("Enter");
+          expect(await isOpen()).toBe(true);
+          expect(await words()).toStartWith(start);
+          expect(await words()).not.toContain("Back");
+          // Right at the number, and all of it on the screen.
+          const box = await page.run(`const note = document.querySelector(".note-box").getBoundingClientRect(); const mark = document.getElementById("mark_${number}").getBoundingClientRect();
+            return { left: note.left, right: innerWidth - note.right, away: Math.max(note.top - mark.bottom, mark.top - note.bottom) }`);
+          expect(box.left, `${slug} ${width}`).toBeGreaterThanOrEqual(0);
+          expect(box.right, `${slug} ${width}`).toBeGreaterThanOrEqual(0);
+          expect(box.away).toBeWithin(-1, 24);
+          if (number === 1) await page.view.press("Escape");
+          expect(await isOpen()).toBe(number === 2);
+          if (number === 1) expect(await page.run("return document.activeElement.id")).toBe("mark_1");
+        }
+        // The second one mentions the first.
+        await page.run(`document.querySelector(".note-box .mark a").click()`);
+        expect(await words()).toStartWith("Some words");
+        expect(await isOpen()).toBe(true);
+        await page.view.press("Escape");
+        // The page stayed where it was, so nothing was taken for read.
+        expect(await page.run(`return scrollY + "|" + localStorage.getItem("read")`)).toBe(`${before}|null`);
+        // A press on the number opens the note, and another one closes it.
+        await page.view.click("#mark_1");
+        expect(await isOpen()).toBe(true);
+        await page.view.click("#mark_1");
+        expect(await isOpen()).toBe(false);
+        expect(await page.run(`return document.querySelectorAll("#note_1, #mark_1").length`)).toBe(2);
+      }
+    }
+    using other = await open("posts/note-1.html");
+    expect(await other.run(`return document.querySelectorAll('.note-box, [src*="notes.js"]').length`)).toBe(0);
   });
 
   test("wide pictures open up close, with the keyboard too", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { aroundOf, brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, doubts, fillHome, mentionsOf, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
+import { aroundOf, brokenLinks, byNewest, coloursOf, contrast, copiesOf, coverPicture, doubts, fillHome, mentionsOf, parsePost, preparePictures, relatedTo, render, tellsPlace, titleHtml, topicsOf } from "../tools/build.js";
 import { setCode } from "../tools/code.js";
 import { linksOut, report, tryLinks } from "../tools/links.js";
 import { slugOf, starter } from "../tools/new.js";
@@ -823,6 +823,42 @@ describe("HTML in a post", () => {
 });
 
 describe("what may be a mistake", () => {
+  test("finds out whether a photo says where it was taken", () => {
+    // The smallest file that does: a list with one line that leads to the list about the place.
+    const photo = (order, latitude, before, tag = 0x8825) => {
+      const bytes = Buffer.alloc(80);
+      const [short, long] = order === "II" ? ["writeUInt16LE", "writeUInt32LE"] : ["writeUInt16BE", "writeUInt32BE"];
+      bytes.write(order);
+      bytes[long](8, 4);
+      bytes[short](1, 8);
+      bytes[short](tag, 10);
+      bytes[long](26, 18);
+      bytes[short](1, 26);
+      bytes[short](2, 28);
+      bytes[long](44, 36);
+      latitude.forEach((number, i) => {
+        bytes[long](number, 44 + i * 8);
+        bytes[long](1, 48 + i * 8);
+      });
+      return new Uint8Array(Buffer.concat([Buffer.from(before, "latin1"), bytes]));
+    };
+    const starts = ["\xff\xd8\xff\xe1..Exif\0\0", "\x89PNG....eXIf", "RIFF....WEBPEXIF...."];
+    for (const order of ["II", "MM"]) {
+      for (const start of starts) {
+        expect(tellsPlace(photo(order, [41, 53, 24], start)), start).toBe(true);
+        // On the equator.
+        expect(tellsPlace(photo(order, [0, 0, 3], start)), start).toBe(true);
+        // Not known, about something else, or cut off.
+        expect(tellsPlace(photo(order, [0, 0, 0], start)), start).toBe(false);
+        expect(tellsPlace(photo(order, [41, 53, 24], start, 0x8769)), start).toBe(false);
+        expect(tellsPlace(photo(order, [41, 53, 24], start).slice(0, -60)), start).toBe(false);
+      }
+    }
+    expect(tellsPlace(new TextEncoder().encode('<x:xmpmeta exif:GPSLatitude="41,53.4N">'))).toBe(true);
+    expect(tellsPlace(new TextEncoder().encode("Exif and nothing else"))).toBe(false);
+    expect(tellsPlace(new Uint8Array())).toBe(false);
+  });
+
   test("is a date to come, a picture without a description or a file that isn't a post", () => {
     const posts = [
       post("later", { date: "2027-01-01" }),
