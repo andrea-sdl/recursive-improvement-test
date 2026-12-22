@@ -58,6 +58,8 @@ For a post that should look like nothing else, put a stylesheet next to it with 
 
 Nobody draws the covers by hand. Each one is worked out from the post's file name when the site is built, so two posts with the same design still get different drawings, and rebuilding never changes them. Some come out large and bold, others small and fine.
 
+They move as the page scrolls, each design in its own way. Waves flow, the sun sets behind the ridges, and the long rope is pulled out. Scroll back up to see the ones of `harbor`. They keep still while you read, and don't move at all if your device is set to reduce motion.
+
 They are part of the page itself, so there are no image files to download.
 
 ## The type

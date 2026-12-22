@@ -2,8 +2,9 @@
 
 /* The designs. A post picks one with "design:" in its front matter.
    To add one: colours, typeface and "--rule" here, three more sets of colours
-   below, a drawing in shared.js, and if it should have one, a cover of its own
-   under "How each design lays out its cover".
+   below, a drawing in shared.js, and if it should have them, a movement under
+   "How each drawing moves" and a cover of its own under "How each design lays
+   out its cover".
    "--rule" is the shape that repeats in a break between two parts of the text. */
 
 [data-design="harbor"] {
@@ -236,6 +237,55 @@
 ::view-transition-group(*) {
   animation-duration: 0.4s;
   animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+/* What the parts of a drawing do, from rest to the end of their way. */
+@keyframes flow {
+  to {
+    translate: var(--by);
+  }
+}
+
+@keyframes sink {
+  to {
+    translate: 0 var(--by);
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 180deg;
+  }
+}
+
+@keyframes grow {
+  to {
+    scale: var(--to);
+  }
+}
+
+@keyframes stretch {
+  to {
+    scale: 1 var(--to);
+  }
+}
+
+@keyframes swell {
+  to {
+    stroke-width: 10px;
+  }
+}
+
+@keyframes pull {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
 }
 
 @layer base {
@@ -515,6 +565,96 @@
     }
   }
 
+  /* How each drawing moves. A band's drawing comes to rest by the time the whole
+     band is on screen, and the one of a cover sets off when the cover scrolls
+     away. It follows the scrolling, with no script and no clock, so nothing
+     moves while someone reads. Browsers that can't do this show it at rest. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .band,
+      .cover {
+        view-timeline: --passing;
+      }
+
+      /* Weaker than the names below, which would be reset otherwise. */
+      :where(.band, .cover) :where(.drawing *) {
+        animation: auto linear reverse both;
+        animation-timeline: --passing;
+        animation-range: entry;
+      }
+
+      :where(.cover) :where(.drawing *) {
+        animation-direction: normal;
+        animation-range: exit;
+      }
+
+      /* harbor: the waves flow, the near ones faster. */
+      .drawing .wave {
+        animation-name: flow;
+      }
+
+      /* citrus: the coloured quarters turn on the spot. */
+      .drawing .quarter {
+        animation-name: turn;
+      }
+
+      /* moss: the rings grow, and the heart more so. */
+      .drawing :is(.rings, .heart) {
+        --to: 1.35;
+
+        animation-name: grow;
+      }
+
+      .drawing .heart {
+        --to: 1.9;
+      }
+
+      /* signal: some bars get shorter and others longer. */
+      .drawing :is(.standing, .hanging) {
+        --to: 0.5;
+
+        animation-name: stretch;
+      }
+
+      .drawing .hanging {
+        --to: 1.4;
+      }
+
+      /* lilac: the dots swell. */
+      .drawing .dots {
+        animation-name: swell;
+      }
+
+      /* ice: the sun sets, and the far ridges sink behind the near ones.
+         cocoa: the scales fan out. */
+      .drawing :is(.sun, .ridge, .scales) {
+        animation-name: sink;
+      }
+
+      .drawing .sun {
+        --by: 170px;
+      }
+
+      /* rose: the long rope is pulled out. */
+      .drawing .rope {
+        animation-name: pull;
+      }
+    }
+  }
+
+  .drawing .quarter {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .drawing .standing {
+    transform-origin: 0 100%;
+  }
+
+  .drawing .hanging {
+    transform-origin: 0 0;
+  }
+
   .more {
     display: block;
     padding: 1.75rem var(--gutter);
@@ -664,6 +804,24 @@
     }
   }
 
+  .button {
+    min-height: 3rem;
+    padding: 0.5rem 1.75rem;
+    border: 0;
+    background: var(--text);
+    color: var(--paper);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in oklab, var(--text) 82%, var(--paper));
+    }
+
+    &:focus-visible {
+      outline-color: var(--text);
+    }
+  }
+
   .field {
     display: grid;
     gap: 0.35rem;
@@ -683,6 +841,48 @@
 
       &[aria-invalid="true"] {
         border-color: var(--error);
+      }
+    }
+  }
+
+  /* On the home page and the "page not found" page. It opens All posts. */
+  .search {
+    display: flex;
+    align-items: end;
+    gap: 0.75rem;
+
+    .field {
+      flex: 0 1 26rem;
+      min-width: 0;
+    }
+
+    .bands > & {
+      padding: clamp(2.5rem, 5vw, 4rem) var(--gutter) 0;
+    }
+
+    /* On a cover it takes the colours of the design. */
+    .cover & {
+      margin-top: 0.75rem;
+
+      .field > span {
+        color: inherit;
+      }
+
+      input {
+        border-color: currentColor;
+      }
+
+      .button {
+        background: var(--ink);
+        color: var(--ground);
+
+        &:hover {
+          background: color-mix(in oklab, var(--ink) 82%, var(--ground));
+        }
+
+        &:focus-visible {
+          outline-color: var(--ink);
+        }
       }
     }
   }

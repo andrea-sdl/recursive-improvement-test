@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-22, twelfth round
+
+This round is about the drawings, which had never moved, and about places where a reader had no way to search or subscribe.
+
+### Added
+
+- **Drawings that move as the page scrolls**, each design in its own way: the waves of `harbor` flow, the coloured quarters of `citrus` turn, the rings of `moss` grow, the bars of `signal` change height, the dots of `lilac` swell, the sun of `ice` sets, the long rope of `rose` is pulled out and the scales of `cocoa` fan out. On the home page and under a post, a drawing comes to rest by the time its whole band is on screen. On a post, it sets off when the cover scrolls away. It is done in CSS with no script. Nothing moves while someone reads, or at all on a device set to reduce motion. Browsers without scroll-driven animations show the drawings still.
+- **Search on the home page**, next to the designs and topics, once there are more than six posts. It opens All posts with the matches.
+- **Search on the "page not found" page**, for someone who followed an old link.
+- **A link to the RSS feed** at the top of every page, once the site has an address. Before, only feed readers could find it.
+- Tests for all of these. The movement of every design is tested in a real browser.
+
+### Changed
+
+- `index.html` has two new comments in its menu, `nav:start` and `nav:end`, where the build puts the link to the feed. The build stops if they are missing.
+- The looks of the buttons moved from `todo.css` to `styles.css`, because other pages have one now.
+- The drawings are the same as before when they are at rest. They were compared with the old ones, 25 of each design.
+- The post about the designs explains the movement.
+
 ## 2026-12-22, eleventh round
 
 This round is about what goes inside a post. One trial post used everything Markdown can do, in several designs, on a phone and a laptop, in light and dark. What looked wrong or unfinished is fixed.

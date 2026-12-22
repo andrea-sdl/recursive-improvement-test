@@ -48,6 +48,13 @@ const isDay = (text) => {
   const parsed = new Date(`${text}T00:00:00Z`);
   return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(+parsed) && parsed.toISOString().slice(0, 10) === text;
 };
+/** A search that leads to All posts, which reads it from the address. It needs no script on the page it is on. */
+const searchForm = (label, up = "") => `<form class="search" role="search" action="${up}posts/index.html">
+<label class="field"><span>${label}</span><input type="search" name="q" autocomplete="off" enterkeyhint="search" required></label>
+<button class="button">Search</button>
+</form>`;
+/** The feed as a link people can see. */
+const feedLink = (site, up = "") => (site.url ? `<a href="${up}feed.xml">RSS</a>\n` : "");
 const countPosts = (count) => (count === 1 ? "1 post" : `${count.toLocaleString("en")} posts`);
 
 /** How far apart two #rrggbb colours are in lightness, from 1 to 21 (WCAG). */
@@ -349,7 +356,7 @@ ${head}${SPECULATION}</head>
   <nav aria-label="Main">
     <a href="${up}posts/index.html"${path === "posts/index.html" ? ' aria-current="page"' : ""}>All posts</a>
     <a href="${up}index.html#todo">To do</a>
-  </nav>
+${feedLink(site, up)}  </nav>
 </header>
 ${body}
 </body>
@@ -521,7 +528,8 @@ function missingPage(site) {
 <div class="cover">
   <div class="band-text">
     <h1 class="title">There is no page here</h1>
-    <p class="band-description">It may have been renamed or removed. <a href="${up}posts/index.html">Look for it in all posts</a></p>
+    <p class="band-description">It may have been renamed or removed. You can look for it here, or go through <a href="${up}posts/index.html">all posts</a>.</p>
+    ${searchForm("Search posts", up)}
   </div>
   ${drawing("rose", "404")}
 </div>
@@ -730,6 +738,7 @@ function browse(posts) {
   const most = new Set(topics.toSorted((a, b) => b.posts - a.posts).slice(0, TOPICS_ON_HOME));
   const shown = topics.filter((topic) => most.has(topic));
   return `<a class="more" href="posts/index.html">See all ${countPosts(posts.length)}</a>
+${searchForm("Search all posts")}
 <nav class="browse" aria-labelledby="browse_designs">
 <h2 id="browse_designs">Browse by design</h2>
 <ul class="browse-designs">
@@ -755,7 +764,7 @@ export function fillHome(html, posts, site) {
   const link = site.url
     ? `<link rel="canonical" href="${escape(site.url)}/">\n<link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="feed.xml">\n`
     : "";
-  return fill(fill(html, "head", link + SPECULATION), "posts", `${list}\n`);
+  return fill(fill(fill(html, "head", link + SPECULATION), "nav", feedLink(site)), "posts", `${list}\n`);
 }
 
 /** Every generated file, as a map of path to text. */

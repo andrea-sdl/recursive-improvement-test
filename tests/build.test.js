@@ -8,7 +8,7 @@ const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globa
 
 const post = (slug, { date = "2026-01-02", meta = "", body = "Hello." } = {}) =>
   parsePost(slug, `---\ntitle: ${slug}\ndate: ${date}\n${meta}\n---\n\n${body}\n`);
-const home = "<!-- head:start --><!-- head:end --><!-- posts:start --><!-- posts:end -->";
+const home = "<!-- head:start --><!-- head:end --><!-- nav:start --><!-- nav:end --><!-- posts:start --><!-- posts:end -->";
 const site = { name: "My Blog", description: "Ideas", url: "" };
 
 describe("reading a post", () => {
@@ -75,6 +75,7 @@ describe("writing pages", () => {
     expect(fillHome(once, posts, site)).toBe(once);
     expect(fillHome(once, [], site)).toContain("No posts yet.");
     expect(once).toContain("See all 9 posts");
+    expect(once).toContain('action="posts/index.html"');
     expect(fillHome(home, posts.slice(0, 6), site)).not.toContain("See all");
     expect(fillHome(home, posts.slice(0, 6), site)).not.toContain("browse");
   });
@@ -314,6 +315,16 @@ describe("a site with an address", () => {
   test("the page for missing addresses works at any depth", () => {
     const links = [...files.get("404.html").matchAll(/(?:href|src)="([^"]*)"/g)].map(([, link]) => link);
     expect(links.filter((link) => link !== "#page_content" && !link.startsWith("/blog/"))).toEqual([]);
+    expect(files.get("404.html")).toContain('role="search" action="/blog/posts/index.html"');
+  });
+
+  test("people can see a link to the feed once there is one", () => {
+    const marked = '<a href="feed.xml">RSS</a>';
+    expect(files.get("index.html")).toContain(marked);
+    expect(files.get("posts/index.html")).toContain('<a href="../feed.xml">RSS</a>');
+    expect(files.get("404.html")).toContain('<a href="/blog/feed.xml">RSS</a>');
+    const offline = render({ site, home: files.get("index.html"), posts: [post("a")] });
+    for (const name of ["index.html", "posts/index.html", "posts/a.html"]) expect(offline.get(name), name).not.toContain("feed.xml");
   });
 });
 
@@ -432,6 +443,19 @@ describe("designs", () => {
       expect(drawing(name, "a")).not.toContain("NaN");
     }
     expect(designNames).toContain(designFor("anything"));
+  });
+
+  test("every design has parts that styles.css moves", async () => {
+    const styles = await Bun.file(join(import.meta.dir, "../styles.css")).text();
+    for (const name of designNames) {
+      const parts = new Set([...drawing(name, "a").matchAll(/ class="([a-z]+)"/g)].map(([, part]) => part));
+      expect(parts.size, name).toBeGreaterThan(0);
+      for (const part of parts) expect(styles, `${name} ${part}`).toContain(`.${part}`);
+    }
+  });
+
+  test("the marked rope in rose is one line", () => {
+    for (let i = 0; i < 50; i++) expect(drawing("rose", `post-${i}`)).toMatch(/<path d="M[^M]*" [^>]*class="rope"/);
   });
 
   test("words are split the same way for the index and the search", () => {

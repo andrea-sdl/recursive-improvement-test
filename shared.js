@@ -31,6 +31,10 @@
 
   // Each design is drawn at one of three scales: as it was first made, large or
   // small. "pick" gives the value for the scale of this drawing.
+  //
+  // The classes are for styles.css, which moves these parts as the page scrolls
+  // (under "How each drawing moves"). "--by" is how far a part goes. A drawing
+  // is whole and at rest without any of that.
   const draw = {
     // Rows of waves; one of them is the marked one.
     harbor(random, pick) {
@@ -54,8 +58,9 @@
           const near = x - step;
           d += `C${near + 20} ${fine(at(near) + slope(near) * 20)} ${x - 20} ${fine(at(x) - slope(x) * 20)} ${x} ${fine(at(x))}`;
         }
+        // Neighbours go almost equally far, or they would run into each other. The ends stay out of sight.
         const stroke = row === marked ? "var(--mark)" : "currentColor";
-        return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${row === marked ? pick(12, 24, 8) : pick(5, 10, 3)}"/>`;
+        return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${row === marked ? pick(12, 24, 8) : pick(5, 10, 3)}" class="wave" style="--by:${n(16 + (row / rows) * 30)}px"/>`;
       }).join("");
     },
 
@@ -79,7 +84,7 @@
       }
       // With a few large ones it can happen that none is marked.
       if (!mark.length) mark.push(...ink.splice(ink.length >> 1, 1));
-      return `<path d="${ink.join("")}" fill="currentColor"/><path d="${mark.join("")}" fill="var(--mark)"/>`;
+      return `<path d="${ink.join("")}" fill="currentColor"/><g fill="var(--mark)">${mark.map((d) => `<path d="${d}" class="quarter"/>`).join("")}</g>`;
     },
 
     // Growth rings around an off-centre heart.
@@ -101,7 +106,8 @@
           .join("")}z`;
       };
       const rings = times(Math.round(380 / gap), (i) => ring(gap * 1.7 + i * gap)).join("");
-      return `<path d="${rings}" fill="none" stroke="currentColor" stroke-width="${pick(6, 12, 4)}"/><path d="${ring(gap * 0.75)}" fill="var(--mark)"/>`;
+      const heart = `style="transform-origin:${n(cx)}px ${n(cy)}px"`;
+      return `<path d="${rings}" fill="none" stroke="currentColor" stroke-width="${pick(6, 12, 4)}" class="rings" ${heart}/><path d="${ring(gap * 0.75)}" fill="var(--mark)" class="heart" ${heart}/>`;
     },
 
     // Bars hanging and standing at different heights.
@@ -113,7 +119,7 @@
         const height = 70 + random() * 300;
         const y = i % 2 ? 0 : H - height;
         const fill = i === marked ? "var(--mark)" : "currentColor";
-        return `<path d="M${n(i * step)} ${n(y)}h${n(step * 0.62)}v${n(height)}h-${n(step * 0.62)}z" fill="${fill}"/>`;
+        return `<path d="M${n(i * step)} ${n(y)}h${n(step * 0.62)}v${n(height)}h-${n(step * 0.62)}z" fill="${fill}" class="${i % 2 ? "hanging" : "standing"}"/>`;
       }).join("");
     },
 
@@ -138,18 +144,18 @@
           else ink += dot;
         }
       }
-      return `<path d="${ink}" fill="currentColor"/><path d="${mark}" fill="var(--mark)"/>`;
+      return `<path d="${ink}" fill="currentColor" stroke="currentColor" stroke-width="0" class="dots"/><path d="${mark}" fill="var(--mark)" stroke="var(--mark)" stroke-width="0" class="dots"/>`;
     },
 
     // Ridges in front of a low sun.
     ice(random, pick) {
       const step = pick(60, 150, 30);
-      const sun = `<circle cx="${n(150 + random() * 300)}" cy="${n(110 + random() * 40)}" r="${n(56 + random() * 26)}" fill="var(--mark)"/>`;
+      const sun = `<circle cx="${n(150 + random() * 300)}" cy="${n(110 + random() * 40)}" r="${n(56 + random() * 26)}" fill="var(--mark)" class="sun"/>`;
       const ridges = times(5, (layer) => {
         const base = 130 + layer * 56;
         let d = `M0 ${H}`;
         for (let x = 0; x <= W; x += step) d += `L${x} ${n(base + (random() - 0.5) * pick(96, 150, 64))}`;
-        return `<path d="${d}L${W} ${H}z" style="fill:color-mix(in oklab,currentColor ${26 + layer * 17}%,var(--ground))"/>`;
+        return `<path d="${d}L${W} ${H}z" style="fill:color-mix(in oklab,currentColor ${26 + layer * 17}%,var(--ground));--by:${(4 - layer) * 18}px" class="ridge"/>`;
       }).join("");
       return sun + ridges;
     },
@@ -162,19 +168,21 @@
       // Each tile joins its four sides in pairs, in one of two ways.
       const tiles = times(rows, () => times(columns, () => (random() < 0.5 ? ["left top", "right bottom"] : ["left bottom", "right top"])));
       const middle = { left: [0, 0.5], right: [1, 0.5], top: [0.5, 0], bottom: [0.5, 1] };
-      const arc = (x, y, pair) => {
-        const [from, to] = pair.split(" ").map((side) => middle[side]);
-        const at = ([dx, dy]) => `${(x + dx) * size} ${(y + dy) * size}`;
-        const sweep = pair === "left bottom" || pair === "right top" ? 1 : 0;
-        return `M${at(from)}A${size / 2} ${size / 2} 0 0 ${sweep} ${at(to)}`;
+      const at = (x, y, side) => `${(x + middle[side][0]) * size} ${(y + middle[side][1]) * size}`;
+      const curve = (x, y, from, to) => {
+        const sweep = ["left bottom", "right top", "top left", "bottom right"].includes(`${from} ${to}`) ? 1 : 0;
+        return `A${size / 2} ${size / 2} 0 0 ${sweep} ${at(x, y, to)}`;
       };
       const next = { left: [-1, 0, "right"], right: [1, 0, "left"], top: [0, -1, "bottom"], bottom: [0, 1, "top"] };
+      // One line from end to end, so that it can be drawn like one.
       const follow = (x, y, side) => {
-        const rope = [];
+        const rope = { d: `M${at(x, y, side)}`, passes: new Set() };
         while (tiles[y]?.[x]) {
           const pair = tiles[y][x].find((sides) => sides.includes(side));
-          rope.push(arc(x, y, pair));
-          const [dx, dy, enter] = next[pair.replace(side, "").trim()];
+          const exit = pair.replace(side, "").trim();
+          rope.d += curve(x, y, side, exit);
+          rope.passes.add(`${x} ${y} ${pair}`);
+          const [dx, dy, enter] = next[exit];
           x += dx;
           y += dy;
           side = enter;
@@ -182,10 +190,19 @@
         return rope;
       };
       const ropes = [...times(rows, (y) => follow(0, y, "left")), ...times(columns, (x) => follow(x, 0, "top"))];
-      const longest = ropes.reduce((a, b) => (b.length > a.length ? b : a));
-      const rest = tiles.flatMap((row, y) => row.flatMap((pairs, x) => pairs.map((pair) => arc(x, y, pair)))).filter((d) => !longest.includes(d));
-      const stroke = (d, colour) => `<path d="${d.join("")}" fill="none" stroke="${colour}" stroke-width="${pick(26, 44, 16)}" stroke-linecap="round"/>`;
-      return stroke(rest, "currentColor") + stroke(longest, "var(--mark)");
+      const longest = ropes.reduce((a, b) => (b.passes.size > a.passes.size ? b : a));
+      const rest = tiles.flatMap((row, y) =>
+        row.flatMap((pairs, x) =>
+          pairs
+            .filter((pair) => !longest.passes.has(`${x} ${y} ${pair}`))
+            .map((pair) => {
+              const [from, to] = pair.split(" ");
+              return `M${at(x, y, from)}${curve(x, y, from, to)}`;
+            }),
+        ),
+      );
+      const stroke = (d, colour, more = "") => `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${pick(26, 44, 16)}" stroke-linecap="round"${more}/>`;
+      return stroke(rest.join(""), "currentColor") + stroke(longest.d, "var(--mark)", ' pathLength="1" class="rope"');
     },
 
     // Overlapping scales, each with its own rings.
@@ -196,7 +213,7 @@
       const columns = Math.ceil(W / size / 2) + 1;
       // One near the middle is always marked, so there is an accent in sight.
       const marked = [rows >> 1, 1 + Math.floor(random() * (columns - 2))];
-      const scales = times(rows, (row) =>
+      const scales = times(rows, (row) => `<g class="scales" style="--by:${n(row * size * 0.14)}px">${
         times(columns, (column) => {
           const x = column * size * 2 + (row % 2 ? 0 : size);
           const y = row * (size / 2) + size * 0.4;
@@ -209,8 +226,8 @@
             rings.map((r) => disc(x, y, size * r)).join("") +
             (heart && disc(x, y, size * 0.58, ` fill="${heart}" stroke="none"`))
           );
-        }).join(""),
-      ).join("");
+        }).join("")
+      }</g>`).join("");
       return `<g fill="none" stroke="currentColor" stroke-width="${pick(6, 10, 4)}">${scales}</g>`;
     },
   };

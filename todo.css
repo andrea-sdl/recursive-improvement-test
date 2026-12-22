@@ -38,24 +38,6 @@
   color: var(--error);
 }
 
-.button {
-  min-height: 3rem;
-  padding: 0.5rem 1.75rem;
-  border: 0;
-  background: var(--text);
-  color: var(--paper);
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background: color-mix(in oklab, var(--text) 82%, var(--paper));
-  }
-
-  &:focus-visible {
-    outline-color: var(--text);
-  }
-}
-
 .todo-list {
   margin: 0;
   padding: 0;

@@ -46,11 +46,13 @@ Code with the name of its language after the three backticks gets its comments i
 
 For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other.
 
-With more than six posts, the home page also has a link to each design and to the twelve most used topics.
+With more than six posts, the home page also has a search field, a link to each design and the twelve most used topics.
 
 Topics are what the post is about. All posts can be narrowed down to one, and a post links to the others that share its topics. A topic needs no setting up, but it has to be written the same way everywhere, capitals included.
 
 The designs are `harbor`, `citrus`, `moss`, `signal`, `lilac`, `ice`, `rose` and `cocoa`. Each has a cover layout, typeface and drawing of its own, and four palettes, which makes 32 looks. What a post leaves out is picked from its file name. `colours` takes the place of the palette.
+
+The drawings move as the page scrolls, each design in its own way. This is done in CSS, under "How each drawing moves" in `styles.css`. Browsers that can't do it show them still, and so does a device set to reduce motion.
 
 To choose by eye, run `bun run dev`, open the post and press "Try other looks". The panel shows the lines to copy into the post.
 
@@ -84,6 +86,6 @@ To go further, add a stylesheet with the same name as the post, such as `content
 
 The folder is the website, so any static host works, including GitHub Pages from the root of the main branch.
 
-Once it has an address, set `url` in `site.json` and build again. That turns on the RSS feed, the sitemap, the "page not found" page and the canonical links.
+Once it has an address, set `url` in `site.json` and build again. That turns on the RSS feed and the link to it at the top of every page, the sitemap, the "page not found" page and the canonical links.
 
 The empty `.nojekyll` file tells GitHub Pages to publish the folder as it is. Keep it: without it, GitHub runs the posts through its own site builder.

@@ -300,6 +300,52 @@ describe.skipIf(missing)("the cover of every design", () => {
   }
 });
 
+describe.skipIf(missing)("the drawings follow the scrolling", () => {
+  /** What moves in a drawing, as one text that differs between rest and movement. */
+  const state = (drawing) => `[...document.querySelectorAll("${drawing} [class]")].map((part) => {
+    const { translate, rotate, scale, strokeWidth, strokeDashoffset } = getComputedStyle(part);
+    return [translate, rotate, scale, part.matches(".dots") && strokeWidth, strokeDashoffset].join(" ");
+  }).join("|")`;
+  const atRest = (text) => text.split("|").every((part) => /^(none|0px) (none|0deg) (none|1) (false|0px) 0(px)?$/.test(part));
+  const scroll = (page, to) => page.run(`scrollTo({ top: ${to}, behavior: "instant" }); return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))`);
+
+  test("a cover is at rest at the top and moves when it leaves, in every design", async () => {
+    using page = await open("posts/the-cat.html");
+    for (const design of designNames) {
+      await scroll(page, 0);
+      await page.run(`document.body.dataset.design = "${design}"; document.querySelector(".cover .drawing").outerHTML = ${JSON.stringify(drawing(design, "the-cat"))}`);
+      const before = await page.run(`return ${state(".cover .drawing")}`);
+      expect(atRest(before), `${design}: ${before.slice(0, 80)}`).toBe(true);
+      await scroll(page, `document.querySelector(".cover").offsetHeight / 2`);
+      expect(atRest(await page.run(`return ${state(".cover .drawing")}`)), design).toBe(false);
+    }
+  });
+
+  test("a band comes to rest once all of it is on screen, also at the end of a page", async () => {
+    using page = await open("posts/note-1.html", { width: 1280, height: 500 });
+    const last = ".around .band:last-child .drawing";
+    expect(atRest(await page.run(`return ${state(last)}`))).toBe(false);
+    await scroll(page, "document.documentElement.scrollHeight");
+    expect(atRest(await page.run(`return ${state(last)}`))).toBe(true);
+  });
+
+  test("nothing moves for people who ask for less motion", async () => {
+    using page = await open("posts/the-cat.html");
+    await page.view.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await scroll(page, 300);
+    expect(atRest(await page.run(`return ${state(".cover .drawing")}`))).toBe(true);
+  });
+});
+
+test.skipIf(missing)("a search on the home page opens All posts with the matches", async () => {
+  using page = await open("index.html");
+  await page.run(`document.querySelector(".search input").focus()`);
+  await page.view.type("cat");
+  await page.view.press("Enter");
+  await page.until(`location.pathname === "/posts/index.html" && document.querySelector(".found")?.textContent === "9 posts"`);
+  expect(await page.run(`return document.querySelector("[name=q]").value`)).toBe("cat");
+});
+
 test.skipIf(missing)("the panel of the local server tries other looks", async () => {
   const slug = "where-the-to-do-list-lives";
   const dev = Bun.spawn(["bun", join(root, "tools/dev.js")], { env: { ...process.env, PORT: "0" }, stdout: "pipe" });
