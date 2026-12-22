@@ -152,6 +152,7 @@ function refreshTasks() {
   if (backup.open && before !== savedList) {
     resetPreview();
     backupFile.value = '';
+    backupFile.focus();
     showBackupError('The saved list changed in another tab. Check the list before choosing a file again.');
   }
   if (!updated) return;
@@ -543,6 +544,7 @@ downloadOriginal.addEventListener('click', () => {
 
 function resetPreview() {
   pendingRestore = undefined;
+  resetRecovery();
   restoreButton.disabled = true;
   backupError.hidden = true;
   preview.textContent = '';
@@ -560,6 +562,7 @@ document.querySelector('#backups').addEventListener('click', () => {
 
 backup.addEventListener('close', () => {
   backupFile.value = '';
+  restoreMethod.querySelector('[value="replace"]').checked = true;
   resetPreview();
 });
 
@@ -591,33 +594,48 @@ backupFile.addEventListener('change', async () => {
   if (unreadable) preview.textContent += ' This permanently replaces the unreadable data.';
   for (const task of items.slice(0, 3)) {
     const row = document.createElement('li');
-    row.textContent = task.title;
-    if (task.due) row.textContent += ` · Due ${dateFormat.format(new Date(task.due))}`;
-    if (task.done) row.textContent += ' (completed)';
+    row.textContent = backupTaskLabel(task);
     sample.append(row);
   }
   if (items.length > 3) preview.textContent += ' First three tasks shown below.';
-  restoreButton.disabled = false;
+  restoreMethod.hidden = unreadable;
+  showRestoreMethod();
 });
+
+function backupTaskLabel(task) {
+  let label = task.title;
+  if (task.due) label += ` · Due ${dateFormat.format(new Date(task.due))}`;
+  if (task.done) label += ' (completed)';
+  return label;
+}
 
 restoreButton.addEventListener('click', () => {
   if (!pendingRestore) return;
   const canUndo = !unreadable;
-  const error = writeTasks(pendingRestore);
+  let next = pendingRestore;
+  let message = 'List restored';
+  if (!recovery.hidden) {
+    const additions = pendingRestore.filter(task => recoverySelection.has(task));
+    if (!additions.length || unreadable) return;
+    next = tasks.concat(additions);
+    message = `${additions.length} tasks recovered`;
+    if (additions.length === 1) message = '1 task recovered';
+  }
+  const error = writeTasks(next);
   if (error) {
-    showBackupError(error + ' Your list hasn’t been replaced.');
+    showBackupError(error + ' Your list hasn’t changed.');
     return;
   }
   clearNotice();
   const before = tasks;
-  tasks = pendingRestore;
+  tasks = next;
   resetSearch();
   filter = 'all';
   visibleLimit = batchSize;
   render();
   backup.close();
   if (canUndo) {
-    offerUndo(before, 'List restored');
+    offerUndo(before, message);
   } else {
     titleInput.focus();
   }

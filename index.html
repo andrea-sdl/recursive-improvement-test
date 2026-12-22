@@ -13,6 +13,7 @@
   <script defer src="paste.js"></script>
   <script defer src="calendar.js"></script>
   <script defer src="todo.js"></script>
+  <script defer src="recovery.js"></script>
   <script defer src="planner.js"></script>
   <script defer src="checklist.js"></script>
 </head>
@@ -374,9 +375,26 @@
     </button>
     <label for="backup-file">Restore from a backup</label>
     <input id="backup-file" type="file" accept=".json,application/json">
-    <div role="status" aria-atomic="true">
+    <div id="restore-method" class="cases" role="radiogroup" aria-label="Restore method" hidden>
+      <label><input type="radio" name="restore" value="replace" checked>Full restore</label>
+      <label><input type="radio" name="restore" value="pick">Pick tasks</label>
+    </div>
+    <div id="full-preview" role="status" aria-atomic="true">
       <p id="preview"></p>
       <ol id="sample"></ol>
+    </div>
+    <div id="recovery" hidden>
+      <p id="recovery-hint">Keep your list. We skip tasks with the same title and due date, even if you’ve since checked them off.</p>
+      <input type="search" aria-label="Search missing tasks" placeholder="Search missing tasks…" autocomplete="off">
+      <div class="plan-summary">
+        <label><input id="recover-all" type="checkbox"> <span>Select all</span></label>
+        <button id="skip-recovery" type="button">Skip to actions</button>
+        <span role="status"></span>
+      </div>
+      <div class="plan-options">
+        <ul aria-label="Missing tasks" aria-describedby="recovery-hint"></ul>
+        <button id="recover-more" type="button">Show more missing tasks</button>
+      </div>
     </div>
     <p id="backup-error" role="alert" hidden></p>
     <form method="dialog">

@@ -1206,19 +1206,19 @@ dialog form h2 {
   border: none;
 }
 
-#planner .cases {
+dialog .cases {
   margin-top: 12px;
   padding: 3px;
   border: 1px solid var(--outline);
   border-radius: 24px;
 }
 
-#planner .cases label {
+dialog .cases label {
   flex: 1;
   text-align: center;
 }
 
-.plan-summary, .plan-summary label {
+.plan-summary, .plan-summary label:not([hidden]) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1238,17 +1238,17 @@ dialog form h2 {
   font-weight: 600;
 }
 
-#skip-to-date {
+#skip-to-date, #skip-recovery {
   font-size: 14px;
   color: var(--blue);
 }
 
-#skip-to-date:not(:focus) {
+#skip-to-date:not(:focus), #skip-recovery:not(:focus) {
   position: absolute;
   clip-path: inset(50%);
 }
 
-#skip-to-date:focus + span {
+#skip-to-date:focus + span, #skip-recovery:focus + span {
   display: none;
 }
 
@@ -1312,13 +1312,13 @@ dialog form h2 {
   font-size: 14px;
 }
 
-#plan-more {
+#plan-more, #recover-more {
   margin: 8px;
   color: var(--blue);
   text-decoration: underline;
 }
 
-#plan-all:indeterminate::before {
+.plan-summary input:indeterminate::before {
   content: "";
   display: block;
   margin: 9px auto;
@@ -1405,7 +1405,7 @@ dialog form h2 {
   padding-block: 6px;
 }
 
-.paste-preview input[type="checkbox"], #planner input[type="checkbox"], #checklist input[type="checkbox"] {
+dialog input[type="checkbox"] {
   border-radius: 6px;
 }
 
@@ -1477,7 +1477,7 @@ dialog form h2 {
   margin-top: 6px;
 }
 
-#backup label {
+#backup label[for="backup-file"] {
   display: block;
   padding-top: 20px;
   border-top: 1px solid var(--line);
@@ -1511,6 +1511,32 @@ dialog form h2 {
 
 #backup form {
   margin-top: 24px;
+}
+
+#backup:has(#recovery:not([hidden])) :is(h2 + p, #download, label[for="backup-file"]) {
+  display: none;
+}
+
+#backup:has(#recovery:not([hidden])) #backup-file {
+  margin-top: 12px;
+}
+
+#recovery-hint {
+  color: var(--text);
+  font-size: 14px;
+}
+
+#recovery input[type="search"] {
+  margin-top: 12px;
+  height: 42px;
+}
+
+#recovery .plan-options {
+  max-height: clamp(100px, 100dvh - 460px, 288px);
+}
+
+#recovery .plan-options:has(ul:empty) {
+  display: none;
 }
 
 #download-original, #more {
@@ -1597,9 +1623,13 @@ html:has(#notice:not([hidden])) {
 }
 
 @media (max-height: 680px) {
-  #planner { padding: 16px; }
+  #planner, #backup { padding: 16px; }
   #planner form { gap: 12px; }
-  #planner .cases { margin-top: 8px; }
+  dialog .cases, #backup form { margin-top: 8px; }
+  #recovery-hint { font-size: 13px; margin-top: 6px; }
+  #recovery input[type="search"] { margin-top: 6px; height: 38px; }
+  #recovery .plan-options { margin-bottom: 0; }
+  #backup .primary { height: 42px; }
   .plan-summary { padding-block: 9px; }
   .plan-options {
     max-height: clamp(96px, 100dvh - 404px, 34dvh);
@@ -1618,6 +1648,7 @@ html:has(#notice:not([hidden])) {
   .preview { gap: 12px; }
   .dates button { padding-inline: 5px; font-size: 13px; }
   #paste, #planner, #checklist { padding: 18px; }
+  #backup { padding: 16px; }
   .checklist-actions button { font-size: 14px; gap: 4px; }
   .checklist-actions button:not(.primary) { padding-inline: 2px; }
   .checklist-actions .primary { padding-inline: 10px; }

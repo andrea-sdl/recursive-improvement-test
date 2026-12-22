@@ -25,6 +25,9 @@
 
 ### To-do list
 
+- Added **Pick tasks** to **Backups**. Choose a JSON backup, search for missing tasks and use **Add selected** to append them in file order. Selections stay checked across searches. **Select matches** includes results beyond the first 100 rows. **Undo** removes the group in one step.
+- Recovery compares the whole list by exact title and due date. It matches identical copies first, then keeps your current completion state for remaining matches. If your list has one copy and the backup has two, you can recover the extra copy. A different date or spelling counts as a separate task.
+- Changing files or receiving a newer list from another tab clears the selection. If saving fails, the current list and selection stay intact. **Full restore** still replaces the entire list and is the only option when saved data is unreadable.
 - Added **Shift dates** to **Plan tasks** when the current view includes active tasks with deadlines. Move selected tasks earlier or later by the same number of days. Each row previews the old and new dates. Completed and undated tasks stay unchanged.
 - **Move dates** requires a positive whole number of days. If any selected deadline would fall outside years 1 through 9999, the entire move is blocked, even when the task is beyond the first 100 rows. **Undo** restores the group in one step.
 - Added **Plan tasks** between **Search tasks** and **Export checklist**. Pick unfinished tasks from the current view and set one due date for the group. **Select all** includes matches beyond the first 100. Press Tab from **Select all** to skip straight to the date controls.
@@ -69,6 +72,15 @@ All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, i
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
+
+#### Recovering individual tasks
+
+Opened `index.html` directly in Chromium 161. All 35 checks in the backup, planner, date, search and checklist files passed. Each ran in a fresh browser with `--single-process` and `--no-zygote`. The [backup checks](tests/backups.spec.js) cover repeated titles, filtered lists, selection across batches, unreadable data and changes in another tab.
+
+1. Add **Visit Café Luna** due February 29, 2028 and check it off. Choose **Backups** → **Download list**. Press Escape, delete the café task, add **New plans** and type `Draft` without submitting it.
+2. Open **Backups**, choose the downloaded file and press Right Arrow on **Full restore**. Tab to search and type `cafe`. Press Tab and Space to select the one match. Press Tab and Enter on **Skip to actions**, then Enter on **Add selected**. The completed café task returns with its date, after **New plans**. The draft stays in the field. Press Enter on **Undo** and reload. **New plans** remains and the café task is gone.
+3. In a disposable profile with full local storage, select **Send invitations** and choose **Add selected**. A save warning appears. The saved list stays unchanged and the selection remains checked. Free space, retry and reload. The task appears once at the end.
+4. Inspected light and dark screenshots at widths of 320, 390 and 1366 pixels. A 160-character title wrapped inside the picker. Both action buttons fit at 320 × 568 pixels with 105 tasks selected.
 
 #### Moving several deadlines
 
