@@ -264,10 +264,26 @@
     return `<svg class="drawing" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${fit[design] ?? "xMidYMid slice"}" aria-hidden="true">${art}</svg>`;
   }
 
-  /** The words in a text, lowercase and without accents, so "caffe" finds "Caffè". */
+  // Accents, and the signs for short vowels in Arabic and Hebrew. Marks of other
+  // scripts change the letter, like the two strokes that turn "ka" into "ga" in Japanese.
+  const ACCENTS = /[[\p{M}--[\u3099\u309A]]&&[\p{Script=Inherited}\p{Script=Arabic}\p{Script=Hebrew}]]/gv;
+  // Chinese, Japanese, Thai and others are written without spaces between words.
+  const UNSPACED = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}]/v;
+  const RUNS = new RegExp(`(?:(?=${UNSPACED.source})[\\p{L}\\p{N}\\p{M}])+|(?:(?!${UNSPACED.source})[\\p{L}\\p{N}]\\p{M}*)+`, "gv");
+
+  /**
+   * The words in a text, lowercase and without accents, so "caffe" finds "Caffè".
+   * Where words aren't told apart by spaces, every letter is taken together with
+   * the next one: "古い地図" gives "古い", "い地", "地図" and "図". A search is split
+   * the same way, so it finds any part of a sentence, on every computer.
+   */
   function wordsIn(text) {
-    return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    const runs = text.normalize("NFD").replace(ACCENTS, "").normalize("NFC").toLowerCase().match(RUNS) ?? [];
+    return runs.flatMap((run) => (UNSPACED.test(run) ? [...run].map((letter, i, all) => letter + (all[i + 1] ?? "")) : run));
   }
 
-  globalThis.blog = { designNames, designFor, palettes, paletteFor, drawing, wordsIn };
+  /** Whether one letter says enough to search for: one like "港" is a word, or the start of one. */
+  const isUnspaced = (letter) => UNSPACED.test(letter);
+
+  globalThis.blog = { designNames, designFor, palettes, paletteFor, drawing, isUnspaced, wordsIn };
 }

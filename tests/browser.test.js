@@ -40,11 +40,25 @@ withPictures.html = await preparePictures(withPictures, (path) => ({ width: path
 files.set("posts/with-pictures.html", render({ site, home, posts: [withPictures] }).get("posts/with-pictures.html"));
 for (const name of ["one", "two", "small"]) files.set(`images/${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="teal"/></svg>`);
 
+// Posts in other alphabets, one in each design. On their own, like the ones above.
+const words = { ar: "البحر والمدن القديمة", ja: "港の朝と古い地図を持って歩いた日" };
+const abroad = designNames.flatMap((design) => Object.entries(words).map(([language, title]) =>
+  parsePost(`${language}-${design}`, `---\ntitle: ${title}\ndate: 2016-01-01\ndesign: ${design}\nlanguage: ${language}\n---\n\n${title}。\n\n${["一", "二", "三"].map((name) => `## ${name} ${title}\n\n- ${title} \`bun run build\``).join("\n\n")}\n\n\`\`\`js\na();\n\`\`\`\n`)));
+for (const [path, content] of render({ site, home, posts: abroad })) if (/^posts\/(ar|ja)-/.test(path)) files.set(path, content);
+// The list of all posts and its words, as they are on a blog with only these.
+const abroadList = render({ site, home, posts: abroad });
+
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
   fetch(request) {
     const path = new URL(request.url).pathname.slice(1);
+    // The same list for the blog that has only posts in other alphabets.
+    if (path.startsWith("abroad/")) {
+      const type = Bun.file(path).type;
+      const own = path.slice(7);
+      return new Response(abroadList.get(own) ?? Bun.file(join(root, own)), { headers: { "Content-Type": type } });
+    }
     const file = Bun.file(join(root, path));
     return new Response(files.get(path) ?? file, { headers: { "Content-Type": file.type } });
   },
@@ -226,6 +240,14 @@ describe.skipIf(missing)("the All posts page", () => {
     await page.view.cdp("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
     const colour = (value) => page.run(`return getComputedStyle(document.querySelector("[name=design][value=${value}]").parentElement).backgroundColor`);
     expect(await colour("moss")).not.toBe(await colour("rose"));
+  });
+
+  test("finds words in sentences without spaces", async () => {
+    for (const [search, count] of [["地図", 8], ["港", 8], ["المدن", 8], ["新聞", 0]]) {
+      using page = await open(`abroad/posts/index.html?q=${encodeURIComponent(search)}`);
+      await page.until(`document.querySelector(".found").textContent === ${JSON.stringify(count ? `${count} posts` : "No posts match.")}`);
+      expect(await page.run(`return ${shown}.length`)).toBe(count);
+    }
   });
 
   test("says so when nothing matches", async () => {
@@ -528,9 +550,39 @@ describe.skipIf(missing)("inside a post", () => {
     }
   });
 
+  test("Arabic posts start from the right on every design, and nothing is wider than the page", async () => {
+    for (const width of [360, 1280]) {
+      for (const design of designNames) {
+        using page = await open(`posts/ar-${design}.html`, { width, height: 740 });
+        const { wide, text, list, code, title, spacing } = await page.run(`
+          const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(document.querySelector(".prose > p"));
+          const style = getComputedStyle(document.querySelector("h1"));
+          return {
+            wide: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+            text: box(".prose > p").right - range.getBoundingClientRect().right,
+            list: getComputedStyle(document.querySelector(".prose > ul:not(.similar)")).paddingRight,
+            code: getComputedStyle(document.querySelector("li code")).direction + getComputedStyle(document.querySelector(".code")).direction,
+            title: box("h1").left >= 0 && box("h1").right <= innerWidth,
+            spacing: parseFloat(style.lineHeight) / parseFloat(style.fontSize),
+          };`);
+        expect({ wide, code, title }, `${design} ${width}`).toEqual({ wide: false, code: "ltrltr", title: true });
+        expect(Math.abs(text)).toBeLessThan(1);
+        expect(Number.parseFloat(list)).toBeGreaterThan(10);
+        expect(spacing).toBeCloseTo(1.3);
+      }
+    }
+  });
+
+  test("the list of sections leads to headings in other alphabets", async () => {
+    using page = await open("posts/ja-moss.html");
+    expect(await page.run(`return [...document.querySelectorAll(".contents a")].filter((link) => document.getElementById(decodeURIComponent(link.hash.slice(1)))?.matches("h2")).length`)).toBe(3);
+  });
+
   test("columns are aligned as the table asks", async () => {
     using page = await open("posts/with-code.html");
-    expect(await page.run(`return [...document.querySelectorAll("td")].map((cell) => getComputedStyle(cell).textAlign.replace("-webkit-", ""))`)).toEqual(["left", "right"]);
+    expect(await page.run(`return [...document.querySelectorAll("td")].map((cell) => getComputedStyle(cell).textAlign.replace("-webkit-", ""))`)).toEqual(["start", "right"]);
   });
 
   test("filled callouts are readable on all 32 looks, in light and dark (WCAG AA)", async () => {

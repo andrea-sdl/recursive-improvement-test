@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-22, sixteenth round
+
+This round is about posts in other languages. The blog said that a post can be in any language, but trial posts in Arabic and Japanese showed that this was only true for alphabets like the English one.
+
+### Added
+
+- **Posts written from right to left.** With `language: ar`, `he`, `fa` and others like them, the whole post is laid out from the right: cover, text, lists, tables and the list of sections. Code still reads from the left. On the lists of posts, titles have their full stops and brackets on the proper side.
+- **Search in Japanese, Chinese, Thai and other languages without spaces.** Before, a whole sentence counted as one word, so a search only found it by its first letters.
+- **`--name` for new posts.** `bun run new "古い地図" --name old-map` starts a post whose title has no letters from a to z. Before, the command refused such a title and there was no way around it.
+- Long Japanese titles break between phrases, in browsers that can do this, and Korean ones between words.
+- To-do items and searches in Arabic or Hebrew read from the right while you write them.
+- Tests for all of these. Arabic posts are tried in every design in a real browser, on a phone and a laptop.
+
+### Changed
+
+- In the RSS feed, posts in another language say which one it is.
+- Titles in scripts with taller letters, such as Arabic, Hindi and Chinese, have more room between the lines.
+- The search tells apart letters that a mark turns into another one, such as か and が in Japanese. Accents still make no difference: "caffe" finds "Caffè".
+- The post about writing posts and the README explain all this.
+
+### Fixed
+
+- The list of sections didn't work for headings in other alphabets, because they had no address on the page.
+- Headings lost their accented letters in their address: "Città" was `#citt`, and now is `#città`. If a post links to a heading like that, the build stops and names the link to change. Links from other sites to the old address open the post at the top.
+
 ## 2026-12-22, fifteenth round
 
 This round is about two things people try that didn't work: taking the to-do list somewhere else, and looking at a photo up close.

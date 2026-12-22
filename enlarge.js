@@ -21,6 +21,7 @@
     // The words are in the language of the post, and the buttons aren't.
     const { lang } = link.closest("[lang]:not(.enlarge)");
     picture.lang = caption.lang = lang;
+    caption.dir = "auto";
     // The copy that is on the page already, until the large one is here.
     picture.src = small.currentSrc || small.src;
     const large = new Image();

@@ -96,7 +96,11 @@ The pages are in English, but a post can be in any language. Say which one with 
 language: it
 ```
 
-Screen readers then pronounce it properly, and long words in the title are split where that language splits them.
+Screen readers then pronounce it properly, and long words in the title are split where that language splits them. Posts in Arabic, Hebrew and other languages written from right to left are laid out that way, from the cover to the list of sections.
+
+The search finds words in any alphabet, also in Japanese, Chinese and Thai, which have no spaces between them.
+
+The address of a post is always made of letters from a to z. If the title has none, give the file a name yourself: `bun run new "古い地図" --name old-map`.
 
 ## Change it later
 

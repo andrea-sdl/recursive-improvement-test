@@ -34,6 +34,7 @@ const PICTURE_QUALITY = 80;
 const SMALL_PICTURE = 100_000;
 const SETTINGS = ["title", "date", "updated", "description", "topics", "series", "design", "palette", "colours", "language", "formerly", "draft"];
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
+const RTL_SCRIPTS = new Set(["Adlm", "Arab", "Hebr", "Mand", "Mend", "Nkoo", "Rohg", "Samr", "Syrc", "Thaa"]);
 const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
 const styles = await Bun.file(join(root, "styles.css")).text();
@@ -57,7 +58,7 @@ const isDay = (text) => {
 };
 /** A search that leads to All posts, which reads it from the address. It needs no script on the page it is on. */
 const searchForm = (label, up = "") => `<form class="search" role="search" action="${up}posts/index.html">
-<label class="field"><span>${label}</span><input type="search" name="q" autocomplete="off" enterkeyhint="search" required></label>
+<label class="field"><span>${label}</span><input type="search" name="q" dir="auto" autocomplete="off" enterkeyhint="search" required></label>
 <button class="button">Search</button>
 </form>`;
 /** The feed as a link people can see. */
@@ -91,6 +92,27 @@ const barColour = (post) => `<meta name="theme-color" content="${coloursOf(post)
 export const topicKey = (topic) => topic.normalize("NFC").toLowerCase().replace(/[\s-]+/g, "-");
 
 const markdown = (text, ids) => Bun.markdown.html(text, { headings: { ids }, autolinks: true });
+
+/**
+ * Bun leaves everything but a to z out of the address of a section, which makes
+ * "citt" of "Città" and nothing at all of "港の朝". Those get one with all their
+ * letters, as on GitHub. The others keep theirs, so links to them go on working.
+ */
+function nameSections(html) {
+  const heading = /<h([1-6]) id="([^"]*)">([\s\S]*?)<\/h\1>/g;
+  const plainText = (text) => plain(text.replace(/<[^>]*>|\[\^[^\]]*\]/g, "")).normalize("NFC");
+  const isPlain = (text) => /[a-z0-9]/i.test(text) && !/(?![\0-\x7F])[\p{L}\p{N}]/u.test(text);
+  const taken = new Set([...html.matchAll(heading)].filter(([, , , text]) => isPlain(plainText(text))).map(([, , id]) => id));
+  return html.replace(heading, (all, level, _, inner) => {
+    const text = plainText(inner);
+    if (isPlain(text)) return all;
+    const name = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "").trim().replace(/\s+/g, "-") || "section";
+    let id = name;
+    for (let i = 1; taken.has(id); i++) id = `${name}-${i}`;
+    taken.add(id);
+    return `<h${level} id="${id}">${inner}</h${level}>`;
+  });
+}
 
 /**
  * Takes the texts of the notes, "[^name]: Some text", out of a post. A note goes
@@ -191,14 +213,15 @@ function addCallouts(html, fail) {
 
 const plain = (html) => html.replace(/&(lt|gt|quot|#39|#x27|amp);/g, (_, name) => ({ lt: "<", gt: ">", quot: '"', amp: "&" })[name] ?? "'");
 
-/** Sets code in type, in a box that has room for the Copy button. */
-const arrangeCode = (html) =>
+/** Sets code in type, in a box that has room for the Copy button. Code reads from the left in every language. */
+const arrangeCode = (html, rtl) =>
   html.replace(/<pre><code(?: class="language-([^"]*)")?>([\s\S]*?)<\/code><\/pre>/g, (_, name = "", code) =>
-    `<div class="code"><pre tabindex="0" translate="no"><code>${setCode(plain(code), name)}</code></pre></div>`);
+    `<div class="code"${rtl ? ' dir="ltr"' : ""}><pre tabindex="0" translate="no"><code>${setCode(plain(code), name)}</code></pre></div>`);
 
 /**
  * Marks a first paragraph that can take a large first letter, which some designs
  * give it: a long one that starts with a letter, not with a picture, code or a quote mark.
+ * Not for scripts such as Arabic, where the first letter is joined to the next.
  */
 const markOpening = (html) =>
   html.replace(/^<p>(?=((?:<(?:a|em|strong)\b[^>]*>)*\p{L}[\s\S]*?)<\/p>)/u, (all, text) =>
@@ -269,7 +292,9 @@ export function parsePost(slug, source) {
   }
 
   const { text, notes } = splitNotes(match[2], fail);
-  const body = markdown(text, true);
+  const body = nameSections(markdown(text, true));
+  const rtl = isRtl(language);
+  const opened = arrangePictures(addNotes(body, notes, fail));
   if (body.includes("<h1 id=")) fail('the title is the only heading of the first level, start the ones in the text with "##"');
 
   return {
@@ -288,7 +313,7 @@ export function parsePost(slug, source) {
     language: language === "en" ? "" : language,
     formerly: formerly.map(String),
     draft,
-    html: arrangeCode(addCallouts(markOpening(arrangePictures(addNotes(body, notes, fail))), fail))
+    html: arrangeCode(addCallouts(rtl ? opened : markOpening(opened), fail), rtl)
       // Wide tables scroll inside their own box instead of widening the page.
       .replaceAll("<table>", '<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>')
       .replaceAll("</table>", "</table></div>")
@@ -384,8 +409,17 @@ function look({ design, palette, colours }, style = "") {
   return `data-design="${design}"${palette > 1 && !colours ? ` data-palette="${palette}"` : ""}${all ? ` style="${all}"` : ""}`;
 }
 
-/** Says that the words of a post are in another language than the page, for screen readers and for splitting long words. */
-const inLanguage = ({ language }) => (language ? ` lang="${language}"` : "");
+/** Whether a language is written from right to left. "az-Arab" is, and "az" isn't. */
+const isRtl = (language) => language !== "" && RTL_SCRIPTS.has(new Intl.Locale(language).maximize().script);
+
+/** Says that the words of a post are in another language than the page, for screen readers, for splitting long words and for the side they start from. */
+const inLanguage = ({ language }) => (language ? ` lang="${language}"${isRtl(language) ? ' dir="rtl"' : ""}` : "");
+
+/** The opposite: words of the page in the middle of a post in another language. */
+const inEnglish = ({ language }) => (language ? ` lang="en"${isRtl(language) ? ' dir="ltr"' : ""}` : "");
+
+/** Turns the whole layout of a post around, cover and list of sections included. */
+const sideOf = ({ language }) => (isRtl(language) ? ' dir="rtl"' : "");
 
 /** Whether two posts would run together when one follows the other. */
 const sameGround = (a, b) => a?.design === b.design && a.palette === b.palette && String(a.colours) === String(b.colours);
@@ -459,6 +493,9 @@ function contents({ html, ...post }) {
 const tile = (post, { attributes, art = "", format = shortDate }) =>
   `<li ${attributes}><a href="${post.slug}.html"><span class="swatch">${art}</span><span class="row-title"${inLanguage(post)}>${titleHtml(post.title)}</span>${time(post, format)}</a></li>`;
 
+/** Two Chinese characters say as much as a longer word in letters. */
+const isWord = (word) => /^\p{Script=Han}{2}$/u.test(word);
+
 /** The different words in a post's text. */
 const wordsOf = ({ description, series, html }) => new Set(wordsIn(`${description} ${series} ${html.replace(/<p class="callout-label" lang="en">.*?<\/p>|<[^>]*>|&#?\w+;/g, " ")}`));
 
@@ -479,7 +516,7 @@ export function relatedTo(posts, words = new Map(posts.map((post) => [post, word
   const about = new Map();
   const add = (map, key, number) => (map.has(key) ? map.get(key).push(number) : map.set(key, [number]));
   posts.forEach((post, number) => {
-    for (const word of words.get(post)) if (word.length > 2) add(using, word, number);
+    for (const word of words.get(post)) if (word.length > 2 || isWord(word)) add(using, word, number);
     for (const topic of post.topics) add(about, topic, number);
   });
 
@@ -547,12 +584,12 @@ const cover = (post) => `<header class="cover" style="view-transition-name: post
  * @param own the text of the post's own stylesheet
  */
 export function coverPicture(site, post, own = "") {
-  const shown = [site.name, titleHtml(post.title), post.language, look(post), coloursOf(post), drawing(post.design, post.slug), own, COVER_STYLE];
+  const shown = [site.name, titleHtml(post.title), post.language + sideOf(post), look(post), coloursOf(post), drawing(post.design, post.slug), own, COVER_STYLE];
   const fingerprint = new Bun.CryptoHasher("sha256").update(JSON.stringify(shown)).digest("hex").slice(0, 10);
   return {
     slug: post.slug,
     path: `posts/covers/${post.slug}-${fingerprint}.png`,
-    html: page({ site, title: post.title, description: "", bodyAttributes: ` class="post" ${look(post)}`, head: ownStylesheet(post) + COVER_STYLE, body: `<main>${cover(post)}</main>` }),
+    html: page({ site, title: post.title, description: "", bodyAttributes: ` class="post" ${look(post)}`, head: ownStylesheet(post) + COVER_STYLE, body: `<main${sideOf(post)}>${cover(post)}</main>` }),
   };
 }
 
@@ -561,7 +598,7 @@ const linkTo = (post) => `<a href="${post.slug}.html"${inLanguage(post)}>${title
 /** Above the text of a post in a series: which part it is, and the others behind it. */
 function seriesList(post, parts) {
   if (!parts.length) return "";
-  const lang = post.language ? ' lang="en"' : "";
+  const lang = inEnglish(post);
   const place = `<span${inLanguage(post)}>${escape(post.series)}</span>, part ${parts.indexOf(post) + 1}`;
   if (parts.length === 1) return `<p class="series"${lang}>${place}</p>\n`;
   const items = parts.map((part) => (part === post ? `<li aria-current="true"${inLanguage(part)}>${titleHtml(part.title)}</li>` : `<li>${linkTo(part)}</li>`));
@@ -573,7 +610,7 @@ function mentionsList(post, mentions) {
   if (!mentions.length) return "";
   const list = (posts) => `<ul>\n${posts.map((other) => `<li>${linkTo(other)}</li>`).join("\n")}\n</ul>`;
   const rest = mentions.slice(MENTIONS);
-  return `<section class="mentions" aria-labelledby="post_mentions"${post.language ? ' lang="en"' : ""}>
+  return `<section class="mentions" aria-labelledby="post_mentions"${inEnglish(post)}>
 <p id="post_mentions">Mentioned in</p>
 ${list(mentions.slice(0, MENTIONS))}
 ${rest.length ? `<details>\n<summary>${rest.length} more</summary>\n${list(rest)}\n</details>\n` : ""}</section>\n`;
@@ -598,10 +635,10 @@ function postPage(site, post, { parts, before, after, related, mentions }) {
       barColour(post) +
       ownStylesheet(post),
     body: `<main id="page_content">
-<article>
+<article${sideOf(post)}>
 ${cover(post)}
 ${sections.button}<div class="prose"${inLanguage(post)}>
-${seriesList(post, parts)}${post.html}${mentionsList(post, mentions)}<ul class="similar"${post.language ? ' lang="en"' : ""}>
+${seriesList(post, parts)}${post.html}${mentionsList(post, mentions)}<ul class="similar"${inEnglish(post)}>
 ${post.topics.map((topic) => `<li><a href="index.html?topic=${escape(encodeURIComponent(topicKey(topic)))}">All posts about ${escape(topic)}</a></li>\n`).join("")}<li><a href="index.html?design=${post.design}">All posts in the ${designTitle(post.design)} design</a></li>
 </ul>
 </div>
@@ -677,7 +714,7 @@ function archivePage(site, posts, topics) {
     body: `<main id="page_content" class="archive">
 <h1>All posts</h1>
 <form class="filters" role="search" hidden>
-  <label class="field"><span>Search posts</span><input type="search" name="q" autocomplete="off"></label>
+  <label class="field"><span>Search posts</span><input type="search" name="q" dir="auto" autocomplete="off"></label>
 ${
     topics.size
       ? `  <label class="field topic"><span>Topic</span><select name="topic">
@@ -846,7 +883,8 @@ function feed(site, posts) {
     // Feed readers show the post somewhere else, so its links need the full address.
     // One size of each picture is enough there.
     const html = post.html.replace(/ srcset="[^"]*" sizes="[^"]*"/g, "").replace(/(<[a-z][^>]*?\s(?:href|src)=")([^"]*)(?=")/g, (_, before, link) => before + escape(new URL(link.replaceAll("&amp;", "&"), url)));
-    return `<item><title>${escape(post.title)}</title><link>${escape(url)}</link><guid>${escape(url)}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate>${post.topics.map((topic) => `<category>${escape(topic)}</category>`).join("")}<description>${escape(post.description)}</description><content:encoded>${escape(html)}</content:encoded></item>`;
+    const text = post.language ? `<div${inLanguage(post)}>${html}</div>` : html;
+    return `<item><title>${escape(post.title)}</title><link>${escape(url)}</link><guid>${escape(url)}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate>${post.topics.map((topic) => `<category>${escape(topic)}</category>`).join("")}<description>${escape(post.description)}</description><content:encoded>${escape(text)}</content:encoded></item>`;
   };
   return `<?xml version="1.0" encoding="UTF-8"?>
 ${WRITTEN} -->

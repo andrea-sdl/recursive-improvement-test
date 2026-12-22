@@ -72,6 +72,8 @@
       changed();
     });
     text.textContent = item.text;
+    // Items in Arabic or Hebrew read from the right.
+    text.dir = "auto";
     label.append(checkbox, text);
 
     move.type = "button";
@@ -154,6 +156,7 @@
     field.className = "todo-field";
     field.maxLength = input.maxLength;
     field.value = item.text;
+    field.dir = "auto";
     field.enterKeyHint = "done";
     field.setAttribute("aria-label", `Edit ${item.text}`);
 

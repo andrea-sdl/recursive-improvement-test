@@ -63,13 +63,15 @@ The drawings move as the page scrolls, each design in its own way. This is done 
 
 To choose by eye, run `bun run dev`, open the post and press "Try other looks". The panel shows the lines to copy into the post.
 
+A post can be in any language, with `language` set to its code. One that is written from right to left, such as `ar` or `he`, gets a page that is laid out that way. The menu and labels stay in English. A title without any letters from a to z needs a file name of its own: `bun run new "古い地図" --name old-map`.
+
 To rename a post, rename its file and add the old name to `formerly`. The old address then leads to the new one. A post without a `design` or `palette` line may look different with its new name, and its drawing changes.
 
 To go further, add a stylesheet with the same name as the post, such as `content/my-first-post.css`. It applies to that post's page only, and its rules win over the ones in `styles.css`.
 
 | Command | What it does |
 | --- | --- |
-| `bun run new "Title"` | Starts a post |
+| `bun run new "Title"` | Starts a post. `--name my-file` picks the file name |
 | `bun run dev` | Shows the site at `localhost:3000`, drafts included, reloads when you save, and says what is wrong if a post has a mistake. It writes no files |
 | `bun run build` | Writes the pages, and stops if a post links to something that is missing. Run it before you commit |
 | `bun run check` | Fails if the written pages are out of date |

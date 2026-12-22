@@ -1,6 +1,6 @@
 // The All posts page: search, filter by topic and design, covers or list, posts not read yet, random post.
 {
-  const { drawing, wordsIn } = globalThis.blog;
+  const { drawing, isUnspaced, wordsIn } = globalThis.blog;
   const form = document.querySelector(".filters");
   const archive = document.querySelector(".archive");
   const found = document.querySelector(".found");
@@ -94,7 +94,7 @@
     const matches = new Map();
     for (const [word, numbers] of Object.entries(globalThis.blog.words ?? {})) {
       // One letter starts too many words, so it has to be the whole word: "a", or the t of "don't".
-      if (start.length < 2 ? word !== start : !word.startsWith(start)) continue;
+      if (start.length < 2 && !isUnspaced(start) ? word !== start : !word.startsWith(start)) continue;
       // Posts are numbered from the oldest, each as the step from the one before.
       // This page lists the newest first.
       let number = 0;

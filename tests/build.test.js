@@ -440,7 +440,9 @@ describe("starting a post", () => {
     const title = 'A "quoted": title # with \\ signs';
     const { slug, text } = starter(title, "2026-01-02");
     expect(parsePost(slug, text)).toMatchObject({ title, date: "2026-01-02", description: "", draft: true });
-    expect(() => starter("日本", "2026-01-02")).toThrow("a to z");
+    expect(() => starter("日本", "2026-01-02")).toThrow("--name");
+    expect(starter("日本", "2026-01-02", "japan")).toMatchObject({ slug: "japan", text: expect.stringContaining('title: "日本"') });
+    expect(() => starter("日本", "2026-01-02", "Ja pan")).toThrow("lowercase");
   });
 });
 
@@ -583,6 +585,15 @@ describe("designs", () => {
 
   test("words are split the same way for the index and the search", () => {
     expect(wordsIn("The to-do list's CAFFÈ, 2026")).toEqual(["the", "to", "do", "list", "s", "caffe", "2026"]);
+    // Marks that make another letter stay: these are "ga" and not "ka", "ki" and not "ka".
+    expect(wordsIn("Й أهلا وسَهلا 학교 कि")).toEqual(["и", "اهلا", "وسهلا", "학교", "कि"]);
+  });
+
+  test("text without spaces is split into pairs of letters, and a search in it too", () => {
+    expect(wordsIn("古い地図が、T港")).toEqual(["古い", "い地", "地図", "図が", "が", "t", "港"]);
+    const text = new Set(wordsIn("ตลาดน้ำ 古い地図を見ながら歩きました"));
+    for (const search of ["地図", "歩きました", "古い", "น้ำ"]) expect(wordsIn(search).every((word) => [...text].some((other) => other.startsWith(word))), search).toBe(true);
+    expect(wordsIn("新聞").every((word) => text.has(word))).toBe(false);
   });
 
   test("every design has its own shape for a break in the text", async () => {
@@ -625,6 +636,38 @@ describe("inside a post", () => {
   test("a heading of the first level is refused, but not in code", () => {
     expect(() => html("# Hello")).toThrow('start the ones in the text with "##"');
     expect(html("```sh\n# Hello\n```")).toContain("<i># Hello</i>");
+  });
+
+  test("posts written from right to left are laid out that way, and the words of the page aren't", () => {
+    const files = render({ site: { ...site, url: "https://example.com" }, home, posts: [
+      post("salam", { meta: "language: ar\nseries: Trips", body: `${"كلمات كثيرة ".repeat(20)}\n\n\`\`\`js\na();\n\`\`\`` }),
+      post("yol", { meta: "language: az-Arab" }),
+      post("ciao", { meta: "language: it\nseries: Trips", body: "Vedi [questo](salam.md).\n\n```js\na();\n```" }),
+    ] });
+    const page = files.get("posts/salam.html");
+    expect(page).toContain('<article dir="rtl">');
+    expect(page).toContain('<h1 class="title" lang="ar" dir="rtl">');
+    expect(page).toContain('<details class="series" lang="en" dir="ltr">');
+    expect(page).toContain('<ul class="similar" lang="en" dir="ltr">');
+    expect(page).toContain('<div class="code" dir="ltr">');
+    // Its letters are joined, so none is set apart.
+    expect(page).not.toContain('class="opening"');
+    expect(files.get("posts/yol.html")).toContain('<article dir="rtl">');
+    expect(files.get("index.html")).toContain('lang="ar" dir="rtl">salam');
+    expect(files.get("feed.xml")).toContain(Bun.escapeHTML('<div lang="ar" dir="rtl">'));
+    const other = files.get("posts/ciao.html");
+    expect(other).toContain("<article>");
+    expect(other).toContain('<div class="code"><pre');
+    expect(other).toContain('<ul class="similar" lang="en">');
+  });
+
+  test("sections have an address in every alphabet", () => {
+    const ids = (body) => [...post("a", { body }).html.matchAll(/<h\d id="([^"]*)"/g)].map(([, id]) => id);
+    expect(ids("## 港の朝\n\n## 港の朝\n\n## Perché *no*?\n\n## القسم الأول\n\n## 😀\n\n## कि का")).toEqual(["港の朝", "港の朝-1", "perché-no", "القسم-الأول", "section", "कि-का"]);
+    // As they were before, so that links to them go on working.
+    expect(ids("## Don't stop\n\n## One & two\n\n## Don't stop")).toEqual(Bun.markdown.html("## Don't stop\n\n## One & two\n\n## Don't stop", { headings: { ids: true } }).match(/(?<=id=")[^"]*/g));
+    // Never the same one twice.
+    expect(new Set(ids("## Section\n\n## 😀\n\n## È\n\n## È 1\n\n## È")).size).toBe(5);
   });
 
   test("the language is marked wherever the words of the post are", () => {
