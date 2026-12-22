@@ -82,6 +82,8 @@ const server = Bun.serve({
     if (path.split("/").some((part) => part.startsWith("."))) return new Response("Not found", { status: 404 });
     const page = problem && path.endsWith(".html") ? problemPage() : files.get(path.slice(1));
     const file = Bun.file(join(root, path));
+    // A smaller copy of a picture, made when a page asks for it.
+    if (typeof page === "function") return new Response(await page(), { headers: { "Content-Type": file.type } });
     if (page === undefined || !path.endsWith(".html")) {
       if (page !== undefined) return new Response(page, { headers: { "Content-Type": file.type } });
       return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });

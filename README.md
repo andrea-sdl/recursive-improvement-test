@@ -30,9 +30,13 @@ Text goes here.
 
 Link to another post by its file name, `[like this](my-first-post.md)`. Pictures go in a folder called `images`: `![What it shows](../images/picture.jpg "Optional caption")`. On lines that follow each other, they are shown side by side.
 
+The build makes smaller WebP copies of large pictures in `posts/pictures`, and the pages use those. Commit them with the rest. They leave out where and when a photo was taken, but the originals in `images` are published too and still have it. Moving pictures, vector ones and those under 100 KB are used as they are.
+
 Once the site has an address, the first picture in a post is also the one other sites show next to a link to it.
 
 For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other.
+
+With more than six posts, the home page also has a link to each design and to the twelve most used topics.
 
 Topics are what the post is about. All posts can be narrowed down to one, and a post links to the others that share its topics. A topic needs no setting up, but it has to be written the same way everywhere, capitals included.
 

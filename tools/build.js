@@ -4,8 +4,9 @@
 //   bun run check     fail if the written pages are out of date
 //
 // Reads   content/*.md, content/*.css, index.html, site.json
-// Writes  posts/*.html, posts/words.js and the marked parts of index.html, and
-//         feed.xml, sitemap.xml and 404.html once site.json has the site's address
+// Writes  posts/*.html, posts/words.js, posts/pictures/ and the marked parts of
+//         index.html, and feed.xml, sitemap.xml and 404.html once site.json has
+//         the site's address
 
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,6 +17,12 @@ const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
 const POSTS_ON_HOME = 6;
 const SECTIONS_FOR_CONTENTS = 3;
 const RELATED = 3;
+const TOPICS_ON_HOME = 12;
+// Wide enough for a phone, and for the text column on a sharp screen.
+const PICTURE_WIDTHS = [640, 1280];
+const PICTURE_QUALITY = 80;
+// Below this many bytes a picture is used as it is.
+const SMALL_PICTURE = 100_000;
 const SETTINGS = ["title", "date", "updated", "description", "topics", "design", "colours", "formerly", "draft"];
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
 const WRITTEN = "<!-- Written by tools/build.js";
@@ -561,6 +568,10 @@ export async function brokenLinks(posts, exists, read = () => undefined) {
       }
       if (!to) continue;
       const { path, part } = to;
+      if (/\.hei[cf]$/i.test(path)) {
+        report("is a kind of picture most browsers can't show, save it as a JPEG");
+        continue;
+      }
       if (path !== `posts/${slug}.html` && !(await exists(path))) {
         report(`leads to ${path}, which doesn't exist or is a draft`);
         continue;
@@ -573,26 +584,54 @@ export async function brokenLinks(posts, exists, read = () => undefined) {
 }
 
 /**
- * Writes the size of each picture into the page, so the text below it doesn't
- * jump when the picture arrives.
- * @param sizeOf gives { width, height } for a path, or null
+ * The smaller copies of a picture that the pages use, as { path, width }.
+ * The name has a fingerprint of the picture in it, so a changed picture gets new
+ * copies, and "bun run check" can tell by the name alone that they are up to date.
+ * @param bytes the picture's file
  */
-export async function sizePictures({ slug, html }, sizeOf) {
-  const pictures = [...html.matchAll(/<img (?![^>]*\s(?:width|height)=)[^>]*?src="([^"]*)"/g)];
-  const sizes = await Promise.all(
-    pictures.map(async ([, link]) => {
+export function copiesOf(path, bytes, { width, format }) {
+  if (bytes.length < SMALL_PICTURE || !["jpeg", "png", "webp"].includes(format) || isAnimated(bytes)) return [];
+  const name = path.split("/").at(-1).replace(/\.\w+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "picture";
+  const fingerprint = new Bun.CryptoHasher("sha256").update(`${PICTURE_QUALITY} `).update(bytes).digest("hex").slice(0, 10);
+  const widths = new Set(PICTURE_WIDTHS.map((most) => Math.min(most, width)));
+  return [...widths].map((width) => ({ path: `posts/pictures/${name}-${fingerprint}-${width}.webp`, width }));
+}
+
+/** Whether a PNG or WebP picture moves. A copy would only have its first frame. */
+function isAnimated(bytes) {
+  // Both formats say so near the start of the file.
+  const start = Buffer.from(bytes.subarray(0, 4096)).toString("latin1");
+  return start.includes("acTL") || (start.startsWith("RIFF") && start.includes("ANIM"));
+}
+
+/**
+ * Writes the size of each picture into the page, so the text below it doesn't
+ * jump when the picture arrives, and points the page at the smaller copies.
+ * @param look gives { width, height, copies } for a path, or null
+ */
+export async function preparePictures({ slug, html }, look) {
+  const picture = /<img (?![^>]*\s(?:width|height)=)[^>]*?src="([^"]*)"/g;
+  const found = await Promise.all(
+    [...html.matchAll(picture)].map(async ([, link]) => {
       try {
         const to = target(slug, link);
-        return to && (await sizeOf(to.path));
+        return to && (await look(to.path));
       } catch {
         return null;
       }
     }),
   );
   let i = 0;
-  return html.replace(/<img (?![^>]*\s(?:width|height)=)[^>]*?src="([^"]*)"/g, (img) => {
-    const size = sizes[i++];
-    return size ? `<img width="${size.width}" height="${size.height}" ${img.slice(5)}` : img;
+  return html.replace(picture, (img, link) => {
+    const about = found[i++];
+    if (!about) return img;
+    const { width, height, copies = [] } = about;
+    const size = `<img width="${width}" height="${height}" `;
+    if (!copies.length) return size + img.slice(5);
+    const from = ({ path }) => path.replace("posts/", "");
+    // The browser picks a copy by the room the picture gets. Those that can't tell yet go by the width of the text.
+    const choice = copies.length > 1 ? `srcset="${copies.map((copy) => `${from(copy)} ${copy.width}w`).join(", ")}" sizes="auto, (width < 42rem) 100vw, 38rem" ` : "";
+    return size + choice + img.slice(5).replace(`src="${link}"`, () => `src="${from(copies.at(-1))}"`);
   });
 }
 
@@ -600,7 +639,8 @@ function feed(site, posts) {
   const item = (post) => {
     const url = `${site.url}/posts/${post.slug}.html`;
     // Feed readers show the post somewhere else, so its links need the full address.
-    const html = post.html.replace(/(<[a-z][^>]*?\s(?:href|src)=")([^"]*)(?=")/g, (_, before, link) => before + escape(new URL(link.replaceAll("&amp;", "&"), url)));
+    // One size of each picture is enough there.
+    const html = post.html.replace(/ srcset="[^"]*" sizes="[^"]*"/g, "").replace(/(<[a-z][^>]*?\s(?:href|src)=")([^"]*)(?=")/g, (_, before, link) => before + escape(new URL(link.replaceAll("&amp;", "&"), url)));
     return `<item><title>${escape(post.title)}</title><link>${escape(url)}</link><guid>${escape(url)}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate>${post.topics.map((topic) => `<category>${escape(topic)}</category>`).join("")}<description>${escape(post.description)}</description><content:encoded>${escape(html)}</content:encoded></item>`;
   };
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -623,6 +663,26 @@ ${[entry("", newest), entry("posts/index.html", newest), ...posts.map((post) => 
 `;
 }
 
+/** The ways into the older posts, under the newest ones on the home page: every design in use, and the topics with the most posts. */
+function browse(posts) {
+  const count = (test) => posts.filter(test).length;
+  const designs = designNames.map((name) => ({ name, posts: count((post) => post.design === name) })).filter(({ posts }) => posts);
+  const topics = [...topicsOf(posts)].map(([key, name]) => ({ key, name, posts: count((post) => post.topics.includes(name)) }));
+  // The most used ones are picked, and then listed by name like everywhere else.
+  const most = new Set(topics.toSorted((a, b) => b.posts - a.posts).slice(0, TOPICS_ON_HOME));
+  const shown = topics.filter((topic) => most.has(topic));
+  return `<a class="more" href="posts/index.html">See all ${countPosts(posts.length)}</a>
+<nav class="browse" aria-labelledby="browse_designs">
+<h2 id="browse_designs">Browse by design</h2>
+<ul class="browse-designs">
+${designs.map(({ name, posts }) => `<li><a data-design="${name}" href="posts/index.html?design=${name}">${drawing(name, name)}<span class="row-title">${designTitle(name)}</span><span>${countPosts(posts)}</span></a></li>`).join("\n")}
+</ul>
+${shown.length ? `<h2>${shown.length < topics.length ? "Most used topics" : "Browse by topic"}</h2>
+<ul class="browse-topics">
+${shown.map(({ key, name, posts }) => `<li><a href="posts/index.html?topic=${escape(encodeURIComponent(key))}">${escape(name)}</a> <span>${countPosts(posts)}</span></li>`).join("\n")}
+</ul>\n` : ""}</nav>`;
+}
+
 /** Puts the newest posts and the generated head tags between their markers in the hand-written home page. */
 export function fillHome(html, posts, site) {
   const fill = (text, name, content) => {
@@ -632,7 +692,7 @@ export function fillHome(html, posts, site) {
   };
   const list = posts.length
     ? bands(posts.slice(0, POSTS_ON_HOME).map((post) => ({ post, base: "posts/" }))) +
-      (posts.length > POSTS_ON_HOME ? `\n<a class="more" href="posts/index.html">See all ${countPosts(posts.length)}</a>` : "")
+      (posts.length > POSTS_ON_HOME ? `\n${browse(posts)}` : "")
     : '<p class="empty">No posts yet.</p>';
   const link = site.url
     ? `<link rel="canonical" href="${escape(site.url)}/">\n<link rel="alternate" type="application/rss+xml" title="${escape(site.name)}" href="feed.xml">\n`
@@ -672,7 +732,14 @@ export function render({ site, home, posts }) {
   return files;
 }
 
-/** Reads the posts and settings and renders every page, without writing anything. */
+/** Turns a picture the right way up, leaves out where and when it was taken, and keeps its colours. */
+const shrink = async (path, width) => new Bun.Image(await Bun.file(path).bytes()).resize(width).webp({ quality: PICTURE_QUALITY }).bytes();
+
+/**
+ * Reads the posts and settings and renders every page, without writing anything.
+ * The copies of pictures are functions that make them, because that takes a moment
+ * and most of them are there already.
+ */
 export async function pages({ drafts = false } = {}) {
   const content = await readdir(join(root, "content"));
   const named = (extension) => content.filter((name) => name.endsWith(extension)).map((name) => name.slice(0, -extension.length));
@@ -688,21 +755,27 @@ export async function pages({ drafts = false } = {}) {
     })),
   );
   const posts = all.filter((post) => drafts || !post.draft);
-  const sizeOf = async (path) => {
+  const copies = new Map();
+  const look = async (path) => {
     // Vector pictures and anything else Bun can't read are left as they are.
     try {
-      return await new Bun.Image(await Bun.file(join(root, path)).bytes()).metadata();
+      const bytes = await Bun.file(join(root, path)).bytes();
+      const about = await new Bun.Image(bytes).metadata();
+      const smaller = copiesOf(path, bytes, about);
+      for (const { path: copy, width } of smaller) copies.set(copy, () => shrink(join(root, path), width));
+      return { ...about, copies: smaller };
     } catch {
       return null;
     }
   };
-  for (const post of posts) post.html = await sizePictures(post, sizeOf);
+  for (const post of posts) post.html = await preparePictures(post, look);
 
   const files = render({
     site: await Bun.file(join(root, "site.json")).json(),
     home: await Bun.file(join(root, "index.html")).text(),
     posts,
   });
+  for (const [path, make] of copies) files.set(path, make);
   // A page left over from an earlier build doesn't count: this build removes it.
   const exists = (path) => files.has(path) || (!/^posts\/[^/]*\.html$/.test(path) && Bun.file(join(root, path)).exists());
   const broken = await brokenLinks(posts, exists, (path) => files.get(path));
@@ -715,6 +788,8 @@ export async function build({ check = false } = {}) {
 
   await mkdir(join(root, "posts"), { recursive: true });
   const existing = (await readdir(join(root, "posts"))).filter((name) => name.endsWith(".html")).map((name) => `posts/${name}`);
+  const pictures = await readdir(join(root, "posts/pictures")).catch(() => []);
+  existing.push(...pictures.filter((name) => /-[0-9a-f]{10}-\d+\.webp$/.test(name)).map((name) => `posts/pictures/${name}`));
   for (const path of ONLINE_ONLY) {
     const file = Bun.file(join(root, path));
     // One made by hand stays.
@@ -723,12 +798,17 @@ export async function build({ check = false } = {}) {
 
   const removed = existing.filter((path) => !files.has(path));
   const changed = [];
-  for (const [path, text] of files) {
+  for (const [path, content] of files) {
     const file = Bun.file(join(root, path));
-    if (!(await file.exists()) || (await file.text()) !== text) changed.push(path);
+    // Computers don't all make exactly the same copy of a picture, so for those the name decides.
+    if (!(await file.exists()) || (typeof content === "string" && (await file.text()) !== content)) changed.push(path);
   }
   if (!check) {
-    await Promise.all(changed.map((path) => Bun.write(join(root, path), files.get(path))));
+    // One at a time: a large photo takes a lot of memory while it is open.
+    for (const path of changed) {
+      const content = files.get(path);
+      await Bun.write(join(root, path), typeof content === "string" ? content : await content());
+    }
     await Promise.all(removed.map((path) => rm(join(root, path))));
   }
   return { changed, removed, count: files.size };

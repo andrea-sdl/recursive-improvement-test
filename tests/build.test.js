@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { brokenLinks, byNewest, contrast, fillHome, parsePost, relatedTo, render, sizePictures, titleHtml, topicsOf } from "../tools/build.js";
+import { brokenLinks, byNewest, contrast, copiesOf, fillHome, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
 import { slugOf, starter } from "../tools/new.js";
 
 const { designFor, designNames, drawing, wordsIn } = globalThis.blog;
@@ -62,6 +62,17 @@ describe("writing pages", () => {
     expect(fillHome(once, [], site)).toContain("No posts yet.");
     expect(once).toContain("See all 9 posts");
     expect(fillHome(home, posts.slice(0, 6), site)).not.toContain("See all");
+    expect(fillHome(home, posts.slice(0, 6), site)).not.toContain("browse");
+  });
+
+  test("the home page leads to every design in use and the most used topics", () => {
+    const posts = Array.from({ length: 16 }, (_, i) => post(`p${i}`, { meta: `design: ${i ? "moss" : "rose"}\ntopics: [T${i}, Common]` }));
+    const page = fillHome(home, posts, site);
+    expect([...page.matchAll(/href="posts\/index\.html\?design=(\w+)".*?<span>(\d+ posts?)</g)].map((m) => m.slice(1))).toEqual([["moss", "15 posts"], ["rose", "1 post"]]);
+    expect(page.match(/\?topic=/g)).toHaveLength(12);
+    expect(page).toContain('?topic=common">Common</a> <span>16 posts</span>');
+    expect(page).toContain("Most used topics");
+    expect(fillHome(home, posts.map((p) => ({ ...p, topics: [] })), site)).not.toContain("browse-topics");
   });
 
   test("bands of the same design are kept apart when they meet", () => {
@@ -322,9 +333,45 @@ describe("parts and pictures", () => {
 
   test("pictures get their size, except from other sites or when unknown", async () => {
     const body = "![a](../images/a.png) ![b](https://example.com/b.png) ![c](../images/c.svg)";
-    const html = await sizePictures(post("a", { body }), (path) => (path === "images/a.png" ? { width: 30, height: 20 } : null));
+    const html = await preparePictures(post("a", { body }), (path) => (path === "images/a.png" ? { width: 30, height: 20 } : null));
     expect(html.match(/width="30" height="20"/g)).toHaveLength(1);
     expect(html).toMatch(/<img width="30" height="20"[^>]*a\.png/);
+  });
+
+  test("large pictures are shown through smaller copies", async () => {
+    const photo = { width: 4000, height: 3000, format: "jpeg" };
+    const bytes = new Uint8Array(200_000);
+    const copies = copiesOf("images/My Boat (1).JPG", bytes, photo);
+    expect(copies.map(({ width }) => width)).toEqual([640, 1280]);
+    expect(copies[0].path).toMatch(/^posts\/pictures\/my-boat-1-[0-9a-f]{10}-640\.webp$/);
+    // Another picture under the same name gets other copies.
+    expect(copiesOf("images/My Boat (1).JPG", bytes.with(9, 1), photo)[0].path).not.toBe(copies[0].path);
+    // Never larger than the picture itself.
+    expect(copiesOf("images/a.png", bytes, { width: 900, format: "png" }).map(({ width }) => width)).toEqual([640, 900]);
+    expect(copiesOf("images/a.png", bytes, { width: 500, format: "png" }).map(({ width }) => width)).toEqual([500]);
+
+    const boat = post("a", { body: '![Boat](../images/boat.jpg "src=")' });
+    boat.html = await preparePictures(boat, () => ({ ...photo, copies }));
+    expect(boat.html).toContain(`srcset="${copies[0].path.slice(6)} 640w, ${copies[1].path.slice(6)} 1280w" sizes="auto,`);
+    expect(boat.html).toContain(` src="${copies[1].path.slice(6)}"`);
+    expect(boat.html).not.toContain("boat.jpg");
+    const files = render({ site: { ...site, url: "https://example.com" }, home, posts: [boat] });
+    expect(files.get("feed.xml")).not.toContain("srcset");
+    expect(files.get("posts/a.html")).toContain(`og:image" content="https://example.com/${copies[1].path}"`);
+  });
+
+  test("small, moving and other kinds of pictures are used as they are", () => {
+    const about = { width: 4000, height: 3000, format: "png" };
+    const large = (text) => Buffer.concat([Buffer.from(text), Buffer.alloc(200_000)]);
+    expect(copiesOf("images/a.png", new Uint8Array(5000), about)).toEqual([]);
+    expect(copiesOf("images/a.gif", large("GIF89a"), { ...about, format: "gif" })).toEqual([]);
+    expect(copiesOf("images/a.png", large("\x89PNG IHDR acTL"), about)).toEqual([]);
+    expect(copiesOf("images/a.webp", large("RIFF WEBPVP8X ANIM"), { ...about, format: "webp" })).toEqual([]);
+  });
+
+  test("a kind of picture most browsers can't show is reported", async () => {
+    const broken = await brokenLinks([post("a", { body: "![x](../images/IMG_1.HEIC)" })], () => true);
+    expect(broken).toEqual([expect.stringContaining("save it as a JPEG")]);
   });
 });
 

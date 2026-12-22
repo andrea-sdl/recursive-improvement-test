@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22, eighth round
+
+This round is about photos, and about finding a way into the older posts from the home page. It was tried with test photos, and again with 3,000 made-up posts, which build in about a second.
+
+### Added
+
+- **Smaller copies of large pictures.** Photos can go into a post straight from a phone. The build makes WebP copies in two sizes, and the browser picks the one that suits the screen. A 12-megapixel test photo went from 876 KB to 93 KB, or 39 KB on a small screen. The copies are the right way up and keep the photo's colours. Moving pictures, vector ones and those under 100 KB are used as they are.
+- **The copies don't say where a photo was taken.** The originals in `images` may still do, and they are online with the rest of the folder. The README and the post about writing posts say so.
+- **Browse by design, on the home page.** Under the newest posts there is a door into each design in use, with its own drawing, colours and typeface, and below them the most used topics. It appears once there are more than six posts, together with "See all posts".
+- The build stops at HEIC pictures, which most browsers can't show, and says to save them as JPEG.
+- Tests for all of these.
+
+### Changed
+
+- The picture offered when someone shares a post, and the ones in the RSS feed, are the smaller copies too.
+- `bun run check` goes by the name of a copy, which has a fingerprint of the original in it. Two computers don't always make exactly the same copy.
+
 ## 2026-12-22, seventh round
 
 This round is about coming back to the blog: knowing what you have read already, and what has changed since.

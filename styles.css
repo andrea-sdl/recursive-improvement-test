@@ -374,6 +374,124 @@
     }
   }
 
+  /* Under the newest posts on the home page: a door into each design, and the topics. */
+  .browse {
+    padding-top: clamp(2.5rem, 5vw, 4rem);
+
+    h2 {
+      padding-inline: var(--gutter);
+      font-size: 1.5rem;
+    }
+
+    ul {
+      margin: 1.25rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .browse-topics {
+      padding-inline: var(--gutter);
+    }
+  }
+
+  .browse-designs {
+    display: flex;
+    flex-wrap: wrap;
+
+    /* Four to a row, or two on a phone. A row with fewer is filled all the same. */
+    li {
+      flex: 1 1 25%;
+      min-width: 0;
+
+      @media (width < 48rem) {
+        flex-basis: 50%;
+      }
+    }
+
+    a {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: 1rem;
+      height: 100%;
+      padding-bottom: 1.5rem;
+      background: var(--ground);
+      color: var(--ink);
+      text-decoration: none;
+      overflow: clip;
+
+      > span {
+        padding-inline: 1.25rem;
+        /* Lines the names up, whatever room each typeface leaves around its letters. */
+        text-box: trim-both cap alphabetic;
+      }
+
+      > span + span {
+        padding-left: 0;
+        white-space: nowrap;
+      }
+
+      @media (width < 48rem) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > span + span {
+          padding-left: 1.25rem;
+        }
+      }
+
+      &:is(:hover, :focus-visible) .row-title {
+        text-decoration: underline;
+        text-decoration-thickness: 0.06em;
+        text-underline-offset: 0.12em;
+      }
+
+      &:focus-visible {
+        outline-offset: -8px;
+      }
+    }
+
+    .drawing {
+      grid-column: 1 / -1;
+      height: clamp(7rem, 13vw, 12rem);
+      min-height: 0;
+      margin-bottom: 0.5rem;
+    }
+
+    .row-title {
+      font-family: var(--face);
+      font-weight: var(--weight);
+      font-size: calc(1.5rem * var(--size, 1));
+      line-height: 1.2;
+    }
+  }
+
+  .browse-designs + h2 {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .browse-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 2rem;
+
+    a {
+      display: inline-block;
+      padding-block: 0.5rem;
+      font-size: 1.25rem;
+      text-underline-offset: 0.25em;
+
+      &:hover {
+        text-decoration-thickness: 2px;
+      }
+    }
+
+    span {
+      margin-left: 0.35rem;
+      color: var(--quiet);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
   .text-button {
     padding: 0.5rem 0;
     border: 0;
