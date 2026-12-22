@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-22, eleventh round
+
+This round is about what goes inside a post. One trial post used everything Markdown can do, in several designs, on a phone and a laptop, in light and dark. What looked wrong or unfinished is fixed.
+
+### Added
+
+- **Callouts**, written as on GitHub: `> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`. The last two are filled with colour. `> [!TIP] Some words` puts those words in place of "Tip". Before, `[!NOTE]` was shown as it is, inside a large quote.
+- **Code set in type.** Comments are in italics and keywords in bold, for the languages in `tools/code.js`: JavaScript, CSS, HTML, PHP, Python, shell and others. There are no extra colours, so it is as readable as the rest on all 32 looks, and it works in feed readers too. It is done by the build, with no script on the page.
+- **A Copy button on code.** It is a small new script, `copy.js`, which only posts with code load.
+- **Posts in other languages.** `language: it` marks the words of a post as Italian wherever they appear, so screen readers pronounce them properly and long words in titles are split in the right place. Before, every post was marked as English.
+- A look for keys (`<kbd>`), highlighted words (`<mark>`) and parts that unfold (`<details>`), which had the browser's own.
+- Tests for all of these. The contrast of filled callouts is measured in a real browser, on every look, in light and dark.
+
+### Changed
+
+- The build stops at a heading with a single `#` in the text, and says to use `##`. The title is the only heading of the first level. If you have a post with one, change it.
+- The lines of code are slightly closer together.
+- The post about writing posts shows callouts and explains the rest.
+
+### Fixed
+
+- Columns of a table ignored the side asked for with `---:` or `:---:`, so numbers were always on the left.
+- Headings of the fourth level and below had neither the typeface nor the spacing of the design.
+- Small raised or lowered text, as in H<sub>2</sub>O, pushed the lines of a paragraph apart.
+- Films from YouTube and Vimeo were wider than a phone.
+
 ## 2026-12-22, tenth round
 
 This round is about the page of a post. The designs had their own colours, typeface and drawing, but every page was put together the same way. Now each design has a layout too. All eight were looked at on a phone, a laptop and a large screen, with very long titles and very short ones.

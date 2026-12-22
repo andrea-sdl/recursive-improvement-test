@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { brokenLinks, byNewest, contrast, copiesOf, fillHome, parsePost, preparePictures, relatedTo, render, titleHtml, topicsOf } from "../tools/build.js";
+import { setCode } from "../tools/code.js";
 import { slugOf, starter } from "../tools/new.js";
 
 const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globalThis.blog;
@@ -454,6 +455,65 @@ describe("designs", () => {
         expect([ground, ink, mark], `${name} ${palette}`).not.toContain(undefined);
         expect(contrast(ground, ink), `${name} ${palette}`).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+});
+
+describe("inside a post", () => {
+  const html = (body, meta = "") => parsePost("a", `---\ntitle: A\ndate: 2026-01-01\n${meta}\n---\n\n${body}\n`).html;
+
+  test("quotes can be callouts, with a label of their own and quotes inside", () => {
+    expect(html("> [!NOTE]\n> Text.")).toBe('<div class="callout" role="note">\n<p class="callout-label" lang="en">Note</p>\n<p>Text.</p>\n</div>\n');
+    expect(html("> [!tip]\n>\n> Text.")).toContain('lang="en">Tip</p>\n<p>Text.</p>\n</div>');
+    const nested = html("> [!WARNING] Mind *this*\n> Text.\n>\n> > Quote.\n>\n> After.\n\n> Plain.");
+    expect(nested).toStartWith('<div class="callout strong" role="note">\n<p class="callout-label">Mind <em>this</em></p>\n<p>Text.</p>\n<blockquote>\n<p>Quote.</p>\n</blockquote>\n<p>After.</p>\n</div>\n');
+    expect(nested).toEndWith("<blockquote>\n<p>Plain.</p>\n</blockquote>\n");
+    expect(html("```\n> [!FOO]\n```")).toContain("[!FOO]");
+    expect(() => html("> [!FOO]\n> Text.")).toThrow('unknown callout "[!FOO]", pick one of NOTE, TIP');
+  });
+
+  test("the label of a callout isn't a word to search for, unless the writer chose it", () => {
+    const words = (body) => render({ site: { name: "B", description: "", url: "" }, home, posts: [parsePost("a", `---\ntitle: A\ndate: 2026-01-01\n---\n${body}\n`)] }).get("posts/words.js");
+    expect(words("> [!CAUTION]\n> Text.")).not.toContain("caution");
+    expect(words("> [!CAUTION] Slippery\n> Text.")).toContain("slippery");
+  });
+
+  test("a heading of the first level is refused, but not in code", () => {
+    expect(() => html("# Hello")).toThrow('start the ones in the text with "##"');
+    expect(html("```sh\n# Hello\n```")).toContain("<i># Hello</i>");
+  });
+
+  test("the language is marked wherever the words of the post are", () => {
+    const post = (slug, meta) => parsePost(slug, `---\ntitle: ${slug}\ndescription: D\ndate: 2026-01-01\n${meta}\n---\n\nText.\n`);
+    const files = render({ site: { name: "B", description: "", url: "" }, home, posts: [post("ciao", "language: IT"), post("hello", "language: en")] });
+    expect(files.get("posts/ciao.html")).toContain('<h1 class="title" lang="it">');
+    expect(files.get("posts/ciao.html")).toContain('<div class="prose" lang="it">');
+    expect(files.get("posts/ciao.html")).toContain('<ul class="similar" lang="en">');
+    expect(files.get("posts/index.html")).toContain('<span class="row-title" lang="it">ciao');
+    expect(files.get("index.html")).toContain('<strong class="title" lang="it">ciao');
+    expect(files.get("posts/hello.html")).toContain('<div class="prose">');
+    expect(() => post("a", "language: Italian please")).toThrow('"language" must be a code such as it');
+  });
+});
+
+describe("code", () => {
+  test("has its comments in italics and its keywords in bold", () => {
+    expect(setCode('const a = "// no"; // yes, for once', "js")).toBe("<b>const</b> a = &quot;// no&quot;; <i>// yes, for once</i>");
+    expect(setCode("a.new = `for ${b} // no`;", "ts")).toBe("a.new = `for ${b} // no`;");
+    expect(setCode("cd a && FOO=1 b # done\ncurl https://a.b/#c | sort", "sh")).toBe("<b>cd</b> a &amp;&amp; FOO=1 b <i># done</i>\n<b>curl</b> https://a.b/#c | <b>sort</b>");
+    expect(setCode("<a href='x'>if</a>", "html")).toBe("&lt;<b>a</b> href=&#x27;x&#x27;&gt;if&lt;/<b>a</b>&gt;");
+    expect(setCode("- name: a#b # c", "yaml")).toBe("- <b>name</b>: a#b <i># c</i>");
+    expect(setCode('{ "a": "b" }', "json")).toBe("{ <b>&quot;a&quot;</b>: &quot;b&quot; }");
+    expect(setCode("select 1 -- one", "sql")).toBe("<b>select</b> 1 <i>-- one</i>");
+  });
+
+  test("keeps every character, in all languages and unknown ones", () => {
+    const code = "a < b && c > \"d\" 'e' `f` // g\n# h /* i */ <!-- j --> &amp; -- k\n";
+    for (const name of ["js", "c", "sh", "py", "rb", "php", "sql", "css", "html", "json", "yaml", "toml", "", "klingon"]) {
+      const text = setCode(code, name).replace(/<\/?[bi]>/g, "").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+      expect(text).toBe(code);
+      const post = parsePost("a", `---\ntitle: A\ndate: 2026-01-01\n---\n\n\`\`\`${name}\n${code}\`\`\`\n`);
+      expect(post.html).toContain(setCode(code, name));
     }
   });
 });

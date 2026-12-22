@@ -11,6 +11,7 @@
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import "../shared.js";
+import { setCode } from "./code.js";
 
 const { designFor, designNames, drawing, paletteFor, palettes, wordsIn } = globalThis.blog;
 
@@ -25,7 +26,7 @@ const PICTURE_WIDTHS = [640, 1280];
 const PICTURE_QUALITY = 80;
 // Below this many bytes a picture is used as it is.
 const SMALL_PICTURE = 100_000;
-const SETTINGS = ["title", "date", "updated", "description", "topics", "design", "palette", "colours", "formerly", "draft"];
+const SETTINGS = ["title", "date", "updated", "description", "topics", "design", "palette", "colours", "language", "formerly", "draft"];
 const ONLINE_ONLY = ["feed.xml", "sitemap.xml", "404.html"];
 const WRITTEN = "<!-- Written by tools/build.js";
 const root = join(import.meta.dir, "..");
@@ -122,7 +123,7 @@ function addNotes(html, notes, fail) {
   // A note can point at another one, which makes the list longer on the way.
   for (const name of order) {
     const number = items.length + 1;
-    const back = `<a class="back" href="#mark_${number}" aria-label="Back to where note ${number} is mentioned">Back</a>`;
+    const back = `<a class="back" href="#mark_${number}" aria-label="Back to where note ${number} is mentioned" lang="en">Back</a>`;
     const note = mark(markdown(notes.get(name).join("\n"), false)).trim();
     items.push(`<li id="note_${number}">${note.endsWith("</p>") ? `${note.slice(0, -4)} ${back}</p>` : `${note}\n${back}`}</li>`);
   }
@@ -141,6 +142,34 @@ const arrangePictures = (html) =>
     if (figures.length > 1) return `<div class="pictures">\n${figures.join("\n")}\n</div>`;
     return figures[0].includes("<figcaption>") ? figures[0] : all;
   });
+
+/** The kinds of callout, "> [!NOTE]", as on GitHub. The true ones are filled with colour. */
+const CALLOUTS = { note: false, tip: false, important: false, warning: true, caution: true };
+
+/** Turns quotes that start with "[!NOTE]" into callouts. Words after it on the same line take the place of "Note". */
+function addCallouts(html, fail) {
+  // Quotes can be inside each other, so the end that belongs to each start is kept track of.
+  const ends = [];
+  return html.replace(/<blockquote>(?:\n<p>\[!(\w+)\][ \t]*(.*?)(<\/p>|<br ?\/?>\n|\n))?|<\/blockquote>/g, (all, name, own, end) => {
+    if (all === "</blockquote>") return ends.pop() ?? all;
+    if (name === undefined) {
+      ends.push(all.replace("<", "</"));
+      return all;
+    }
+    const kind = name.toLowerCase();
+    if (!Object.hasOwn(CALLOUTS, kind)) fail(`unknown callout "[!${name}]", pick one of ${Object.keys(CALLOUTS).join(", ").toUpperCase()}`);
+    ends.push("</div>");
+    const label = own ? `<p class="callout-label">${own}</p>` : `<p class="callout-label" lang="en">${designTitle(kind)}</p>`;
+    return `<div class="callout${CALLOUTS[kind] ? " strong" : ""}" role="note">\n${label}${end === "</p>" ? "" : "\n<p>"}`;
+  });
+}
+
+const plain = (html) => html.replace(/&(lt|gt|quot|#39|#x27|amp);/g, (_, name) => ({ lt: "<", gt: ">", quot: '"', amp: "&" })[name] ?? "'");
+
+/** Sets code in type, in a box that has room for the Copy button. */
+const arrangeCode = (html) =>
+  html.replace(/<pre><code(?: class="language-([^"]*)")?>([\s\S]*?)<\/code><\/pre>/g, (_, name = "", code) =>
+    `<div class="code"><pre tabindex="0" translate="no"><code>${setCode(plain(code), name)}</code></pre></div>`);
 
 /**
  * Marks a first paragraph that can take a large first letter, which some designs
@@ -205,7 +234,16 @@ export function parsePost(slug, source) {
     }
   }
 
+  let language = "";
+  try {
+    language = Intl.getCanonicalLocales(meta.language ?? [])[0] ?? "";
+  } catch {
+    fail(`"language" must be a code such as it, fr or pt-BR, not "${meta.language}"`);
+  }
+
   const { text, notes } = splitNotes(match[2], fail);
+  const body = markdown(text, true);
+  if (body.includes("<h1 id=")) fail('the title is the only heading of the first level, start the ones in the text with "##"');
 
   return {
     slug,
@@ -218,13 +256,14 @@ export function parsePost(slug, source) {
     design,
     palette,
     colours,
+    // The pages are in English, so there is no need to mark that.
+    language: language === "en" ? "" : language,
     formerly: formerly.map(String),
     draft,
-    html: markOpening(arrangePictures(addNotes(markdown(text, true), notes, fail)))
+    html: arrangeCode(addCallouts(markOpening(arrangePictures(addNotes(body, notes, fail))), fail))
       // Wide tables scroll inside their own box instead of widening the page.
       .replaceAll("<table>", '<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>')
       .replaceAll("</table>", "</table></div>")
-      .replaceAll("<pre>", '<pre tabindex="0">')
       .replaceAll("<img ", '<img loading="lazy" ')
       // Posts can link to each other's Markdown files, which also works in an editor.
       .replace(/(<a [^>]*?href="(?:\.\/)?[a-z0-9-]+)\.md(?=["#])/g, "$1.html"),
@@ -263,6 +302,9 @@ function look({ design, palette, colours }, style = "") {
   return `data-design="${design}"${palette > 1 && !colours ? ` data-palette="${palette}"` : ""}${all ? ` style="${all}"` : ""}`;
 }
 
+/** Says that the words of a post are in another language than the page, for screen readers and for splitting long words. */
+const inLanguage = ({ language }) => (language ? ` lang="${language}"` : "");
+
 /** Whether two posts would run together when one follows the other. */
 const sameGround = (a, b) => a?.design === b.design && a.palette === b.palette && String(a.colours) === String(b.colours);
 
@@ -276,8 +318,8 @@ function band(post, base, label, repeated) {
   return `<a class="band"${repeated ? " data-repeated" : ""} ${look(post, `view-transition-name:post-${post.slug}`)} href="${base}${post.slug}.html">
   <span class="band-text">
     ${label ? `<span class="band-label">${label}</span>` : time(post, longDate)}
-    <strong class="title">${titleHtml(post.title)}</strong>
-    ${post.description ? `<span class="band-description">${escape(post.description)}</span>` : ""}
+    <strong class="title"${inLanguage(post)}>${titleHtml(post.title)}</strong>
+    ${post.description ? `<span class="band-description"${inLanguage(post)}>${escape(post.description)}</span>` : ""}
   </span>
   ${drawing(post.design, post.slug)}
 </a>`;
@@ -320,23 +362,23 @@ ${body}
  * beside the text on wide screens, and open from the button on narrow ones.
  * The ids have an underscore so they can't clash with the id of a heading.
  */
-function contents(html) {
+function contents({ html, ...post }) {
   const sections = [...html.matchAll(/<h2 id="([^"]*)">([\s\S]*?)<\/h2>/g)];
   if (sections.length < SECTIONS_FOR_CONTENTS) return { button: "", list: "" };
   const items = sections.map(([, id, text]) => `<li><a href="#${id}">${text.replace(/<sup class="mark">.*?<\/sup>|<[^>]*>/g, "")}</a></li>`);
   // After the text, so that a search that opens a post at a word finds it in the text first.
   return {
     button: `<button class="contents-button" type="button" popovertarget="post_sections">In this post</button>\n`,
-    list: `<nav class="contents" id="post_sections" popover aria-label="In this post" onclick="if (event.target.closest('a')) this.hidePopover()">\n<ul>\n${items.join("\n")}\n</ul>\n</nav>\n`,
+    list: `<nav class="contents" id="post_sections" popover aria-label="In this post" onclick="if (event.target.closest('a')) this.hidePopover()">\n<ul${inLanguage(post)}>\n${items.join("\n")}\n</ul>\n</nav>\n`,
   };
 }
 
 /** A post as a small cover, on All posts and under a post. */
 const tile = (post, { attributes, art = "", format = shortDate }) =>
-  `<li ${attributes}><a href="${post.slug}.html"><span class="swatch">${art}</span><span class="row-title">${titleHtml(post.title)}</span>${time(post, format)}</a></li>`;
+  `<li ${attributes}><a href="${post.slug}.html"><span class="swatch">${art}</span><span class="row-title"${inLanguage(post)}>${titleHtml(post.title)}</span>${time(post, format)}</a></li>`;
 
 /** The different words in a post's text. */
-const wordsOf = ({ description, html }) => new Set(wordsIn(`${description} ${html.replace(/<[^>]*>|&#?\w+;/g, " ")}`));
+const wordsOf = ({ description, html }) => new Set(wordsIn(`${description} ${html.replace(/<p class="callout-label" lang="en">.*?<\/p>|<[^>]*>|&#?\w+;/g, " ")}`));
 
 /**
  * The posts most like each post, as a map of post to posts, best first.
@@ -399,7 +441,7 @@ function sharedPicture(site, { slug, html }) {
 }
 
 function postPage(site, post, { newer, older, related }) {
-  const sections = contents(post.html);
+  const sections = contents(post);
   const around = [
     { post: older, label: "Older post" },
     { post: newer, label: "Newer post" },
@@ -415,19 +457,20 @@ function postPage(site, post, { newer, older, related }) {
       (post.updated ? `<meta property="article:modified_time" content="${post.updated}">\n` : "") +
       sharedPicture(site, post) +
       `<script src="../read.js" defer></script>\n` +
+      (post.html.includes('<div class="code">') ? `<script src="../copy.js" defer></script>\n` : "") +
       (post.stylesheet ? `<link rel="stylesheet" href="../content/${post.slug}.css">\n` : ""),
     body: `<main id="page_content">
 <article>
 <header class="cover" style="view-transition-name: post-${post.slug}">
   <div class="band-text">
     ${post.updated ? `<p>${time(post, longDate)}, updated ${time({ date: post.updated }, longDate)}</p>` : time(post, longDate)}
-    <h1 class="title">${titleHtml(post.title)}</h1>
-    ${post.description ? `<p class="band-description">${escape(post.description)}</p>` : ""}
+    <h1 class="title"${inLanguage(post)}>${titleHtml(post.title)}</h1>
+    ${post.description ? `<p class="band-description"${inLanguage(post)}>${escape(post.description)}</p>` : ""}
   </div>
   ${drawing(post.design, post.slug)}
 </header>
-${sections.button}<div class="prose">
-${post.html}<ul class="similar">
+${sections.button}<div class="prose"${inLanguage(post)}>
+${post.html}<ul class="similar"${post.language ? ' lang="en"' : ""}>
 ${post.topics.map((topic) => `<li><a href="index.html?topic=${escape(encodeURIComponent(topicKey(topic)))}">All posts about ${escape(topic)}</a></li>\n`).join("")}<li><a href="index.html?design=${post.design}">All posts in the ${designTitle(post.design)} design</a></li>
 </ul>
 </div>
@@ -459,7 +502,7 @@ function movedPage(site, post) {
     bodyAttributes: ` class="post" ${look(post)}`,
     body: `<main id="page_content" class="prose">
 <h1>This post has moved</h1>
-<p><a href="${post.slug}.html">${titleHtml(post.title)}</a></p>
+<p><a href="${post.slug}.html"${inLanguage(post)}>${titleHtml(post.title)}</a></p>
 </main>`,
   });
 }

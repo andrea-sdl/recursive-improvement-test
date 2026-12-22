@@ -20,11 +20,12 @@ const posts = [
   ...Array.from({ length: 8 }, (_, i) => post(`note-${i + 1}`, `2026-02-0${i + 1}`, "design: moss\ntopics: [Notes]", "Some catalogues, and a cat.")),
   post("the-cat", "2020-01-01", "design: rose\ntopics: [Animals]\nformerly: [the-kitten]", `${["One", "Two", "Three"].map((name) => `## ${name}\n\n${"Long text. ".repeat(300)}`).join("\n\n")}`),
 ];
-const files = render({
-  site: { name: "Test", description: "", url: "" },
-  home: await Bun.file(join(root, "index.html")).text(),
-  posts,
-});
+const site = { name: "Test", description: "", url: "" };
+const home = await Bun.file(join(root, "index.html")).text();
+const files = render({ site, home, posts });
+// On its own, so that it isn't among the posts that are counted below.
+const withCode = post("with-code", "2019-01-01", "design: citrus", "> [!WARNING]\n> Careful.\n\n```js\nconst a = 1 < 2; // yes\n\nb();\n```\n\n| A | B |\n| --- | ---: |\n| a | 1 |");
+files.set("posts/with-code.html", render({ site, home, posts: [withCode] }).get("posts/with-code.html"));
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -321,4 +322,51 @@ test.skipIf(missing)("the panel of the local server tries other looks", async ()
   } finally {
     dev.kill();
   }
+});
+
+describe.skipIf(missing)("inside a post", () => {
+  test("code can be copied, and the button is only on pages with code", async () => {
+    using page = await open("posts/with-code.html");
+    // The browser of the tests has no clipboard to look into.
+    await page.run(`Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copied = text; } } })`);
+    await page.run(`document.querySelector(".code button").click()`);
+    await page.until(`document.querySelector(".code button").textContent === "Copied"`);
+    expect(await page.run("return window.copied")).toBe("const a = 1 < 2; // yes\n\nb();");
+    await page.run(`navigator.clipboard.writeText = async () => { throw new Error("no"); }; document.querySelector(".code button").click()`);
+    await page.until(`document.querySelector(".code button").textContent === "Selected"`);
+    expect(await page.run("return getSelection().toString().trim()")).toStartWith("const a = 1 < 2;");
+
+    using other = await open("posts/note-1.html");
+    expect(await other.run(`return document.querySelectorAll('.code, [src*="copy.js"]').length`)).toBe(0);
+  });
+
+  test("columns are aligned as the table asks", async () => {
+    using page = await open("posts/with-code.html");
+    expect(await page.run(`return [...document.querySelectorAll("td")].map((cell) => getComputedStyle(cell).textAlign.replace("-webkit-", ""))`)).toEqual(["left", "right"]);
+  });
+
+  test("filled callouts are readable on all 32 looks, in light and dark (WCAG AA)", async () => {
+    using page = await open("posts/with-code.html");
+    for (const scheme of ["light", "dark"]) {
+      await page.view.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] });
+      const hard = await page.run(`
+        const box = document.querySelector(".callout.strong");
+        const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        const light = (colour) => {
+          paint.fillStyle = colour;
+          paint.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const hard = [];
+        for (const design of ${JSON.stringify(designNames)}) for (const palette of [1, 2, 3, 4]) {
+          Object.assign(document.body.dataset, { design, palette });
+          const { color, backgroundColor } = getComputedStyle(box);
+          const [dark, bright] = [light(color), light(backgroundColor)].sort((a, b) => a - b);
+          if ((bright + 0.05) / (dark + 0.05) < 4.5) hard.push(design + " " + palette);
+        }
+        return hard;`);
+      expect(hard).toEqual([]);
+    }
+  });
 });

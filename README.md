@@ -23,6 +23,7 @@ palette: 3                                         # optional: 1 to 4
 colours: ["#111111", "#f5f5f0", "#ff4b2b"]         # optional: background, text, accent
 formerly: [my-old-name]                            # optional: earlier file names
 updated: 2027-01-15                                # optional: the day of a later change
+language: it                                       # optional, for a post that isn't in English
 draft: true                                        # optional, remove it to publish
 ---
 
@@ -36,6 +37,12 @@ The build makes smaller WebP copies of large pictures in `posts/pictures`, and t
 Once the site has an address, the first picture in a post is also the one other sites show next to a link to it.
 
 Three dashes on a line of their own, with an empty line before and after, make a break between two parts of the text. Each design has its own shape for it.
+
+Start the headings in the text with `##`. The title is the only one of the first level, and the build stops at another.
+
+Callouts are written as on GitHub: `> [!NOTE]` on the first line of a quote, or `TIP`, `IMPORTANT`, `WARNING` or `CAUTION`. Words after it on the same line replace the label.
+
+Code with the name of its language after the three backticks gets its comments in italics and its keywords in bold. The languages are listed in `tools/code.js`.
 
 For a note under the text, write `[^name]` where it belongs and `[^name]: The note` on a line of its own. The build stops if one is there without the other.
 
@@ -67,9 +74,9 @@ To go further, add a stylesheet with the same name as the post, such as `content
 | `content/` | Yes, these are the posts and their own stylesheets |
 | `site.json` | Yes: name, description and address of the site |
 | `styles.css`, `todo.css` | Yes. The typefaces, palettes and breaks of the designs are at the top of `styles.css`, and their covers are under "How each design lays out its cover" |
-| `todo.js`, `archive.js`, `read.js` | Yes: the to-do list, the All posts page, and what marks a post as read |
+| `todo.js`, `archive.js`, `read.js`, `copy.js` | Yes: the to-do list, the All posts page, what marks a post as read, and the button that copies code |
 | `shared.js` | Yes: the drawings, used by both the build and the All posts page |
-| `tools/` | Yes: the build, the local server with its panel of looks, and the command that starts a post |
+| `tools/` | Yes: the build, how code is set, the local server with its panel of looks, and the command that starts a post |
 | `tests/` | Yes: `build.test.js` for the build, `browser.test.js` for the pages in a real browser |
 | `posts/`, `feed.xml`, `sitemap.xml`, `404.html` | No, the build writes these |
 

@@ -42,9 +42,27 @@ Three dashes on a line of their own, with an empty line before and after, make a
 
 With three headings or more, the post also shows a list of its sections: beside the text on wide screens, and behind a bar at the top on phones.
 
-Lists, tables, code and task lists work too. So do notes[^note], for things that would get in the way of the sentence.
+Lists, tables and task lists work too. So do notes[^note], for things that would get in the way of the sentence.
 
 [^note]: This one is written as `notes[^note]` in the text, and as `[^note]: This one is…` on a line of its own. The name can be any word. Readers see numbers.
+
+Something that should stand apart starts with a word in square brackets. The words can be `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`, and the last two are filled with colour:
+
+```markdown
+> [!TIP]
+> Read it aloud before you publish it.
+
+> [!WARNING] Before you rename a file
+> Its links break unless you add the old name to the post.
+```
+
+> [!TIP]
+> Read it aloud before you publish it.
+
+> [!WARNING] Before you rename a file
+> Its links break unless you add the old name to the post.
+
+Code goes between two lines of three backticks. Put the name of the language after the first ones, such as `js`, `css` or `sh`, and its comments and keywords are set in italics and bold. Readers get a button to copy it.
 
 To link to another post, use its file name: `[the designs](every-post-has-its-own-design.md)`. The build stops and tells you if a link or a picture leads nowhere.
 
@@ -61,6 +79,16 @@ Pictures on lines that follow each other, with no empty line between them, are s
 Photos can go in straight from a camera or a phone. The build makes smaller copies of the large ones, and readers get the copy that suits their screen. The copies don't say where and when the photo was taken. The original still does if the camera noted it, and it is online with the rest of the folder, so take that out first if it should stay private.
 
 The first picture is also the one that messaging apps and social networks can show next to a link to the post.
+
+## Write in another language
+
+The pages are in English, but a post can be in any language. Say which one with its short code:
+
+```yaml
+language: it
+```
+
+Screen readers then pronounce it properly, and long words in the title are split where that language splits them.
 
 ## Change it later
 

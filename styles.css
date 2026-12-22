@@ -438,7 +438,7 @@
   .title,
   .row-title,
   .chip,
-  .prose :is(h2, h3, blockquote) {
+  .prose :is(h2, h3, h4, h5, h6, blockquote, .callout-label, summary) {
     font-synthesis-weight: none;
   }
 
@@ -1220,7 +1220,7 @@
     }
 
     .prose {
-      :is(h2, h3, blockquote) {
+      :is(h2, h3, h4, h5, h6, blockquote) {
         text-align: center;
       }
 
@@ -1384,7 +1384,7 @@
       }
     }
 
-    article:has(> .contents) .prose :is(h2, h3, .mark a, .notes li) {
+    article:has(> .contents) .prose :is(h2, h3, h4, h5, h6, .mark a, .notes li) {
       scroll-margin-top: 4.5rem;
     }
   }
@@ -1450,8 +1450,8 @@
       overflow-wrap: break-word;
     }
 
-    :is(h2, h3) {
-      margin-top: 1.8em;
+    :is(h2, h3, h4, h5, h6) {
+      margin-block: 1.8em 0;
       font-family: var(--face);
       font-weight: var(--weight);
       line-height: 1.15;
@@ -1468,6 +1468,10 @@
 
     h3 {
       font-size: calc(1.4rem * var(--size, 1));
+    }
+
+    :is(h4, h5, h6) {
+      font-size: calc(1.1875rem * var(--size, 1));
     }
 
     a {
@@ -1504,15 +1508,146 @@
     }
 
     pre {
-      margin-bottom: 0;
+      margin: 0;
       padding: 1.1rem 1.25rem;
       overflow-x: auto;
       background: var(--ground);
       color: var(--ink);
-      line-height: 1.55;
 
       code {
+        /* As wide as its longest line, so the space at the end of that one counts too. */
+        display: block;
+        width: max-content;
+        min-width: 100%;
+        line-height: 1.7;
         overflow-wrap: normal;
+      }
+    }
+
+    /* The Copy button is added by copy.js. It is out of the way until the pointer
+       or the keyboard gets there, and always shown where there is no pointer. */
+    .code {
+      position: relative;
+
+      button {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        min-height: 2.25rem;
+        padding: 0.25rem 0.75rem;
+        border: 1px solid;
+        background: var(--ground);
+        color: var(--ink);
+        font: 0.9375rem/1.2 var(--ui);
+        cursor: pointer;
+
+        &:hover {
+          background: var(--ink);
+          color: var(--ground);
+        }
+
+        &:focus-visible {
+          outline-color: var(--ink);
+        }
+
+        @media (hover: hover) {
+          .code:not(:hover) > &:not(:focus-visible) {
+            opacity: 0;
+          }
+        }
+      }
+
+      /* So the end of a long line can be scrolled out from under the button. */
+      &:has(button) code {
+        padding-right: 5.5rem;
+      }
+    }
+
+    kbd {
+      padding: 0.1em 0.4em;
+      border: 1px solid var(--control-line);
+      font: 0.8em var(--code);
+      white-space: nowrap;
+    }
+
+    mark {
+      padding-inline: 0.15em;
+      background: var(--ground);
+      color: var(--ink);
+      box-decoration-break: clone;
+    }
+
+    /* Without this they push the lines apart. */
+    :is(sub, sup):not(.mark) {
+      line-height: 0;
+    }
+
+    /* Something that stands apart from the text. The strong ones are filled. */
+    .callout {
+      margin-block: 1.75em;
+      padding: 1.25rem 1.5rem 1.4rem;
+      border: 2px solid var(--link);
+
+      > * {
+        margin-bottom: 0;
+      }
+
+      > * + * {
+        margin-top: 0.6em;
+      }
+
+      &.strong {
+        background: var(--link);
+        color: var(--paper);
+
+        :is(a, .callout-label, blockquote) {
+          color: inherit;
+        }
+      }
+    }
+
+    .callout-label {
+      color: var(--link);
+      font: var(--weight) calc(1.1875rem * var(--size, 1)) / 1.2 var(--face);
+    }
+
+    /* A part that unfolds. */
+    details {
+      padding-block: 0.75rem;
+      border-block: 1px solid var(--line);
+      interpolate-size: allow-keywords;
+
+      + details {
+        margin-top: 0;
+        border-top: 0;
+      }
+
+      > * + * {
+        margin-top: 0.8em;
+      }
+
+      &::details-content {
+        block-size: 0;
+        overflow: clip;
+
+        @media (prefers-reduced-motion: no-preference) {
+          transition: block-size 0.3s, content-visibility 0.3s allow-discrete;
+        }
+      }
+
+      &[open]::details-content {
+        block-size: auto;
+      }
+    }
+
+    summary {
+      font: var(--weight) calc(1.1875rem * var(--size, 1)) / 1.3 var(--face);
+      cursor: pointer;
+
+      &:hover {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
       }
     }
 
@@ -1531,6 +1666,18 @@
     :is(img, video) {
       max-width: 100%;
       height: auto;
+    }
+
+    iframe {
+      max-width: 100%;
+      border: 0;
+
+      /* Films keep their shape on a phone. */
+      &:is([src*="youtube"], [src*="vimeo"]) {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
     }
 
     figure {
@@ -1621,8 +1768,16 @@
     :is(th, td) {
       padding: 0.65rem 1rem 0.65rem 0;
       border-bottom: 1px solid var(--line);
-      text-align: left;
       vertical-align: top;
+
+      /* "| ---: |" in the text asks for another side. */
+      &:not([align]) {
+        text-align: left;
+      }
+
+      &[align="right"] {
+        font-variant-numeric: tabular-nums;
+      }
 
       /* The table scrolls when it is too wide, so short names needn't be broken up. */
       code {
@@ -1639,6 +1794,7 @@
   .contents-button,
   .related,
   .similar,
+  .code button,
   .drawing {
     display: none;
   }
@@ -1657,7 +1813,9 @@
   /* Printers leave out backgrounds, and pale letters would be left on white. */
   .cover,
   .cover .band-text,
-  .prose pre {
+  .prose pre,
+  .prose mark,
+  .prose .callout.strong {
     background: none;
     color: #000;
   }
@@ -1665,13 +1823,22 @@
   .prose pre {
     border: 1px solid;
     white-space: pre-wrap;
+
+    code {
+      width: auto;
+      padding: 0;
+    }
   }
 
   .back {
     display: none;
   }
 
-  :is(figure, pre, blockquote, tr) {
+  .prose mark {
+    font-weight: 700;
+  }
+
+  :is(figure, pre, blockquote, .callout, tr) {
     break-inside: avoid;
   }
 }
