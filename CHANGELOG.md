@@ -25,6 +25,8 @@
 
 ### To-do list
 
+- Added **Repeat** under **Set due date**. Choose daily, weekly, every two weeks, monthly or yearly and preview all dates before adding 2 to 100 tasks. **Total tasks** includes the first date. Each task can be edited or completed separately. **Undo** removes the whole group until the next list change, dismissal or reload.
+- Monthly and yearly schedules use the last day of a shorter month when needed, then return to the original day when it fits. A series starting on February 29 returns to February 29 in the next leap year. If any date would fall after year 9999, the form keeps the draft and adds nothing.
 - Added **Week** to **Calendar**. See unfinished tasks from Monday through Sunday in date order, including weeks that cross months or years. Search, **Plan tasks**, **Export checklist** and **Calendar file** cover the whole week, even beyond the first 100 matches.
 - In **Week**, use the arrows beside the date range or press Page Up and Page Down on a date to move by a week. **Previous deadline** and **Next deadline** jump outside the displayed week. Pick a day for **Add for**, or switch back to **Day** to see just that day’s tasks.
 - Added **Calendar file** to **Export checklist** when the current view has active tasks with due dates. Review events in date order and choose **Save .ics** to download `deadlines.ics`. The file includes all matching deadlines, even beyond the first 100. Tasks with the same date keep their list order.
@@ -76,6 +78,15 @@ All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, i
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
+
+#### Repeating tasks
+
+Opened `index.html` directly in Chromium 160 and inspected screenshots at 320, 390 and 1280 pixels across light and dark modes. All 44 checks in the [repeat](tests/repeat.spec.js), date, paste, planner and checklist files passed. Each ran in a fresh browser with `--single-process` and `--no-zygote`.
+
+1. At 390 pixels in dark mode, follow **To-do list**, enter `Review budget`, press Enter on **Set due date**, enter January 31, 2028 and choose **Monthly**. The preview shows January 31, February 29, March 31 and April 30.
+2. From **Total tasks**, press Tab twice, then Enter on **Add 4 tasks**. The list shows four new tasks and focus moves to **Undo**.
+3. Choose **Export checklist** → **Calendar file** → **Save .ics**. Close the dialog, then choose **Backups** → **Download list**. The calendar contains four all-day events. The JSON file contains both original tasks and four new tasks with the previewed dates.
+4. Close **Backups**, choose **Undo** and reload. Only the two original tasks remain.
 
 #### Planning a week
 

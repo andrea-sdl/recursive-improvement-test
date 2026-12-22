@@ -793,7 +793,7 @@ progress::-moz-progress-bar {
   font-weight: 600;
 }
 
-.dates input, #shift input, #shift select {
+.dates input, #shift input, #shift select, .repeat-fields :is(input, select) {
   flex: 1;
   min-width: 0;
   height: 40px;
@@ -816,6 +816,75 @@ progress::-moz-progress-bar {
 
 .remove-date {
   margin-left: auto;
+}
+
+#new-date[hidden] + #repeat-options {
+  display: none;
+}
+
+#repeat-options {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.repeat-fields, .repeat-fields label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.repeat-fields {
+  flex-wrap: wrap;
+}
+
+.repeat-fields label:first-child {
+  flex: 1 1 210px;
+}
+
+.repeat-fields select {
+  background: var(--card);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+#repeat-count {
+  width: 72px;
+}
+
+#add-task:has(#repeat-count:enabled) :is(.new-title, .primary) {
+  grid-column: 1 / -1;
+}
+
+#repeat-summary:not(:empty) {
+  margin-top: 12px;
+}
+
+#repeat-summary:has(+ [hidden]) {
+  color: var(--danger);
+}
+
+#repeat-dates:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  gap: 6px;
+  max-height: 126px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#repeat-dates li {
+  padding: 4px;
+  border-radius: 7px;
+  text-align: center;
+  color: var(--blue);
+  background: var(--tint);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 input[type="text"], input[type="search"] {
@@ -1734,6 +1803,20 @@ html:has(#notice:not([hidden])) {
     display: block;
     margin-left: 0;
   }
+}
+
+@container (width < 410px) {
+  #repeat-dates:not([hidden]) { grid-template-columns: repeat(2, 1fr); }
+}
+
+@container (width < 390px) {
+  .repeat-fields label:not([hidden]) {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    width: 100%;
+  }
+
+  #repeat-count { width: 100%; }
 }
 
 @container (width < 340px) {

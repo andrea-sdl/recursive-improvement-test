@@ -86,6 +86,7 @@ function setupDates(container) {
 
 function resetNewDate() {
   newDue.value = '';
+  resetRepeat();
   newDate.hidden = true;
   setDateButton.hidden = false;
 }
@@ -93,6 +94,7 @@ function resetNewDate() {
 function showNewDate() {
   setDateButton.hidden = true;
   newDate.hidden = false;
+  updateRepeat();
 }
 
 setDateButton.addEventListener('click', () => {
@@ -487,6 +489,15 @@ for (const button of filters) {
 document.querySelector('#add-task').addEventListener('submit', event => {
   event.preventDefault();
   const task = { title: titleInput.value.trim(), done: false };
+  if (frequency.value) {
+    const dates = updateRepeat();
+    if (!dates.length) return;
+    const items = dates.map(due => ({ ...task, due }));
+    titleInput.value = '';
+    resetNewDate();
+    addGroup(items, filter === 'calendar');
+    return;
+  }
   setDueDate(task, newDue.value);
   tasks.push(task);
   resetSearch();
@@ -525,18 +536,24 @@ pasteDialog.querySelector('form').addEventListener('submit', event => {
   event.preventDefault();
   const items = readPastedTasks();
   if (!items.length) return;
+  pasteDialog.close();
+  addGroup(items);
+});
+
+function addGroup(items, keepCalendar = false) {
+  refreshTasks();
   const before = tasks;
   clearNotice();
   tasks = tasks.concat(items);
   resetSearch();
-  filter = 'all';
+  if (keepCalendar) setCalendarDay(items[0].due);
+  else filter = 'all';
   visibleLimit = batchSize;
   saveTasks();
-  pasteDialog.close();
   let message = `${items.length} tasks added`;
   if (items.length === 1) message = '1 task added';
   offerUndo(before, message);
-});
+}
 
 function downloadFile(contents, filename, type = 'application/json') {
   const link = document.createElement('a');

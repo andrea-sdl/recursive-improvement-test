@@ -13,6 +13,7 @@
   <script defer src="paste.js"></script>
   <script defer src="calendar.js"></script>
   <script defer src="todo.js"></script>
+  <script defer src="repeat.js"></script>
   <script defer src="recovery.js"></script>
   <script defer src="planner.js"></script>
   <script defer src="ical.js"></script>
@@ -135,9 +136,28 @@
             </button>
           </div>
           <div class="dates" id="new-date" hidden></div>
+          <div id="repeat-options">
+            <div class="repeat-fields">
+              <label>Repeat
+                <select id="frequency" autocomplete="off">
+                  <option value="">Never</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="fortnightly">Every 2 weeks</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </label>
+              <label hidden>Total tasks
+                <input id="repeat-count" type="number" inputmode="numeric" min="2" max="100" value="4" autocomplete="off" disabled required>
+              </label>
+            </div>
+            <p id="repeat-summary" role="status"></p>
+            <ol id="repeat-dates" aria-label="Due dates to add" tabindex="0" hidden></ol>
+          </div>
           <button class="primary">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
-            Add task
+            <span>Add task</span>
           </button>
         </form>
         <div class="filters" role="group" aria-label="Filter tasks">

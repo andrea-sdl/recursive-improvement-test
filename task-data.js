@@ -34,7 +34,8 @@ function adjacentMonth(day, offset, preferredDay) {
   const date = new Date(day);
   date.setUTCMonth(date.getUTCMonth() + offset + 1, 0);
   date.setUTCDate(Math.min(preferredDay, date.getUTCDate()));
-  return date.toISOString().slice(0, 10);
+  const year = date.getUTCFullYear();
+  if (year >= 1 && year <= 9999) return date.toISOString().slice(0, 10);
 }
 
 function weekBounds(day) {
