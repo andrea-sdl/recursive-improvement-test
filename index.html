@@ -59,6 +59,14 @@
             <p>Why the last task you cross off is the one worth testing twice.</p>
           </div>
         </article>
+        <article class="preview">
+          <img src="cafe.svg" width="160" height="120" alt="">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="finding-cafe.html">Finding café</a></h3>
+            <p>Try a search without the accent and see which titles turn up.</p>
+          </div>
+        </article>
       </section>
 
       <section id="tasks" aria-labelledby="list-title" tabindex="-1">
@@ -80,7 +88,18 @@
           <button value="all" aria-pressed="true">All <span></span></button>
           <button value="active" aria-pressed="false">Active <span></span></button>
           <button value="completed" aria-pressed="false">Completed <span></span></button>
+          <button id="search-toggle" class="icon-button" aria-label="Search tasks" title="Search tasks" aria-expanded="false" aria-controls="task-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/>
+              <path d="m15 15 6 6"/>
+            </svg>
+          </button>
         </div>
+        <search id="task-search" hidden>
+          <input type="search" aria-label="Search task titles" placeholder="Search task titles…" autocomplete="off">
+          <button id="close-search">Close</button>
+        </search>
+        <p id="results" role="status"></p>
         <p id="storage-warning" hidden role="alert"></p>
         <button id="download-original" hidden>Download unreadable data</button>
         <ul id="list" aria-label="Tasks"></ul>

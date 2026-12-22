@@ -9,7 +9,11 @@ const titleInput = document.querySelector('#title');
 const progress = document.querySelector('progress');
 const count = document.querySelector('#count');
 const empty = document.querySelector('#empty');
-const filters = document.querySelectorAll('.filters button');
+const filters = document.querySelectorAll('.filters button[value]');
+const searchToggle = document.querySelector('#search-toggle');
+const taskSearch = document.querySelector('#task-search');
+const searchInput = taskSearch.querySelector('input');
+const results = document.querySelector('#results');
 const clearButton = document.querySelector('#clear');
 const dialog = document.querySelector('#editor');
 const editInput = dialog.querySelector('input');
@@ -31,6 +35,8 @@ let pendingRestore;
 let previousTasks;
 let tasks = loadTasks() ?? readTasks(null);
 let filter = 'all';
+let query = '';
+let matchingTasks = [];
 let visibleLimit = batchSize;
 let removed = [];
 
@@ -84,7 +90,8 @@ function refreshTasks() {
   }
   render();
   if (lostFocus || (focused === clearButton && clearButton.disabled)) {
-    titleInput.focus({ preventScroll: true });
+    if (query) searchInput.focus({ preventScroll: true });
+    else titleInput.focus({ preventScroll: true });
   }
 }
 
@@ -122,6 +129,10 @@ function saveTasks() {
   render();
 }
 
+function matchesSearch(task) {
+  return !query || searchText(task.title).includes(query);
+}
+
 function isVisible(task) {
   if (filter === 'active') return !task.done;
   if (filter === 'completed') return task.done;
@@ -130,15 +141,39 @@ function isVisible(task) {
 
 function render() {
   const completed = tasks.filter(task => task.done).length;
-  count.textContent = `${completed} of ${tasks.length} done`;
-  progress.max = tasks.length || 1;
-  progress.value = completed;
-  clearButton.disabled = completed === 0;
-  const totals = { all: tasks.length, active: tasks.length - completed, completed };
+  const summary = `${completed} of ${tasks.length} done`;
+  // Avoid repeating the whole-list announcement on every search keystroke.
+  if (summary !== count.textContent) {
+    count.textContent = summary;
+    progress.max = tasks.length || 1;
+    progress.value = completed;
+  }
+
+  let found = tasks;
+  let done = completed;
+  if (query) {
+    found = tasks.filter(matchesSearch);
+    done = found.filter(task => task.done).length;
+  }
+  const totals = { all: found.length, active: found.length - done, completed: done };
   for (const button of filters) {
     button.setAttribute('aria-pressed', String(button.value === filter));
     button.querySelector('span').textContent = totals[button.value];
   }
+
+  matchingTasks = found;
+  if (filter !== 'all') matchingTasks = found.filter(isVisible);
+  clearButton.disabled = done === 0;
+  clearButton.textContent = 'Clear completed';
+  let description = '';
+  if (query) {
+    if (filter === 'active') clearButton.disabled = true;
+    clearButton.textContent = 'Clear completed matches';
+    const total = matchingTasks.length;
+    description = `${total} matches`;
+    if (total === 1) description = '1 match';
+  }
+  results.textContent = description;
 
   list.replaceChildren();
   appendVisibleTasks();
@@ -147,16 +182,16 @@ function render() {
   empty.textContent = 'Your list is empty. Add a task above.';
   if (filter === 'completed') empty.textContent = 'No completed tasks yet.';
   if (filter === 'active') empty.textContent = 'No active tasks.';
+  if (query) empty.textContent = 'Try another search or change the filter.';
 }
 
 // A small JSON file can still contain many thousands of tasks.
 function appendVisibleTasks() {
-  const matching = tasks.filter(isVisible);
-  const end = Math.min(visibleLimit, matching.length);
+  const end = Math.min(visibleLimit, matchingTasks.length);
   for (let position = list.childElementCount; position < end; position++) {
-    list.append(createRow(matching[position], position));
+    list.append(createRow(matchingTasks[position], position));
   }
-  moreButton.hidden = end === matching.length;
+  moreButton.hidden = end === matchingTasks.length;
 }
 
 function createRow(task, position) {
@@ -201,7 +236,9 @@ function createRow(task, position) {
 
 function focusRow(position, control = 'input') {
   const row = list.children[position] || list.lastElementChild;
-  const target = row?.querySelector(control) || titleInput;
+  let target = row?.querySelector(control);
+  if (!target && query) target = searchInput;
+  if (!target) target = titleInput;
   target.focus();
 }
 
@@ -235,17 +272,65 @@ document.querySelector('#cancel').addEventListener('click', () => dialog.close()
 document.querySelector('#dismiss').addEventListener('click', dismissNotice);
 document.querySelector('#undo').addEventListener('click', () => {
   if (previousTasks) tasks = previousTasks;
-  for (const { task, index } of removed) {
-    tasks.splice(index, 0, task);
+  if (removed.length) {
+    // Merge in one pass so clearing thousands of matches is cheap to undo.
+    const restored = [];
+    let kept = 0;
+    for (const { task, index } of removed) {
+      while (restored.length < index) {
+        restored.push(tasks[kept]);
+        kept++;
+      }
+      restored.push(task);
+    }
+    tasks = restored.concat(tasks.slice(kept));
   }
+  resetSearch();
   filter = 'all';
   saveTasks();
   dismissNotice();
 });
 
 clearButton.addEventListener('click', () => {
-  removeTasks(task => task.done);
+  removeTasks(task => task.done && matchesSearch(task));
   document.querySelector('#undo').focus();
+});
+
+function resetSearch() {
+  query = '';
+  searchInput.value = '';
+  taskSearch.hidden = true;
+  searchToggle.setAttribute('aria-expanded', 'false');
+}
+
+function closeSearch() {
+  resetSearch();
+  visibleLimit = batchSize;
+  render();
+  searchToggle.focus();
+}
+
+searchToggle.addEventListener('click', () => {
+  if (!taskSearch.hidden) {
+    closeSearch();
+    return;
+  }
+  taskSearch.hidden = false;
+  searchToggle.setAttribute('aria-expanded', 'true');
+  searchInput.focus();
+});
+
+document.querySelector('#close-search').addEventListener('click', closeSearch);
+taskSearch.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing) return;
+  event.preventDefault();
+  closeSearch();
+});
+
+searchInput.addEventListener('input', () => {
+  query = searchText(searchInput.value);
+  visibleLimit = batchSize;
+  render();
 });
 
 moreButton.addEventListener('click', () => {
@@ -266,6 +351,7 @@ for (const button of filters) {
 document.querySelector('#add-task').addEventListener('submit', event => {
   event.preventDefault();
   tasks.push({ title: titleInput.value.trim(), done: false });
+  resetSearch();
   if (filter === 'completed') filter = 'all';
   saveTasks();
   titleInput.value = '';
@@ -356,6 +442,7 @@ restoreButton.addEventListener('click', () => {
   clearNotice();
   if (canUndo) previousTasks = tasks;
   tasks = pendingRestore;
+  resetSearch();
   filter = 'all';
   visibleLimit = batchSize;
   render();

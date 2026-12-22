@@ -466,6 +466,40 @@ h3 {
   min-height: 3em;
 }
 
+#search-example input {
+  margin-top: 8px;
+}
+
+#search-example table {
+  width: 100%;
+  margin-block: 16px;
+  border-collapse: collapse;
+  font-size: clamp(14px, 3vw, 16px);
+}
+
+#search-example :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 4px;
+  text-align: center;
+}
+
+#search-example th:first-child {
+  text-align: left;
+}
+
+#search-example th[scope="row"] {
+  font-weight: 400;
+}
+
+#search-example td:last-child {
+  color: var(--blue);
+  font-weight: 650;
+}
+
+#search-example [role="status"] {
+  font-size: 14px;
+}
+
 #tasks, dialog {
   background: var(--card);
   color: var(--ink);
@@ -476,18 +510,20 @@ h3 {
 
 #tasks {
   position: relative;
+  container-type: inline-size;
   margin-top: -36px;
   padding: 26px 26px 16px;
   min-width: 0;
 }
 
-.summary, .progress, #add-task, .primary, .filters, #list li, li label, .list-actions {
+.summary, .progress, #add-task, .primary, .filters, #task-search:not([hidden]), #list li, li label, .list-actions {
   display: flex;
   align-items: center;
 }
 
 .summary, .list-actions {
   justify-content: space-between;
+  flex-wrap: wrap;
 }
 
 h2 {
@@ -532,7 +568,7 @@ progress::-moz-progress-bar {
   gap: 12px;
 }
 
-input[type="text"] {
+input[type="text"], input[type="search"] {
   width: 100%;
   min-width: 0;
   border: 1px solid var(--outline);
@@ -578,6 +614,36 @@ input::placeholder {
 .filters span {
   margin-left: 3px;
   font-variant-numeric: tabular-nums;
+}
+
+#search-toggle {
+  margin-left: auto;
+  padding: 0;
+  color: var(--blue);
+}
+
+#search-toggle[aria-expanded="true"] {
+  background: var(--tint);
+}
+
+#task-search {
+  gap: 12px;
+  padding-top: 14px;
+}
+
+#task-search input {
+  height: 42px;
+}
+
+#close-search {
+  padding: 9px;
+  color: var(--blue);
+}
+
+#results:not(:empty) {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text);
 }
 
 .list-actions {
@@ -842,7 +908,7 @@ html:has(#notice:not([hidden])) {
   .cases label { font-size: 13px; flex: 1; text-align: center; }
   #add-task { gap: 8px; margin-block: 18px 12px; }
   .primary { padding: 0 12px; gap: 4px; font-size: 14px; }
-  input[type="text"] { padding-inline: 10px; }
+  input[type="text"], input[type="search"] { padding-inline: 10px; }
   .filters { padding-bottom: 10px; }
   #tasks { padding-inline: 15px; }
   #list li { margin-right: -6px; }
@@ -856,6 +922,19 @@ html:has(#notice:not([hidden])) {
 
 @media (max-width: 359px) {
   .brand img { display: none; }
+}
+
+@container (width < 310px) {
+  .filters button[value] {
+    flex: 1;
+    padding-inline: 4px;
+    border-radius: 12px;
+  }
+
+  .filters span {
+    display: block;
+    margin-left: 0;
+  }
 }
 
 @media (scripting: none) {

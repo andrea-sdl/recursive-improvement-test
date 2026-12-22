@@ -1,3 +1,10 @@
+// Compare Latin letters without accents while preserving marks in other scripts.
+function searchText(text) {
+  return text.trim().toLowerCase().normalize('NFD')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .normalize('NFC');
+}
+
 function readTasks(saved) {
   if (saved === null) {
     return [

@@ -4,6 +4,7 @@
 
 ### Blog
 
+- Added [Finding café](finding-cafe.html) with an original seaside café illustration. Try different spellings on three sample titles to compare exact text with the to-do list’s search. The example uses the same matching code as the list and leaves personal tasks alone.
 - Added a day and night comparison to [One coast, two skies](two-skies.html). Drag across the original coastline or use the arrow keys to see the light change. Without JavaScript, both skies remain visible side by side.
 - Added three interactive examples to [Saving an empty list](empty-list.html). The examples use the same code as the to-do list to load sample data. They never read or write your tasks.
 - Kept the chosen theme in sync across tabs that share browser storage.
@@ -19,6 +20,9 @@
 
 ### To-do list
 
+- Added **Search tasks** beside the filters. Search covers the entire list, including tasks beyond the first 100. Typing `cafe` finds `Café` without changing the saved spelling. Press Escape in the field to close search and return to the search button.
+- Filter counts reflect the search. Progress and backups still cover the whole list. **Clear completed matches** removes only completed results, including matches beyond the current batch. It’s disabled while searching **Active** tasks. Adding a task, restoring a backup or choosing **Undo** closes search.
+- Made **Show more tasks** reuse the current results and **Undo** restore deleted groups in one pass. Narrow cards stack each count under its filter so there’s room for the search button.
 - Added **Backups** below the list. **Download list** saves every task in order, including completed, filtered and unsaved tasks, to a local JSON file. The file stays on your device.
 - Added a restore preview for JSON files up to 8 MiB. **Replace list** shows a warning for empty backups. You can undo a replacement until you change the list, dismiss the notice or reload. If another tab changes the list during preview, choose the file again.
 - Protected unreadable saved data from accidental overwrites. You can download the original data and keep working in the current tab. Explicitly replacing unreadable data is permanent.
@@ -34,6 +38,14 @@
 
 Verified in headless Chrome 158 using `index.html` in a temporary browser profile.
 
+#### Search and the café post
+
+1. Add **Book Café Luna**, type an unsent draft and open **Search tasks** with Enter. Search for `CAFE`, select **Active** and press Space on the task. The result count drops to zero and focus returns to search. Select **Completed** to see the original spelling. Press Escape in the field. Both completed tasks appear and the draft remains.
+2. Search for `cafe` in a fresh tab. Add **Café Luna** in a second tab. The first tab changes from zero matches to one. Edit the title to **Luna** in the first tab. Focus returns to the search field and the second tab shows **Luna**.
+3. Restore the 205 tasks from the [search test](tests/search.spec.js). Search for `café 204` to find the last task, then `cafe` to find 103. **Download list** includes all 205. Search for `caf` and choose **Clear completed matches**. The list retains one active match and 102 unrelated completed tasks. Add **Keep me**, choose **Undo** and reload. All 205 original tasks return in order with **Keep me** last.
+4. Open **Saving an empty list** and follow **Finding café**. Type `CAFÉ` in the sample field. Exact text finds zero titles and task search finds two. With JavaScript off, the example stays hidden and **All posts** still returns to the homepage.
+5. Inspect the search controls and post at 320, 390 and 1366 pixels in light or dark mode. At 320 pixels, the search button fits beside the filters even with 250 tasks.
+
 #### Backups and recovery
 
 1. Select **Active**, open **Backups** with Enter and choose **Download list**. The file contains both starter tasks. Press Escape, add a third task, then choose the downloaded file under **Restore from a backup**. **Cancel** keeps all three. **Replace list** restores the two starter tasks and focuses **Undo**. Press Enter to bring the third task back.
@@ -44,7 +56,7 @@ Verified in headless Chrome 158 using `index.html` in a temporary browser profil
 6. Restore 302 tasks, half completed. **Show more tasks** reveals another 100 and focuses task 101. Select **Completed**, clear all 151 completed tasks, then undo and download. The file contains all 302 tasks.
 7. Check the dialog and list at widths from 320 to 1440 pixels in light and dark modes. Long titles wrap and neither the page nor the dialog scrolls horizontally.
 
-The [browser regression tests](tests/backups.spec.js) use Playwright and Chromium. With both available, run `playwright test tests/backups.spec.js`. The site still opens directly without installing anything.
+The [backup tests](tests/backups.spec.js) and [search tests](tests/search.spec.js) use Playwright and Chromium. With both available, run `playwright test tests/backups.spec.js tests/search.spec.js`. The site still opens directly without installing anything.
 
 #### Interactive posts
 
