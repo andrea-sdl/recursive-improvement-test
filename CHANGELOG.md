@@ -25,14 +25,16 @@
 
 ### To-do list
 
+- **Paste list** now opens UTF-8 `.txt` and `.md` checklists up to 1 MiB on your device. If you’ve already typed some lines, **Append file** adds the file below them. Review the preview before choosing **Add to list**. **Undo** removes the whole group.
+- Turn on **Read dates** to import `Visit Café Luna (due 2028-02-29)` as **Visit Café Luna** with an editable deadline. The preview counts due dates across all lines and highlights them in the first five. Invalid dates and lines consisting only of a date stay as text. The option is off by default so ordinary pastes keep their titles.
 - Added **Previous deadline** and **Next deadline** to **Calendar**. Each button shows the date it will take you to. They skip empty days and completed tasks, follow your search and move keyboard focus to the selected day.
 - Fixed month navigation losing the 31st after a short month. From January 31, use **Next month** or Page Down twice to reach March 31. Picking a different day resets the day the calendar remembers. Browsing leaves due dates and drafts unchanged.
 - Added **Calendar** beside **Due** and **Upcoming** for lists with dates. It opens on the next active deadline, or the most recent overdue day. Dots mark days with unfinished tasks. Search narrows the dots and the list, and **Export checklist** includes every match for the selected day.
 - Use the arrow keys to move by day or week, Page Up and Page Down to change months, and **Today** to return to the local date. The selected day stays put at midnight. **Add for** fills in the date and focuses your draft. You can still change the date before submitting.
 - Added **Export checklist** beside **Search tasks**. Copy the current results, save them as `checklist.txt`, or print a checklist with boxes to tick. The preview includes every match in view order, even beyond the first 100 tasks. If the list changes while you review it, a notice tells you how to refresh the preview.
-- Copied and downloaded checklists use `- [ ]` and `- [x]` so **Paste list** can read them. Turn off **Include due dates as text** before pasting to keep the original titles. Use **Backups** to preserve editable due dates. If the browser blocks copying, the preview selects the text for manual copying.
+- Copied and downloaded checklists use `- [ ]` and `- [x]` so **Paste list** can read them. Leave **Include due dates as text** on to transfer dates. Use **Backups** for an exact copy of the full list. If the browser blocks copying, the preview selects the text for manual copying.
 - Added **Paste list** beside **Backups**. Type or paste one task per line, review the first five and the completion count, then choose **Add to list**. Pasting several lines into an empty **New task** field also opens the preview when the date controls are closed.
-- The preview recognizes bullets and Markdown checkboxes such as `- [x]` and `- [ ]`. Turn off **Read bullets and checkboxes** to keep those characters. Blank lines are skipped, repeated titles stay in order and each new task starts without a due date.
+- The preview recognizes bullets and Markdown checkboxes such as `- [x]` and `- [ ]`. Turn off **Read bullets and checkboxes** to keep those characters. Blank lines are skipped and repeated titles stay in order.
 - Adding a list returns to **All** and keeps any single-task draft and date. **Undo** removes the whole pasted group until the next list change, dismissal or reload.
 - Added **Upcoming** next to **Due** for lists with dates. It shows unfinished tasks due after today, soonest first. Search narrows both counts. Tasks with the same deadline keep their original order, and switching views leaves backups unchanged.
 - At local midnight, tasks due today move from **Upcoming** to **Due**. Keyboard focus stays on the same task and control if they remain visible.
@@ -63,6 +65,14 @@ All 14 [calendar checks](tests/dates.spec.js) passed in headless Chromium 161, i
 Run `playwright test tests/dates.spec.js tests/checklist.spec.js tests/search.spec.js` with Chromium available.
 
 ### Browser checks
+
+#### Opening saved checklists
+
+Opened `index.html` directly in headless Chromium 161.
+
+1. Add **Visit Café Luna** for February 29, 2028. Choose **Export checklist** and **Save .txt**. Press Escape, choose **Paste list**, then press Enter on **Open file** and select the download. Press Space on **Read dates**. The preview shows three tasks, one completed and one with a due date.
+2. Choose **Add to list**. The new café task has a February 29 deadline. Choose **Undo** and reload. The original three tasks remain.
+3. In dark mode, type `Draft` and `Check the tide (due 2027-02-29)` on separate lines, then choose **Append file** and select the same download. With **Read dates** on, the invalid date stays in the title. The five preview rows and both action buttons fit at 320 × 568 pixels.
 
 #### Finding and bookmarking posts
 

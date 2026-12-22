@@ -121,3 +121,105 @@ test('pasting one line keeps the normal single-task workflow', async ({ page }) 
   await title.press('Enter');
   await expect(page.getByRole('checkbox', { name: 'Visit Café Luna' })).toBeVisible();
 });
+
+test('a saved checklist appends to the draft and can restore editable dates', async ({ page }, testInfo) => {
+  await page.getByLabel('New task').fill('Café (due 2027-01-01)');
+  await page.getByRole('button', { name: 'Set due date' }).click();
+  await page.locator('#new-date input').fill('2028-02-29');
+  await page.getByRole('button', { name: 'Add task' }).click();
+  await page.getByRole('button', { name: 'Export checklist' }).click();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save .txt' }).click();
+  const download = await pending;
+  const path = testInfo.outputPath(download.suggestedFilename());
+  await download.saveAs(path);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Paste list' }).press('Enter');
+  const input = page.getByLabel('One task per line');
+  await input.fill('My draft');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Append file' }).press('Enter');
+  await (await chooser).setFiles(path);
+  const preview = page.locator('#paste li');
+  await expect(preview).toHaveText([
+    'My draft', 'Redo the design', 'Work on the blog (completed)',
+    'Café (due 2027-01-01) (due 2028-02-29)'
+  ]);
+  const dates = page.getByLabel('Read dates');
+  await expect(dates).not.toBeChecked();
+  await dates.press('Space');
+  await expect(preview.last().locator('time')).toHaveAttribute('datetime', '2028-02-29');
+  await expect(page.locator('#count')).toHaveText('1 of 3 done');
+  await page.getByRole('button', { name: 'Add to list' }).click();
+  await expect(page.locator('#count')).toHaveText('2 of 7 done');
+  await page.getByRole('button', { name: 'Edit Café' }).last().click();
+  await expect(page.getByLabel('Task title', { exact: true })).toHaveValue('Café (due 2027-01-01)');
+  await expect(page.locator('#editor input[type="date"]')).toHaveValue('2028-02-29');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.reload();
+  await expect(page.locator('#count')).toHaveText('1 of 3 done');
+});
+
+test('date reading keeps literal text and checks every line beyond the sample', async ({ page }) => {
+  const paste = page.getByRole('button', { name: 'Paste list' });
+  await paste.click();
+  const lines = [
+    'Leap (due 2027-02-29)', '(due 2028-02-29)', 'Year (due 0000-01-01)',
+    'Joined(due 2028-02-29)', 'Middle (due 2028-02-29) here', '- [x] Late (due 2028-02-29)'
+  ];
+  await page.locator('#list-file').setInputFiles({
+    name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from(lines.join('\r\n'))
+  });
+  await page.getByLabel('Read dates').check();
+  await expect(page.locator('#paste li')).toHaveText(lines.slice(0, 5));
+  await expect(page.locator('#paste [role="status"]')).toContainText('1 of 6 done · 1 due date');
+  await page.getByRole('button', { name: 'Add to list' }).click();
+  await page.reload();
+  const tasks = await page.evaluate(() => JSON.parse(localStorage.getItem('blog.tasks.v1')));
+  expect(tasks.at(-1)).toEqual({ title: 'Late', done: true, due: '2028-02-29' });
+  expect(tasks.slice(2, -1)).toEqual(lines.slice(0, 5).map(title => ({ title, done: false })));
+  await paste.click();
+  await expect(page.getByLabel('Read dates')).not.toBeChecked();
+});
+
+test('invalid files preserve the input and cancelling leaves the list alone', async ({ page }) => {
+  await page.getByRole('button', { name: 'Paste list' }).click();
+  const input = page.getByLabel('One task per line');
+  await input.fill('Keep this');
+  const file = page.locator('#list-file');
+  for (const buffer of [Buffer.from('  '), Buffer.from([255]), Buffer.alloc(1024 * 1024 + 1)]) {
+    await file.setInputFiles({ name: 'list.txt', mimeType: 'text/plain', buffer });
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(input).toHaveValue('Keep this');
+  }
+  await file.setInputFiles({ name: 'list.txt', mimeType: 'text/plain', buffer: Buffer.from('Next') });
+  await expect(input).toHaveValue('Keep this\nNext');
+  await expect(page.getByRole('alert')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Paste list' })).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('blog.tasks.v1'))).toBeNull();
+});
+
+test('a late file read cannot change a newly opened preview', async ({ page }) => {
+  const paste = page.getByRole('button', { name: 'Paste list' });
+  await paste.click();
+  const input = page.getByLabel('One task per line');
+  await input.fill('Original draft');
+  await page.evaluate(() => {
+    File.prototype.arrayBuffer = () => new Promise(resolve => {
+      window.finishRead = () => resolve(new TextEncoder().encode('Old file').buffer);
+    });
+  });
+  await page.locator('#list-file').setInputFiles({
+    name: 'slow.txt', mimeType: 'text/plain', buffer: Buffer.from('Old file')
+  });
+  await expect(page.getByRole('button', { name: 'Add to list' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await paste.click();
+  await input.fill('Fresh draft');
+  await page.evaluate(() => window.finishRead());
+  await expect(input).toHaveValue('Fresh draft');
+  await expect(page.locator('#paste li')).toHaveText(['Fresh draft']);
+});

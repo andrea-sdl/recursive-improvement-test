@@ -1193,7 +1193,56 @@ dialog form h2 {
 }
 
 #paste form {
-  margin-top: 16px;
+  margin-top: 10px;
+}
+
+.paste-source, #open-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.paste-source {
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+#open-list {
+  color: var(--blue);
+  font-size: 14px;
+  padding: 8px;
+  margin-right: -8px;
+}
+
+#file-error {
+  color: var(--danger);
+  font-size: 14px;
+}
+
+#paste time {
+  display: inline-block;
+  color: var(--blue);
+  background: var(--tint);
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+#paste li + li {
+  margin-top: 5px;
+}
+
+#paste ol {
+  max-height: 10em;
+}
+
+@media (max-height: 660px) {
+  #paste textarea { height: 5em; }
+  #paste form { gap: 12px; margin-top: 4px; }
+  #paste [role="status"] { margin-top: 6px; padding-top: 8px; }
+  #paste ol { max-height: 9.5em; }
 }
 
 .paste-preview {

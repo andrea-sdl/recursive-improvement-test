@@ -262,9 +262,20 @@
     <h2 id="paste-title">Paste a list</h2>
     <form method="dialog">
       <div class="paste-preview">
-        <label for="lines">One task per line</label>
+        <div class="paste-source">
+          <label for="lines">One task per line</label>
+          <button type="button" id="open-list">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 19V5a1 1 0 0 1 1-1h5l3 3h7a1 1 0 0 1 1 1v3M3 19l3-8h16l-3 8Z"/>
+            </svg>
+            <span>Open file</span>
+          </button>
+          <input id="list-file" type="file" accept=".txt,.md" hidden>
+        </div>
+        <p id="file-error" role="alert"></p>
         <textarea id="lines" rows="5" placeholder="Pack lunch&#10;- [x] Buy tickets&#10;- [ ] Check the tide" autofocus></textarea>
         <label><input type="checkbox" checked> Read bullets and checkboxes</label>
+        <label><input type="checkbox" id="read-dates"> Read dates (due 2028-02-29)</label>
         <div role="status"></div>
         <ol></ol>
       </div>
