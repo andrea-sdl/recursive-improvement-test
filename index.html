@@ -1,51 +1,478 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>This is my example blog</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-            margin: 0;
-            padding: 0;
-        }
-        h1 {
-            color: #333;
-            text-align: center;
-            margin-top: 20px;
-        }
-        p {
-            max-width: 600px;
-            margin: 20px auto;
-            line-height: 1.6;
-            color: #666;
-        }
-    </style>
-    <link rel="stylesheet" href="todo.css">
-    <script src="scripts.js"></script>
-    <script src="todo.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Andrea’s personal blog and a little to-do list for keeping track of ideas and projects.">
+  <title>Andrea’s Blog</title>
+  <link rel="icon" href="sunrise.svg">
+  <script src="scripts.js"></script>
+  <link rel="stylesheet" href="todo.css">
+  <script defer src="task-data.js"></script>
+  <script defer src="posts.js"></script>
+  <script defer src="paste.js"></script>
+  <script defer src="calendar.js"></script>
+  <script defer src="todo.js"></script>
+  <script defer src="repeat.js"></script>
+  <script defer src="recovery.js"></script>
+  <script defer src="planner.js"></script>
+  <script defer src="ical.js"></script>
+  <script defer src="checklist.js"></script>
 </head>
-<body>
-    <script>
-        alert("Welcome to my blog!");
-    </script>
-    <h1>Welcome to My Blog</h1>
-<p>My blog is a way of expressing multiple ideas and concept to the people. Here I'll write thousands of blog posts in a beautiful UI that is modern and fascinating, allowing you to navigate in each design of my mind effortlessy.</p>
-<h1>My To Do List</h1>
-<div id="myDIV" class="header">
-  <h2>My To Do List</h2>
-  <input type="text" id="myInput" placeholder="Title...">
-  <span onclick="newElement();trackClick()" class="addBtn">Add</span>
-</div>
+<body id="home">
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="#home">
+        <img src="sunrise.svg" width="45" height="42" alt="">
+        Andrea’s Blog
+      </a>
+      <a href="#home">Home</a>
+      <a href="#posts">Posts</a>
+      <a href="#tasks">To-do list</a>
+      <button id="theme" class="icon-button" aria-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/>
+          <g class="sun">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="wrap">
+        <h1>Welcome to <em>my blog.</em></h1>
+        <p>A little corner of the internet where I share my thoughts, explore new ideas, and keep track of what I’m working on.</p>
+      </div>
+    </div>
 
-<ul id="myUL">
-    <li>Redo the design</li>
-    <li class="checked">Work on the blog</li>
-</ul>
+    <div class="wrap columns">
+      <section id="posts" aria-labelledby="posts-title" tabindex="-1">
+        <div class="post-heading">
+          <h2 id="posts-title">Latest posts</h2>
+          <button id="bookmarks" aria-pressed="false" title="Show bookmarked posts only" hidden>
+            Bookmarks <span>0</span>
+          </button>
+          <button id="find-posts" class="icon-button" aria-label="Search posts" title="Search posts" aria-expanded="false" aria-controls="post-search" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/>
+              <path d="m15 15 6 6"/>
+            </svg>
+          </button>
+        </div>
+        <search id="post-search" aria-label="Posts" hidden>
+          <input type="search" aria-label="Search posts" placeholder="Title, topic or summary…" autocomplete="off">
+          <button aria-label="Close post search">Close</button>
+        </search>
+        <p id="post-results" role="status"></p>
+        <article class="preview">
+          <img src="moonlight.svg" width="160" height="120" alt="">
+          <div>
+            <p class="category">Design</p>
+            <h3><a href="two-skies.html">One coast, two skies</a></h3>
+            <p>How a few changes in color turn the sun over the bay into a full moon.</p>
+          </div>
+        </article>
+        <article class="preview">
+          <img src="notebook.svg" width="160" height="120" alt="">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="empty-list.html">Saving an empty list</a></h3>
+            <p>Why the last task you cross off is the one worth testing twice.</p>
+          </div>
+        </article>
+        <article class="preview">
+          <img src="cafe.svg" width="160" height="120" alt="">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="finding-cafe.html">Finding café</a></h3>
+            <p>Try a search without the accent and see which titles turn up.</p>
+          </div>
+        </article>
+        <article class="preview">
+          <img src="midnight.svg" width="160" height="120" alt="">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="midnight.html">Midnight comes twice</a></h3>
+            <p>Move two clocks through New Year’s Eve and watch the same task come due nine hours apart.</p>
+          </div>
+        </article>
+        <article class="preview">
+          <img src="ridge.svg" width="160" height="120" alt="" loading="lazy">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="dash.html">The space after the dash</a></h3>
+            <p>How a packing list can change by ten degrees when you paste it.</p>
+          </div>
+        </article>
+        <article class="preview">
+          <img src="oranges.svg" width="160" height="120" alt="" loading="lazy">
+          <div>
+            <p class="category">Development</p>
+            <h3><a href="short-month.html">Where did the 31st go?</a></h3>
+            <p>Take a calendar through February and see what it remembers in March.</p>
+          </div>
+        </article>
+      </section>
 
-</ul>
-
+      <section id="tasks" aria-labelledby="list-title" tabindex="-1">
+        <div class="summary">
+          <h2 id="list-title">My to-do list</h2>
+          <div class="progress" role="status">
+            <span id="count"></span>
+            <progress aria-label="Tasks completed" value="0" max="1"></progress>
+          </div>
+        </div>
+        <form id="add-task">
+          <div class="new-title">
+            <input id="title" type="text" aria-label="New task" placeholder="New task…" autocomplete="off" required pattern=".*\S.*" title="Enter a task with at least one non-space character.">
+            <button type="button" class="icon-button" id="set-date" aria-label="Set due date" title="Set due date" aria-controls="new-date">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="3"/>
+                <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/>
+              </svg>
+            </button>
+          </div>
+          <div class="dates" id="new-date" hidden></div>
+          <div id="repeat-options">
+            <div class="repeat-fields">
+              <label>Repeat
+                <select id="frequency" autocomplete="off">
+                  <option value="">Never</option>
+                  <option value="daily">Daily</option>
+                  <option value="custom">On selected days</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="fortnightly">Every 2 weeks</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </label>
+            </div>
+            <div id="repeat-days" class="cases" role="group" aria-label="Days of the week" hidden>
+              <label><input type="checkbox" value="1" aria-label="Monday" checked>Mon</label>
+              <label><input type="checkbox" value="2" aria-label="Tuesday" checked>Tue</label>
+              <label><input type="checkbox" value="3" aria-label="Wednesday" checked>Wed</label>
+              <label><input type="checkbox" value="4" aria-label="Thursday" checked>Thu</label>
+              <label><input type="checkbox" value="5" aria-label="Friday" checked>Fri</label>
+              <label><input type="checkbox" value="6" aria-label="Saturday">Sat</label>
+              <label><input type="checkbox" value="0" aria-label="Sunday">Sun</label>
+            </div>
+            <div class="repeat-fields" id="repeat-end" hidden>
+              <label>Ends
+                <select id="end-mode" autocomplete="off">
+                  <option value="count">After</option>
+                  <option value="date">By</option>
+                </select>
+              </label>
+              <label>
+                <input id="repeat-count" type="number" aria-label="Total tasks" inputmode="numeric" min="2" max="100" value="4" autocomplete="off" disabled required>
+                tasks
+              </label>
+              <input id="end-date" type="date" aria-label="End date" min="0001-01-01" max="9999-12-31" autocomplete="off" hidden disabled required>
+            </div>
+            <p id="repeat-summary" role="status"></p>
+            <ol id="repeat-dates" aria-label="Due dates to add" tabindex="0" hidden></ol>
+          </div>
+          <button class="primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+            <span>Add task</span>
+          </button>
+        </form>
+        <div class="filters" role="group" aria-label="Filter tasks">
+          <button value="all" aria-pressed="true">All <span></span></button>
+          <button value="active" aria-pressed="false">Active <span></span></button>
+          <button value="completed" aria-pressed="false">Completed <span></span></button>
+          <button id="search-toggle" class="icon-button" aria-label="Search tasks" title="Search tasks" aria-expanded="false" aria-controls="task-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/>
+              <path d="m15 15 6 6"/>
+            </svg>
+          </button>
+          <button id="plan" class="icon-button" aria-label="Plan tasks" title="Plan tasks" aria-haspopup="dialog" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3"/>
+              <path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>
+            </svg>
+          </button>
+          <button id="export" class="icon-button" aria-label="Export checklist" title="Export checklist" aria-haspopup="dialog" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15V3m-5 5 5-5 5 5M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>
+            </svg>
+          </button>
+          <div class="schedule" role="group" aria-label="Active tasks by date" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3"/>
+              <path d="M7 3v4m10-4v4M3 10h18"/>
+            </svg>
+            <button value="due" aria-pressed="false" title="Active tasks due today or earlier" aria-description="Active tasks due today or earlier">Due <span></span></button>
+            <button value="upcoming" aria-pressed="false" title="Active tasks due after today" aria-description="Active tasks due after today">Upcoming <span></span></button>
+            <button value="calendar" aria-pressed="false" aria-controls="calendar">Calendar</button>
+          </div>
+        </div>
+        <search id="task-search" aria-label="Tasks" hidden>
+          <input type="search" aria-label="Search task titles" placeholder="Search task titles…" autocomplete="off">
+          <button id="close-search" aria-label="Close task search">Close</button>
+        </search>
+        <div id="calendar" hidden>
+          <div class="calendar-controls">
+            <div class="cases" role="radiogroup" aria-label="Show tasks for">
+              <label><input type="radio" name="period" value="day" checked>Day</label>
+              <label><input type="radio" name="period" value="week">Week</label>
+            </div>
+            <button id="go-today" aria-label="Go to today">Today</button>
+          </div>
+          <div class="calendar-controls">
+            <h3 id="calendar-heading" aria-live="polite"></h3>
+            <button id="previous-period" class="icon-button" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
+            <button id="next-period" class="icon-button" aria-label="Next month">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="weekdays" aria-hidden="true">
+            <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+          </div>
+          <div id="days" role="group" aria-labelledby="calendar-heading" aria-describedby="day-hint"></div>
+          <div class="deadlines">
+            <button id="previous-deadline" hidden>
+              <span>← Previous deadline</span>
+              <time></time>
+            </button>
+            <button id="next-deadline" hidden>
+              <span>Next deadline →</span>
+              <time></time>
+            </button>
+          </div>
+          <div class="calendar-footer">
+            <span id="day-hint">Dots mark active tasks</span>
+            <button id="plan-task"></button>
+          </div>
+        </div>
+        <p id="results" role="status"></p>
+        <p id="storage-warning" hidden role="alert"></p>
+        <button id="download-original" hidden>Download unreadable data</button>
+        <ul id="list" aria-label="Tasks"></ul>
+        <button id="more" hidden>Show more tasks</button>
+        <p id="empty" hidden></p>
+        <div class="list-actions">
+          <button id="paste-list" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M8 12h8m-8 4h6"/>
+              <rect x="8" y="2" width="8" height="6" rx="2"/>
+            </svg>
+            Paste list
+          </button>
+          <button id="backups" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 4h18v5H3zM5 9v11h14V9m-9 4h4"/>
+            </svg>
+            Backups
+          </button>
+          <button id="clear" disabled>Clear completed</button>
+        </div>
+        <noscript>Enable JavaScript to use the to-do list.</noscript>
+      </section>
+    </div>
+  </main>
+  <template id="date-controls">
+    <label><span>Due date</span> <input type="date" min="0001-01-01" max="9999-12-31"></label>
+    <div>
+      <button type="button" class="today">Today</button>
+      <button type="button" class="tomorrow">Tomorrow</button>
+      <button type="button" class="remove-date">Clear date</button>
+    </div>
+  </template>
+  <template id="task">
+    <li>
+      <label>
+        <input type="checkbox">
+        <span class="task-text"><span></span><time hidden></time></span>
+      </label>
+      <button class="icon-button edit" title="Edit task">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 5 4 4M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z"/>
+        </svg>
+      </button>
+      <button class="icon-button delete" title="Delete task">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18M9 6V3h6v3m-10 0 1 14q0 1 1 1h10q1 0 1-1l1-14m-9 4v7m4-7v7"/>
+        </svg>
+      </button>
+    </li>
+  </template>
+  <dialog id="editor" aria-labelledby="edit-title">
+    <form id="edit-task" method="dialog">
+      <h2 id="edit-title">Edit task</h2>
+      <input type="text" aria-label="Task title" required pattern=".*\S.*" title="Enter a task with at least one non-space character." autofocus>
+      <div class="dates"></div>
+      <p id="edit-warning" hidden role="alert">The list changed in another tab. Copy your draft, then cancel and reopen the task to edit the latest version.</p>
+      <button type="button" id="cancel">Cancel</button>
+      <button class="primary" value="save">Save</button>
+    </form>
+  </dialog>
+  <dialog id="planner" aria-labelledby="planner-title">
+    <h2 id="planner-title">Plan tasks</h2>
+    <p id="plan-hint">Choose active tasks from this view.</p>
+    <p id="plan-warning" role="alert" hidden>The list changed. Reopen Plan tasks to review it.</p>
+    <form method="dialog">
+      <fieldset>
+        <div class="cases" role="radiogroup" aria-label="Planning method" hidden>
+          <label><input type="radio" name="method" value="set" checked>Set date</label>
+          <label><input type="radio" name="method" value="shift">Shift dates</label>
+        </div>
+        <div class="plan-summary">
+          <label><input id="plan-all" type="checkbox" autofocus> Select all</label>
+          <button id="skip-to-date" type="button">Skip to due date</button>
+          <span role="status"></span>
+        </div>
+        <div class="plan-options">
+          <ul aria-label="Active tasks in this view"></ul>
+          <button id="plan-more" type="button">Show more active tasks</button>
+        </div>
+        <div class="dates"></div>
+        <div id="shift" hidden>
+          <label for="shift-days">Days</label>
+          <input id="shift-days" type="number" inputmode="numeric" min="1" value="1" required disabled>
+          <select aria-label="Direction">
+            <option value="1">Later</option>
+            <option value="-1">Earlier</option>
+          </select>
+        </div>
+        <p id="shift-error" role="alert" hidden></p>
+      </fieldset>
+      <button id="cancel-plan" type="button">Cancel</button>
+      <button class="primary" disabled>Apply date</button>
+    </form>
+  </dialog>
+  <dialog id="paste" aria-labelledby="paste-title">
+    <h2 id="paste-title">Paste a list</h2>
+    <form method="dialog">
+      <div class="paste-preview">
+        <div class="paste-source">
+          <label for="lines">One task per line</label>
+          <button type="button" id="open-list">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 19V5a1 1 0 0 1 1-1h5l3 3h7a1 1 0 0 1 1 1v3M3 19l3-8h16l-3 8Z"/>
+            </svg>
+            <span>Open file</span>
+          </button>
+          <input id="list-file" type="file" accept=".txt,.md" hidden>
+        </div>
+        <p id="file-error" role="alert"></p>
+        <textarea id="lines" rows="5" placeholder="Pack lunch&#10;- [x] Buy tickets&#10;- [ ] Check the tide" autofocus></textarea>
+        <label><input type="checkbox" checked> Read bullets and checkboxes</label>
+        <label><input type="checkbox" id="read-dates"> Read dates (due 2028-02-29)</label>
+        <div role="status"></div>
+        <ol></ol>
+      </div>
+      <button type="button" id="cancel-paste">Cancel</button>
+      <button class="primary" disabled>Add to list</button>
+    </form>
+  </dialog>
+  <dialog id="checklist" aria-labelledby="checklist-title" aria-describedby="checklist-summary">
+    <form method="dialog">
+      <h2 id="checklist-title">Export tasks</h2>
+      <button class="icon-button" aria-label="Close export">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </form>
+    <div id="export-format" class="cases" role="radiogroup" aria-label="Export format" hidden>
+      <label><input type="radio" name="format" value="text" checked>Checklist</label>
+      <label><input type="radio" name="format" value="calendar">Calendar file</label>
+    </div>
+    <p id="checklist-summary" aria-live="polite"></p>
+    <p id="checklist-change" role="status" hidden>The list changed. Reopen to update this preview.</p>
+    <div id="calendar-file" hidden>
+      <p>Active tasks with due dates only.</p>
+      <div class="plan-options" tabindex="0" role="region" aria-label="Calendar preview">
+        <ul></ul>
+        <button id="event-more" hidden>Show more events</button>
+      </div>
+      <p>Later edits won’t sync. Importing again can create duplicate events.</p>
+      <button id="save-calendar" class="primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+        </svg>
+        Save .ics
+      </button>
+    </div>
+    <div id="text-file">
+      <textarea aria-label="Checklist preview" rows="6" readonly wrap="soft"></textarea>
+      <label><input type="checkbox"> Include due dates as text</label>
+      <p id="copy-status" role="status"></p>
+      <div class="checklist-actions">
+        <button id="print">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/>
+          </svg>
+          Print
+        </button>
+        <button id="save-text">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+          </svg>
+          Save .txt
+        </button>
+        <button id="copy" class="primary" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="8" width="13" height="13" rx="2"/>
+            <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>
+          </svg>
+          Copy
+        </button>
+      </div>
+    </div>
+  </dialog>
+  <div id="print-sheet">
+    <h2><img src="sunrise.svg" width="40" height="35" alt=""> My to-do list</h2>
+    <p></p>
+    <ul></ul>
+  </div>
+  <dialog id="backup" aria-labelledby="backup-title">
+    <h2 id="backup-title">Task backups</h2>
+    <p>Save all tasks as a JSON file, including those hidden by a filter.</p>
+    <button id="download" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+      </svg>
+      Download list
+    </button>
+    <label for="backup-file">Restore from a backup</label>
+    <input id="backup-file" type="file" accept=".json,application/json">
+    <div id="restore-method" class="cases" role="radiogroup" aria-label="Restore method" hidden>
+      <label><input type="radio" name="restore" value="replace" checked>Full restore</label>
+      <label><input type="radio" name="restore" value="pick">Pick tasks</label>
+    </div>
+    <div id="full-preview" role="status" aria-atomic="true">
+      <p id="preview"></p>
+      <ol id="sample"></ol>
+    </div>
+    <div id="recovery" hidden>
+      <p id="recovery-hint">Keep your list. We skip tasks with the same title and due date, even if you’ve since checked them off.</p>
+      <input type="search" aria-label="Search missing tasks" placeholder="Search missing tasks…" autocomplete="off">
+      <div class="plan-summary">
+        <label><input id="recover-all" type="checkbox"> <span>Select all</span></label>
+        <button id="skip-recovery" type="button">Skip to actions</button>
+        <span role="status"></span>
+      </div>
+      <div class="plan-options">
+        <ul aria-label="Missing tasks" aria-describedby="recovery-hint"></ul>
+        <button id="recover-more" type="button">Show more missing tasks</button>
+      </div>
+    </div>
+    <p id="backup-error" role="alert" hidden></p>
+    <form method="dialog">
+      <button>Cancel</button>
+      <button id="restore" class="primary" type="button" disabled>Replace list</button>
+    </form>
+  </dialog>
+  <div id="notice" hidden>
+    <span role="status"></span>
+    <button id="undo">Undo</button>
+    <button id="dismiss" aria-label="Dismiss">×</button>
+  </div>
 </body>
 </html>

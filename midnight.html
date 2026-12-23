@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Move two clocks through New Year’s Eve to see when a task becomes due in Rome and Los Angeles.">
+  <title>Midnight comes twice · Andrea’s Blog</title>
+  <link rel="icon" href="sunrise.svg">
+  <script src="scripts.js"></script>
+  <link rel="stylesheet" href="todo.css">
+  <script defer src="posts.js"></script>
+  <script defer src="task-data.js"></script>
+  <script defer src="midnight.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html#home">
+        <img src="sunrise.svg" width="45" height="42" alt="">
+        Andrea’s Blog
+      </a>
+      <a href="index.html#posts">Posts</a>
+      <a href="index.html#tasks">To-do list</a>
+      <button id="theme" class="icon-button" aria-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/>
+          <g class="sun">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <main class="wrap reading">
+    <article>
+      <p class="category">Development</p>
+      <h1>Midnight comes twice</h1>
+      <img src="midnight.svg" alt="A glowing clock tower above a moonlit harbor." width="320" height="240">
+      <p>It’s midnight in Rome. Somewhere below the balcony, a cork hits the pavement. Your friend in Los Angeles is still out buying groceries for dinner.</p>
+      <p>You’ve both written “Call each other” on your calendars for January 1. On your <a href="index.html#tasks">to-do list</a> it just moved from Upcoming to Due. On your friend’s list it has nine hours to go.</p>
+      <h2>One moment, two calendars</h2>
+      <p>At 23:00 UTC on December 31, 2026, the clock in Rome reads 00:00 on January 1. In Los Angeles it’s 15:00 on December 31. The two clocks will agree on the date again at 08:00 UTC.</p>
+      <fieldset class="example" id="midnight" hidden>
+        <legend>Call a friend · Jan&nbsp;1</legend>
+        <div class="cities" aria-live="polite" aria-atomic="true">
+          <div data-zone="Europe/Rome">
+            <b>Rome</b>
+            <div class="clock" aria-hidden="true"></div>
+            <time></time>
+            <span></span>
+          </div>
+          <div data-zone="America/Los_Angeles">
+            <b>Los Angeles</b>
+            <div class="clock" aria-hidden="true"></div>
+            <time></time>
+            <span></span>
+          </div>
+        </div>
+        <label for="hour">Move both clocks <span aria-hidden="true"></span></label>
+        <input id="hour" type="range" min="0" max="24" value="11" step="1">
+      </fieldset>
+      <h2>What belongs in the backup?</h2>
+      <p>A call booked for a particular moment needs a time zone. A note to call sometime on New Year’s Day needs just three numbers. Open a download of the list and you’ll find a date like <code>2027-01-01</code>.</p>
+      <p>There’s a trap in those ten characters. JavaScript reads <code>new Date('2027-01-01')</code> as midnight UTC. Display that moment in Los Angeles and the screen says December 31. The call looks due a day early.</p>
+      <p>Instead, the list takes today’s year, month and day from the local clock and puts them in the same order as the saved date. At midnight, only one of the two dates changes. The note stays exactly as you wrote it.</p>
+    </article>
+    <footer>
+      <a href="index.html#posts">← All posts</a>
+      <a href="dash.html">The space after the dash →</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#122752"/>
+      <stop offset=".54" stop-color="#466299"/>
+      <stop offset=".81" stop-color="#d58285"/>
+      <stop offset="1" stop-color="#ffc38b"/>
+    </linearGradient>
+    <linearGradient id="sea" x2=".15" y2="1">
+      <stop stop-color="#527eae"/>
+      <stop offset="1" stop-color="#15375b"/>
+    </linearGradient>
+    <path id="star" d="M0-6 1-1 5 0 1 1 0 6-1 1-5 0-1-1Z"/>
+    <path id="tick" d="M0-31v5m0 52v5m-31-31h5m52 0h5"/>
+    <g id="house">
+      <path d="M0 0h44v42H0z" fill="#355781"/>
+      <path d="M-5 0 10-13h26L49 0Z" fill="#162745"/>
+      <path d="M7 8h6v10H7zm12 0h6v10h-6z" fill="#ffbf66"/>
+      <path d="M31 8h6v10h-6zM7 25h6v10H7zM19 25h6v10h-6z" fill="#142947"/>
+    </g>
+    <filter id="grain">
+      <feTurbulence baseFrequency=".6" numOctaves="3"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h320v179H0z"/>
+  <g fill="#fff3cd">
+    <circle cx="92" cy="74" r="31"/>
+    <use href="#star" x="30" y="46"/>
+    <use href="#star" x="128" y="21"/>
+    <use href="#star" x="166" y="81"/>
+    <use href="#star" x="287" y="40"/>
+    <circle cx="45" cy="16" r="1.5"/>
+    <circle cx="72" cy="29" r="1"/>
+    <circle cx="146" cy="51" r="1.5"/>
+    <circle cx="16" cy="88" r="1"/>
+    <circle cx="187" cy="30" r="1"/>
+    <circle cx="305" cy="75" r="1.5"/>
+    <circle cx="274" cy="14" r="1"/>
+  </g>
+  <path fill="#ffc99e" opacity=".58" d="M29 91l33-6q15-9 24 0l31 5zM96 115l35-5q10-9 26-2l22 4z"/>
+  <path fill="#525688" d="M0 131l12-5 40 14 29-8 43 23 48-10 48-35 100 8v62H0Z"/>
+  <path fill="#303f69" d="M0 127l37 19 39 5 29 20 44-13 25-16 70 7 76-35v66H0Z"/>
+  <path fill="url(#sea)" d="M0 172h320v68H0z"/>
+  <path fill="#ffe1a3" d="M57 173h74l-39 4zM76 181l34-3-7 4 25 1-60 2zM47 194l68-6-16 5 32 1-69 4 14-4zM56 207l64-6-26 7-44 4zM76 219l39-5-7 4 32 2-88 4zM43 235l68-6-10 7z"/>
+  <path fill="#91bbde" d="M8 188l45-5-17 5zM114 211l48-7-11 6zM4 227l53-7-19 6z"/>
+  <use href="#house" x="-4" y="161"/>
+  <path fill="#142946" d="M0 187l57 11-27 4 37 19-24 19H0Z"/>
+  <path fill="#142546" d="M229 23v-16h4v16l50 47H179Z"/>
+  <circle cx="231" cy="11" r="4" fill="#ffc16a"/>
+  <path fill="#337487" d="M231 18l30 50h-65Z"/>
+  <path fill="#f3a268" d="M186 70h78v160h-78Z"/>
+  <path fill="#a14a4e" d="M264 70h14v160h-14zM186 71h78v7h-78z"/>
+  <path fill="#ffce86" d="M179 67h104v6H179zM181 155h88v7h-88z"/>
+  <g transform="translate(225 115)">
+    <circle r="36" fill="#ffedb9" stroke="#823c44" stroke-width="4"/>
+    <g fill="none" stroke="#95483a" stroke-width="3">
+      <use href="#tick"/>
+      <use href="#tick" transform="rotate(30)"/>
+      <use href="#tick" transform="rotate(60)"/>
+    </g>
+    <path d="M-12-16 0 0v-26" fill="none" stroke="#132b46" stroke-width="5" stroke-linecap="round"/>
+    <circle r="4" fill="#132b46"/>
+  </g>
+  <path fill="#7e3b46" d="M200 205v-20a9 9 0 0 1 18 0v20zm32 0v-20a9 9 0 0 1 18 0v20z"/>
+  <use href="#house" x="145" y="195"/>
+  <use href="#house" x="260" y="175"/>
+  <use href="#house" x="290" y="190"/>
+  <path fill="#0f223e" d="M105 240l36-24 48-6 25-17 22 17h36l48-22v52Z"/>
+  <path fill="#ffb562" d="M202 215h7v10h-7zm13 0h7v10h-7zm62 6h7v9h-7zm14 0h7v9h-7z"/>
+  <path fill="#fff" filter="url(#grain)" opacity=".23" style="mix-blend-mode:overlay" d="M0 0h320v240H0z"/>
+</svg>

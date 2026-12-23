@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A small browser storage detail that keeps deleted tasks from coming back.">
+  <title>Saving an empty list · Andrea’s Blog</title>
+  <link rel="icon" href="sunrise.svg">
+  <script src="scripts.js"></script>
+  <link rel="stylesheet" href="todo.css">
+  <script defer src="posts.js"></script>
+  <script defer src="task-data.js"></script>
+  <script defer src="storage-example.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html#home">
+        <img src="sunrise.svg" width="45" height="42" alt="">
+        Andrea’s Blog
+      </a>
+      <a href="index.html#posts">Posts</a>
+      <a href="index.html#tasks">To-do list</a>
+      <button id="theme" class="icon-button" aria-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/>
+          <g class="sun">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <main class="wrap reading">
+    <article>
+      <p class="category">Development</p>
+      <h1>Saving an empty list</h1>
+      <img src="notebook.svg" alt="A notebook with two checked boxes beside a pencil and coffee cup." width="320" height="240">
+      <p>Imagine finishing the last item on a to-do list, clearing it, and closing the tab. The next morning you open the page and there they are again. Both starter tasks, waiting for you.</p>
+      <p>It’s easy to write the rule that causes this. If there are no tasks, show a couple of examples. It sounds helpful right up until the first time someone finishes everything.</p>
+      <h2>Two kinds of empty</h2>
+      <p>On a first visit, the browser has no saved list. Ask for it with <code>localStorage.getItem()</code> and the answer is <code>null</code>. This is a good time to show examples.</p>
+      <p>After the last task is deleted, the browser has a list with zero items. The browser stores it as <code>[]</code>. Those two brackets are a record of a decision. Loading the examples again would undo it.</p>
+      <fieldset class="example" hidden>
+        <legend>Try a sample list</legend>
+        <div class="cases">
+          <label><input type="radio" name="example" value="new" checked>First visit</label>
+          <label><input type="radio" name="example" value="saved">One task</label>
+          <label><input type="radio" name="example" value="empty">Empty list</label>
+        </div>
+        <div role="status" aria-atomic="true">
+          <strong>What getItem() returns</strong>
+          <code></code>
+          <strong>After reload</strong>
+          <div class="result"></div>
+        </div>
+      </fieldset>
+      <h2>The last step of the test</h2>
+      <p>In a fresh browser profile, open the <a href="index.html#tasks">to-do list</a>, check “Redo the design” and choose “Clear completed.” The list should be empty. Now reload the page.</p>
+      <p>That last step is the interesting one. It tells you whether the page remembers what you did after all the checkboxes are gone.</p>
+    </article>
+    <footer>
+      <a href="index.html#posts">← All posts</a>
+      <a href="finding-cafe.html">Finding café →</a>
+    </footer>
+  </main>
+</body>
+</html>

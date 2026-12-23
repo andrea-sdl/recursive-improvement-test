@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try a search for cafe and see how a to-do list finds café while keeping the original spelling.">
+  <title>Finding café · Andrea’s Blog</title>
+  <link rel="icon" href="sunrise.svg">
+  <script src="scripts.js"></script>
+  <link rel="stylesheet" href="todo.css">
+  <script defer src="posts.js"></script>
+  <script defer src="task-data.js"></script>
+  <script defer src="search-example.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html#home">
+        <img src="sunrise.svg" width="45" height="42" alt="">
+        Andrea’s Blog
+      </a>
+      <a href="index.html#posts">Posts</a>
+      <a href="index.html#tasks">To-do list</a>
+      <button id="theme" class="icon-button" aria-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/>
+          <g class="sun">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <main class="wrap reading">
+    <article>
+      <p class="category">Development</p>
+      <h1>Finding café</h1>
+      <img src="cafe.svg" alt="A café with a striped awning and a table overlooking the bay." width="320" height="240">
+      <p>Imagine a table by the window at Café Luna with a view of the water. You make a note to book it. Later, with one thumb on your phone, you type <code>cafe</code> into the search box.</p>
+      <p>A letter-by-letter search misses the note twice. The first letter is a capital C. The last letter has an accent.</p>
+      <h2>Two copies of a word</h2>
+      <p>The <a href="index.html#tasks">to-do list</a> keeps the title exactly as you wrote it. For the comparison, it makes a temporary copy in lowercase. It splits the <em>é</em> into an <em>e</em> and a separate accent mark, then drops the mark. It does the same to the text in the search box.</p>
+      <fieldset class="example" id="search-example" hidden>
+        <legend>Try a search</legend>
+        <label for="phrase">Search the sample titles</label>
+        <input id="phrase" type="search" value="cafe" autocomplete="off">
+        <table>
+          <thead>
+            <tr><th scope="col">Title</th><th scope="col">Exact text</th><th scope="col">Task search</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Book Café Luna</th><td></td><td></td></tr>
+            <tr><th scope="row">Check cafe hours</th><td></td><td></td></tr>
+            <tr><th scope="row">Meet at the pier</th><td></td><td></td></tr>
+          </tbody>
+        </table>
+        <div role="status"></div>
+      </fieldset>
+      <p>There’s a small surprise here. Searching for <code>café</code> also finds <code>cafe</code>. Once the accent is gone from both copies, the comparison works in either direction.</p>
+      <h2>What gets lost</h2>
+      <p>In Italian, <em lang="it">papà</em> means dad and <em lang="it">papa</em> means pope. It’s fine for a quick search to bring back both notes. It would be a terrible way to decide that two notes were duplicates.</p>
+      <p>That’s why only the search uses these copies. Open a task, edit it or download the list, and the accent is still there.</p>
+    </article>
+    <footer>
+      <a href="index.html#posts">← All posts</a>
+      <a href="midnight.html">Midnight comes twice →</a>
+    </footer>
+  </main>
+</body>
+</html>

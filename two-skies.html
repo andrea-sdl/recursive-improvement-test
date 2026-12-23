@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How the illustration on this blog changes from day to night with a single drawing.">
+  <title>One coast, two skies · Andrea’s Blog</title>
+  <link rel="icon" href="sunrise.svg">
+  <script src="scripts.js"></script>
+  <link rel="stylesheet" href="todo.css">
+  <script defer src="posts.js"></script>
+  <script defer src="comparison.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html#home">
+        <img src="sunrise.svg" width="45" height="42" alt="">
+        Andrea’s Blog
+      </a>
+      <a href="index.html#posts">Posts</a>
+      <a href="index.html#tasks">To-do list</a>
+      <button id="theme" class="icon-button" aria-label="Dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/>
+          <g class="sun">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
+        </svg>
+      </button>
+    </nav>
+  </header>
+  <main class="wrap reading">
+    <article>
+      <p class="category">Design</p>
+      <h1>One coast, two skies</h1>
+      <figure class="comparison">
+        <div class="bay">
+          <div class="coast" role="img" aria-label="The same sailboat and lighthouse in daylight on the left and moonlight on the right."></div>
+          <input type="range" min="0" max="100" value="36" aria-label="Daylight visible" aria-describedby="compare-hint" hidden>
+          <div class="divider" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="m8 7-5 5 5 5m8-10 5 5-5 5"/>
+            </svg>
+          </div>
+        </div>
+        <figcaption id="compare-hint" hidden>Drag the divider or use the arrow keys to compare day and night.</figcaption>
+      </figure>
+      <p>There’s a small trick in the illustration at the top of this blog. The sun and the moon are the same circle.</p>
+      <p>Look at the hills behind the water. On the night side, they almost disappear into the sky. That change in contrast does a lot of the work of making the bay feel farther away.</p>
+      <h2>Painting with light</h2>
+      <p>The daytime sky fades from pale blue to cream. At night, those two colors change to navy and a dusty blue. The circle goes from gold to the color of warm paper. A handful of stars appear, and the clouds almost vanish.</p>
+      <p>Look closely at the broken line of light on the water. Those little strokes stay exactly the same color. Against a bright sea they look like sun glare. Against a dark one they become a path of moonlight.</p>
+      <h2>One drawing to look after</h2>
+      <p>The whole scene lives in <a href="coast.svg">one SVG file</a>. A short style sheet inside it responds to the page’s color scheme. Move the lighthouse a few pixels up the cliff, and it moves in both versions. There’s only one coastline to keep in shape.</p>
+    </article>
+    <footer>
+      <a href="index.html#posts">← All posts</a>
+      <a href="empty-list.html">Saving an empty list →</a>
+    </footer>
+  </main>
+</body>
+</html>
