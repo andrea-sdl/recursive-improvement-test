@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- Written by tools/build.js. Edit content/ or tools/build.js instead. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All posts · My Blog</title>
+<meta name="description" content="Every post on My Blog, newest first.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="All posts">
+<meta property="og:description" content="Every post on My Blog, newest first.">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css">
+<script src="../shared.js" defer blocking="render"></script>
+<script src="../archive.js" defer blocking="render"></script>
+<script type="speculationrules">{"prerender":[{"where":{"selector_matches":"a[href$='.html']:not([href*=':'], [aria-current])"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<a class="skip" href="#page_content">Skip to content</a>
+<header class="site-header">
+  <a class="site-name" href="../index.html">My Blog</a>
+  <nav aria-label="Main">
+    <a href="../posts/index.html" aria-current="page">All posts</a>
+    <a href="../index.html#todo">To do</a>
+  </nav>
+</header>
+<main id="page_content" class="archive">
+<h1>All posts</h1>
+<form class="filters" role="search" hidden>
+  <label class="field"><span>Search posts</span><input type="search" name="q" dir="auto" autocomplete="off"></label>
+  <label class="field topic"><span>Topic</span><select name="topic">
+    <option value="">All</option>
+    <option value="design">Design</option>
+    <option value="getting-started">Getting started</option>
+    <option value="privacy">Privacy</option>
+    <option value="writing">Writing</option>
+  </select></label>
+  <fieldset class="view">
+    <legend>Show as</legend>
+    <div class="strip">
+    <label class="chip"><input type="radio" name="view" value="covers" checked><span>Covers</span></label>
+    <label class="chip"><input type="radio" name="view" value="list"><span>List</span></label>
+    </div>
+  </fieldset>
+  <fieldset class="designs">
+    <legend>Design</legend>
+    <div class="strip">
+    <label class="chip"><input type="radio" name="design" value="" checked><span>All</span></label>
+    <label class="chip" data-design="harbor"><input type="radio" name="design" value="harbor"><span>Harbor</span></label>
+    <label class="chip" data-design="citrus"><input type="radio" name="design" value="citrus"><span>Citrus</span></label>
+    <label class="chip" data-design="moss"><input type="radio" name="design" value="moss"><span>Moss</span></label>
+    </div>
+  </fieldset>
+</form>
+<div class="results">
+  <p class="found" role="status">3 posts</p>
+  <button class="text-button" id="meant" type="button" hidden></button>
+  <label class="unread" hidden><input type="checkbox" id="unread"><span>Only ones I haven’t read</span></label>
+  <button class="text-button" id="random" type="button" hidden>Open a random one</button>
+  <button class="text-button" id="clear" type="button" hidden>Show all posts</button>
+</div>
+
+<section class="year" id="y2026">
+<h2>2026</h2>
+<ul>
+<li data-design="harbor" data-topics="design getting-started"><a href="every-post-has-its-own-design.html"><span class="swatch"></span><span class="row-title">Every post has its own design</span><time datetime="2026-12-22">Dec 22</time></a></li>
+<li data-design="citrus" data-topics="writing getting-started"><a href="how-to-write-a-post.html"><span class="swatch"></span><span class="row-title">How to write a post</span><time datetime="2026-12-22">Dec 22</time></a></li>
+<li data-design="moss" data-topics="privacy getting-started"><a href="where-the-to-do-list-lives.html"><span class="swatch"></span><span class="row-title">Where the <span class="whole">to-do</span> list lives</span><time datetime="2026-12-22">Dec 22</time></a></li>
+</ul>
+</section>
+</main>
+</body>
+</html>

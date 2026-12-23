@@ -1,0 +1,17 @@
+{
+  "name": "my-blog",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.5"
+  },
+  "scripts": {
+    "new": "bun tools/new.js",
+    "dev": "bun --watch --no-clear-screen tools/dev.js",
+    "build": "bun tools/build.js",
+    "check": "bun tools/build.js --check",
+    "links": "bun tools/links.js",
+    "test": "bun test"
+  }
+}

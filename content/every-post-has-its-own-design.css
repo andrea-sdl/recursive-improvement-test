@@ -1,0 +1,23 @@
+/* The palettes in the table, each in its own colours. */
+.prose td > span[data-design] {
+  display: inline-block;
+  min-width: 2.75rem;
+  padding: 0.45rem 0.5rem 0.75rem;
+  background: linear-gradient(var(--ground) 80%, var(--mark) 80%);
+  color: var(--ink);
+  font-family: var(--face);
+  font-weight: var(--weight);
+  font-size: calc(1rem * var(--size, 1));
+  line-height: 1.2;
+  text-align: center;
+
+  @media (width < 48rem) {
+    min-width: 1.75rem;
+    padding-inline: 0.25rem;
+  }
+}
+
+.prose td:last-child {
+  padding-right: 0;
+  white-space: nowrap;
+}

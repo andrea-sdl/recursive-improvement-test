@@ -1,0 +1,2456 @@
+@layer base, site, post, language;
+
+/* The designs. A post picks one with "design:" in its front matter.
+   To add one: colours, typeface and "--rule" here, three more sets of colours
+   below, a drawing in shared.js, and if it should have them, a movement under
+   "How each drawing moves" and a cover of its own under "How each design lays
+   out its cover".
+   "--rule" is the shape that repeats in a break between two parts of the text. */
+
+/* What a design leaves out. Without this, a post listed on the page of another
+   one would take these from that page's design. */
+[data-design] {
+  --size: 1;
+  --leading: 1.04;
+}
+
+[data-design="harbor"] {
+  --ground: #1f3bb3;
+  --ink: #ffd9e4;
+  --mark: #ff7a59;
+  --face: Rockwell, "Rockwell Nova", "Roboto Slab", "DejaVu Serif", "Sitka Small", serif;
+  --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M-10 10Q0 -4 10 10T30 10T50 10' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E");
+}
+
+[data-design="citrus"] {
+  --ground: #ffb81f;
+  --ink: #5a1230;
+  --mark: #e2451f;
+  --face: "Arial Rounded MT Bold", "Arial Rounded MT", ui-rounded, Quicksand, Comfortaa, Nunito, sans-serif;
+  --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M0 0h20a20 20 0 0 1-20 20zM40 20h-20a20 20 0 0 1 20-20z'/%3E%3C/svg%3E");
+}
+
+[data-design="moss"] {
+  --ground: #1d4b39;
+  --ink: #d3ee9a;
+  --mark: #ff9fc6;
+  --face: "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, serif;
+  --weight: 400;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' width='28' height='20'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Ccircle cx='14' cy='10' r='9'/%3E%3Ccircle cx='14' cy='10' r='5.5'/%3E%3C/g%3E%3Ccircle cx='14' cy='10' r='2.2'/%3E%3C/svg%3E");
+}
+
+[data-design="signal"] {
+  --ground: #f44336;
+  --ink: #2b0a16;
+  --mark: #ffe3d6;
+  --face: "DIN Condensed", Bahnschrift, "Roboto Condensed", "Nimbus Sans Narrow", Impact, sans-serif;
+  --weight: 700;
+  --size: 1.3;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M0 0h5v20h-5zM10 8h5v12h-5zM20 0h5v13h-5zM30 4h5v16h-5z'/%3E%3C/svg%3E");
+}
+
+[data-design="lilac"] {
+  --ground: #c9b3ff;
+  --ink: #32126b;
+  --mark: #ff6b3d;
+  --face: Didot, "Bodoni MT", "Bodoni 72", "Noto Serif Display", "URW Palladio L", P052, serif;
+  --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20' width='80' height='20'%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3Ccircle cx='25' cy='10' r='4'/%3E%3Ccircle cx='43' cy='10' r='7'/%3E%3Ccircle cx='61' cy='10' r='4'/%3E%3Ccircle cx='75' cy='10' r='2'/%3E%3C/svg%3E");
+}
+
+[data-design="ice"] {
+  --ground: #c4ecee;
+  --ink: #0d4560;
+  --mark: #f2c230;
+  --face: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
+  --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M0 20L12 3l8 9 7-7 13 15z'/%3E%3C/svg%3E");
+}
+
+[data-design="rose"] {
+  --ground: #ff9ebb;
+  --ink: #06363a;
+  --mark: #fff3c4;
+  --face: "American Typewriter", "Courier New", "Nimbus Mono PS", monospace;
+  --weight: 700;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cpath d='M0 10a10 10 0 0 0 10-10M10 20a10 10 0 0 1 20 0M30 0a10 10 0 0 0 10 10' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E");
+}
+
+[data-design="cocoa"] {
+  --ground: #4b2618;
+  --ink: #ffc99b;
+  --mark: #6fc3ff;
+  --face: Futura, "Century Gothic", "URW Gothic", Jost, sans-serif;
+  --weight: 700;
+  --leading: 1.16;
+  --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='20' cy='20' r='18'/%3E%3Ccircle cx='20' cy='20' r='11'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5'/%3E%3C/svg%3E");
+}
+
+/* Three more sets of colours for each design. A post picks one with "palette:",
+   or gets one based on its file name. ":where" keeps these rules as weak as the
+   ones above, so a post's own stylesheet still wins. */
+
+:where([data-design="harbor"])[data-palette="2"] {
+  --ground: #f3e3c8;
+  --ink: #16325c;
+  --mark: #d9482b;
+}
+
+:where([data-design="harbor"])[data-palette="3"] {
+  --ground: #0d5358;
+  --ink: #f6e7c1;
+  --mark: #ffb000;
+}
+
+:where([data-design="harbor"])[data-palette="4"] {
+  --ground: #ff8f6b;
+  --ink: #1a1f5c;
+  --mark: #fff1d6;
+}
+
+:where([data-design="citrus"])[data-palette="2"] {
+  --ground: #b8d430;
+  --ink: #143d2b;
+  --mark: #ff5a36;
+}
+
+:where([data-design="citrus"])[data-palette="3"] {
+  --ground: #ff7a3d;
+  --ink: #3b0a2a;
+  --mark: #ffe08a;
+}
+
+:where([data-design="citrus"])[data-palette="4"] {
+  --ground: #f6f0dc;
+  --ink: #7a1f3d;
+  --mark: #f2a900;
+}
+
+:where([data-design="moss"])[data-palette="2"] {
+  --ground: #dfe6c6;
+  --ink: #2f4a24;
+  --mark: #d1495b;
+}
+
+:where([data-design="moss"])[data-palette="3"] {
+  --ground: #3a2a4d;
+  --ink: #e9c9f0;
+  --mark: #b7e36a;
+}
+
+:where([data-design="moss"])[data-palette="4"] {
+  --ground: #123a5a;
+  --ink: #a9e5d4;
+  --mark: #ffc857;
+}
+
+:where([data-design="signal"])[data-palette="2"] {
+  --ground: #ffd400;
+  --ink: #141414;
+  --mark: #e63322;
+}
+
+:where([data-design="signal"])[data-palette="3"] {
+  --ground: #16161a;
+  --ink: #f4f1ea;
+  --mark: #ff4a2f;
+}
+
+:where([data-design="signal"])[data-palette="4"] {
+  --ground: #1fae6b;
+  --ink: #06231a;
+  --mark: #f7ffd9;
+}
+
+:where([data-design="lilac"])[data-palette="2"] {
+  --ground: #2a1150;
+  --ink: #dcc8ff;
+  --mark: #ffb238;
+}
+
+:where([data-design="lilac"])[data-palette="3"] {
+  --ground: #ffd3e0;
+  --ink: #6a0f3c;
+  --mark: #3d7bff;
+}
+
+:where([data-design="lilac"])[data-palette="4"] {
+  --ground: #bfe3d0;
+  --ink: #123f4a;
+  --mark: #ff6f91;
+}
+
+:where([data-design="ice"])[data-palette="2"] {
+  --ground: #ffe0cf;
+  --ink: #5b2350;
+  --mark: #ff7f50;
+}
+
+:where([data-design="ice"])[data-palette="3"] {
+  --ground: #14233f;
+  --ink: #b9d2f2;
+  --mark: #fff0b8;
+}
+
+:where([data-design="ice"])[data-palette="4"] {
+  --ground: #e6e1f4;
+  --ink: #3b3470;
+  --mark: #f28fa6;
+}
+
+:where([data-design="rose"])[data-palette="2"] {
+  --ground: #0d4f4a;
+  --ink: #ffb7c9;
+  --mark: #ffe28a;
+}
+
+:where([data-design="rose"])[data-palette="3"] {
+  --ground: #cfe0ff;
+  --ink: #1d2f7a;
+  --mark: #ff7d5c;
+}
+
+:where([data-design="rose"])[data-palette="4"] {
+  --ground: #f2c14e;
+  --ink: #3a2352;
+  --mark: #fff6df;
+}
+
+:where([data-design="cocoa"])[data-palette="2"] {
+  --ground: #f0d9b5;
+  --ink: #5a2a1a;
+  --mark: #2f8f83;
+}
+
+:where([data-design="cocoa"])[data-palette="3"] {
+  --ground: #34401f;
+  --ink: #f0dc9a;
+  --mark: #ff8a5c;
+}
+
+:where([data-design="cocoa"])[data-palette="4"] {
+  --ground: #a63a2a;
+  --ink: #ffe3c2;
+  --mark: #ffc23d;
+}
+
+/* Moving between pages: a band on the list grows into the post's cover. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+/* What the parts of a drawing do, from rest to the end of their way. */
+@keyframes flow {
+  to {
+    translate: var(--by);
+  }
+}
+
+@keyframes sink {
+  to {
+    translate: 0 var(--by);
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 180deg;
+  }
+}
+
+@keyframes grow {
+  to {
+    scale: var(--to);
+  }
+}
+
+@keyframes stretch {
+  to {
+    scale: 1 var(--to);
+  }
+}
+
+@keyframes swell {
+  to {
+    stroke-width: 10px;
+  }
+}
+
+@keyframes pull {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#fafafc, #131217);
+    --text: light-dark(#17161c, #ededf2);
+    --quiet: light-dark(#5c5a66, #a5a3b0);
+    --line: light-dark(#d9d8e0, #34323c);
+    --control-line: light-dark(#85838f, #777482);
+    --error: light-dark(#b3180d, #ff9488);
+    --gutter: clamp(1.25rem, 4vw, 4rem);
+    --ui: "Avenir Next", Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
+    --reading: Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
+    --code: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  }
+
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scrollbar-gutter: stable;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--text);
+    font: 1.0625rem/1.5 var(--ui);
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Not on All posts: rows get their real height on the way, so a long smooth
+       scroll to a year would stop in the wrong place. */
+    html:not(:has(.archive)) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+  }
+}
+
+@layer site {
+  .skip {
+    position: absolute;
+    z-index: 1;
+    padding: 0.75rem 1rem;
+    background: var(--text);
+    color: var(--paper);
+
+    &:not(:focus) {
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+    }
+  }
+
+  /* Only for screen readers. */
+  .unseen {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0 2rem;
+    padding: 0.75rem var(--gutter);
+
+    nav {
+      display: flex;
+      gap: 1.75rem;
+    }
+
+    a {
+      padding-block: 0.6rem;
+      text-decoration: none;
+
+      &:hover,
+      nav &[aria-current] {
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.35em;
+      }
+    }
+  }
+
+  .site-name {
+    font-weight: 700;
+  }
+
+  /* The home page opens in the look of the newest post, which the build writes on
+     its body. Without any posts it has the plain colours of the site. */
+  .home > .site-header,
+  .intro {
+    background: var(--ground, var(--paper));
+    color: var(--ink, var(--text));
+  }
+
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 1.5rem var(--gutter);
+    align-items: end;
+    padding: clamp(2rem, 5vw, 4.5rem) var(--gutter) clamp(2.5rem, 5vw, 4rem);
+
+    h1 {
+      font-family: var(--face, inherit);
+      font-size: calc(clamp(2.75rem, 7.5vw, 7rem) * var(--size, 1));
+      font-weight: var(--weight, 700);
+      font-synthesis-weight: none;
+      line-height: var(--leading, 1);
+      text-box: trim-both cap alphabetic;
+    }
+
+    p {
+      max-width: 34em;
+      text-wrap: pretty;
+    }
+
+    /* The post that was left halfway. Added by resume.js. */
+    .resume {
+      display: flex;
+      align-items: center;
+      grid-column: 1 / -1;
+      max-width: none;
+      /* Clear of the letters of the title that hang down. */
+      margin-top: clamp(0rem, 2vw, 1.75rem);
+
+      a {
+        font-weight: 700;
+        text-underline-offset: 0.25em;
+
+        &:hover {
+          text-decoration-thickness: 2px;
+        }
+      }
+
+      button {
+        flex: none;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover {
+          background: var(--ink, var(--text));
+          color: var(--ground, var(--paper));
+        }
+
+        &:focus-visible {
+          outline-offset: -3px;
+        }
+      }
+    }
+
+    @media (width < 48rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .empty {
+    padding: 2rem var(--gutter);
+    border-block: 1px solid var(--line);
+  }
+
+  /* A post in its own design, on the lists and at the top of its page. */
+  .band,
+  .cover {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: var(--ground);
+    color: var(--ink);
+    text-decoration: none;
+    overflow: clip;
+
+    @media (width < 48rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .band-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: clamp(1.5rem, 3vw, 2.75rem) var(--gutter);
+
+    time {
+      white-space: nowrap;
+    }
+  }
+
+  /* Some of these typefaces only come in bold. Without this the browser takes
+     them for regular ones and smears them to make them bolder still. */
+  .title,
+  .row-title,
+  .chip,
+  .prose :is(h2, h3, h4, h5, h6, blockquote, .callout-label, summary) {
+    font-synthesis-weight: none;
+  }
+
+  .title {
+    font-family: var(--face);
+    font-weight: var(--weight);
+    font-size: calc(clamp(2rem, 4.2vw, 4rem) * var(--size, 1));
+    line-height: var(--leading, 1.04);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    /* Only words too long for a phone may be split. */
+    hyphens: auto;
+    hyphenate-limit-chars: 16 6 6;
+    /* Typefaces leave different room above the letters; trim it so spacing matches. */
+    text-box: trim-both cap alphabetic;
+  }
+
+  .whole {
+    white-space: nowrap;
+  }
+
+  .band-description {
+    max-width: 34em;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    text-wrap: pretty;
+  }
+
+  .drawing {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    /* The text sets the height of the band; the drawing fills it. */
+    contain: size;
+
+    @media (width < 48rem) {
+      order: -1;
+      height: 8.5rem;
+      min-height: 0;
+    }
+  }
+
+  .band {
+    min-height: clamp(15rem, 24vw, 22rem);
+
+    /* Two posts in a row with the same design would run together. */
+    &[data-repeated] {
+      border-top: 0.5rem solid var(--paper);
+    }
+
+    .drawing {
+      transform-origin: 100% 50%;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: scale 0.6s cubic-bezier(0.2, 0.7, 0.1, 1);
+      }
+    }
+
+    &:hover .title,
+    &:focus-visible .title {
+      text-decoration: underline;
+      text-decoration-thickness: 0.06em;
+      text-underline-offset: 0.12em;
+    }
+
+    &:hover .drawing,
+    &:focus-visible .drawing {
+      scale: 1.08;
+    }
+
+    &:focus-visible {
+      outline-offset: -8px;
+    }
+  }
+
+  /* The newest post goes on from the opening of the home page, on the same ground
+     and in the same two columns, with its drawing from edge to edge between them. */
+  .home .band:first-child {
+    @media (width >= 48rem) {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+
+      .drawing {
+        order: -1;
+        height: clamp(10rem, 21vw, 33svh);
+        min-height: 0;
+        transform-origin: 50% 50%;
+      }
+
+      /* Taller, and without the empty top of its sky, or the ridges would be left out. */
+      &[data-design="ice"] .drawing {
+        height: clamp(12rem, 29vw, 45svh);
+        margin-top: -4vw;
+      }
+
+      .band-text {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 1.25rem var(--gutter);
+        align-items: end;
+      }
+
+      .band-label {
+        grid-column: 1 / -1;
+      }
+
+      .band-description {
+        margin: 0;
+        padding: 0;
+      }
+    }
+
+    &:is(:hover, :focus-visible) .drawing {
+      scale: 1.04;
+    }
+  }
+
+  /* How each drawing moves. A band's drawing comes to rest by the time the whole
+     band is on screen. The one of a cover, or of the newest post on the home
+     page, sets off when it scrolls away. It follows the scrolling, with no script and no clock, so nothing
+     moves while someone reads. Browsers that can't do this show it at rest. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .band,
+      .cover {
+        view-timeline: --passing;
+      }
+
+      /* Weaker than the names below, which would be reset otherwise. */
+      :where(.band, .cover) :where(.drawing *) {
+        animation: auto linear reverse both;
+        animation-timeline: --passing;
+        animation-range: entry;
+      }
+
+      :where(.cover, .home .band:first-child) :where(.drawing *) {
+        animation-direction: normal;
+        animation-range: exit;
+      }
+
+      /* harbor: the waves flow, the near ones faster. */
+      .drawing .wave {
+        animation-name: flow;
+      }
+
+      /* citrus: the coloured quarters turn on the spot. */
+      .drawing .quarter {
+        animation-name: turn;
+      }
+
+      /* moss: the rings grow, and the heart more so. */
+      .drawing :is(.rings, .heart) {
+        --to: 1.35;
+
+        animation-name: grow;
+      }
+
+      .drawing .heart {
+        --to: 1.9;
+      }
+
+      /* signal: some bars get shorter and others longer. */
+      .drawing :is(.standing, .hanging) {
+        --to: 0.5;
+
+        animation-name: stretch;
+      }
+
+      .drawing .hanging {
+        --to: 1.4;
+      }
+
+      /* lilac: the dots swell. */
+      .drawing .dots {
+        animation-name: swell;
+      }
+
+      /* ice: the sun sets, and the far ridges sink behind the near ones.
+         cocoa: the scales fan out. */
+      .drawing :is(.sun, .ridge, .scales) {
+        animation-name: sink;
+      }
+
+      .drawing .sun {
+        --by: 170px;
+      }
+
+      /* rose: the long rope is pulled out. */
+      .drawing .rope {
+        animation-name: pull;
+      }
+    }
+  }
+
+  .drawing .quarter {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .drawing .standing {
+    transform-origin: 0 100%;
+  }
+
+  .drawing .hanging {
+    transform-origin: 0 0;
+  }
+
+  .more {
+    display: block;
+    padding: 1.75rem var(--gutter);
+    border-bottom: 1px solid var(--line);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-underline-offset: 0.25em;
+
+    &:hover {
+      background: var(--text);
+      color: var(--paper);
+    }
+
+    &:focus-visible {
+      outline-offset: -6px;
+    }
+  }
+
+  /* Under the newest posts on the home page: a door into each design, and the topics. */
+  .browse {
+    padding-top: clamp(2.5rem, 5vw, 4rem);
+
+    h2 {
+      padding-inline: var(--gutter);
+      font-size: 1.5rem;
+    }
+
+    ul {
+      margin: 1.25rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .browse-topics {
+      padding-inline: var(--gutter);
+    }
+  }
+
+  .browse-designs {
+    display: flex;
+    flex-wrap: wrap;
+
+    /* Four to a row, or two on a phone. A row with fewer is filled all the same. */
+    li {
+      flex: 1 1 25%;
+      min-width: 0;
+
+      @media (width < 48rem) {
+        flex-basis: 50%;
+      }
+    }
+
+    a {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: 1rem;
+      height: 100%;
+      padding-bottom: 1.5rem;
+      background: var(--ground);
+      color: var(--ink);
+      text-decoration: none;
+      overflow: clip;
+
+      > span {
+        padding-inline: 1.25rem;
+        /* Lines the names up, whatever room each typeface leaves around its letters. */
+        text-box: trim-both cap alphabetic;
+      }
+
+      > span + span {
+        padding-left: 0;
+        white-space: nowrap;
+      }
+
+      @media (width < 48rem) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > span + span {
+          padding-left: 1.25rem;
+        }
+      }
+
+      &:is(:hover, :focus-visible) .row-title {
+        text-decoration: underline;
+        text-decoration-thickness: 0.06em;
+        text-underline-offset: 0.12em;
+      }
+
+      &:focus-visible {
+        outline-offset: -8px;
+      }
+    }
+
+    .drawing {
+      grid-column: 1 / -1;
+      height: clamp(7rem, 13vw, 12rem);
+      min-height: 0;
+      margin-bottom: 0.5rem;
+    }
+
+    .row-title {
+      font-family: var(--face);
+      font-weight: var(--weight);
+      font-size: calc(1.5rem * var(--size, 1));
+      line-height: 1.2;
+    }
+  }
+
+  .browse-designs + h2 {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .browse-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 2rem;
+
+    a {
+      display: inline-block;
+      padding-block: 0.5rem;
+      font-size: 1.25rem;
+      text-underline-offset: 0.25em;
+
+      &:hover {
+        text-decoration-thickness: 2px;
+      }
+    }
+
+    span {
+      margin-left: 0.35rem;
+      color: var(--quiet);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .text-button {
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  .button {
+    min-height: 3rem;
+    padding: 0.5rem 1.75rem;
+    border: 0;
+    background: var(--text);
+    color: var(--paper);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in oklab, var(--text) 82%, var(--paper));
+    }
+
+    &:focus-visible {
+      outline-color: var(--text);
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: 0.35rem;
+
+    > span {
+      color: var(--quiet);
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 3rem;
+      padding: 0.5rem 0.85rem;
+      border: 1px solid var(--control-line);
+      border-radius: 0;
+      background: transparent;
+
+      &[aria-invalid="true"] {
+        border-color: var(--error);
+      }
+    }
+  }
+
+  /* On the home page and the "page not found" page. It opens All posts. */
+  .search {
+    display: flex;
+    align-items: end;
+    gap: 0.75rem;
+
+    .field {
+      flex: 0 1 26rem;
+      min-width: 0;
+    }
+
+    .bands > & {
+      padding: clamp(2.5rem, 5vw, 4rem) var(--gutter) 0;
+    }
+
+    /* On a cover it takes the colours of the design. */
+    .cover & {
+      margin-top: 0.75rem;
+
+      .field > span {
+        color: inherit;
+      }
+
+      input {
+        border-color: currentColor;
+      }
+
+      .button {
+        background: var(--ink);
+        color: var(--ground);
+
+        &:hover {
+          background: color-mix(in oklab, var(--ink) 82%, var(--ground));
+        }
+
+        &:focus-visible {
+          outline-color: var(--ink);
+        }
+      }
+    }
+  }
+
+  /* All posts */
+
+  .archive {
+    padding: clamp(1.5rem, 4vw, 3.5rem) var(--gutter) 5rem;
+
+    h1 {
+      font-size: clamp(2.5rem, 5.5vw, 5rem);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1.25rem 2.5rem;
+    margin-top: 2rem;
+
+    .field {
+      flex: 1 1 16rem;
+      gap: 0.6rem;
+      max-width: 26rem;
+    }
+
+    .topic {
+      flex: 0 1 14rem;
+    }
+
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      margin-bottom: 0.6rem;
+      padding: 0;
+      color: var(--quiet);
+    }
+
+    /* A row of their own, below the search, the topic and the view. */
+    .designs {
+      flex: 1 1 100%;
+    }
+
+    /* Two to a row on a phone, so the posts start higher up. */
+    @media (width < 48rem) {
+      gap: 1rem 1.5rem;
+      margin-top: 1.5rem;
+
+      .field:first-child {
+        flex-basis: 100%;
+        max-width: none;
+      }
+
+      .topic {
+        flex: 1 1 8rem;
+      }
+
+      .view .strip {
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+      }
+    }
+  }
+
+  .strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    min-width: 0;
+
+    /* One row that slides sideways, so the posts start higher up on a phone. */
+    @media (width < 48rem) {
+      flex-wrap: nowrap;
+      /* Room for the ring around the chosen one, which would be cut off. */
+      margin: -6px calc(-1 * var(--gutter));
+      padding: 6px var(--gutter);
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      .chip {
+        flex: none;
+      }
+    }
+  }
+
+  /* The list of topics. Browsers that can't style it show their own. */
+  .topic select {
+    cursor: pointer;
+
+    @supports (appearance: base-select) {
+      &,
+      &::picker(select) {
+        appearance: base-select;
+      }
+
+      align-items: center;
+
+      &::picker(select) {
+        margin-block: 0.35rem;
+        padding: 0;
+        border: 1px solid var(--control-line);
+        border-radius: 0;
+        background: var(--paper);
+        color: var(--text);
+      }
+
+      option {
+        min-height: 2.75rem;
+        padding: 0.5rem 0.85rem;
+
+        &:is(:hover, :focus-visible) {
+          outline: 0;
+          background: var(--text);
+          color: var(--paper);
+        }
+      }
+    }
+  }
+
+  .chip {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 3rem;
+    padding: 0.5rem 1.1rem;
+    background: var(--ground, var(--line));
+    color: var(--ink, var(--text));
+    font-family: var(--face, inherit);
+    cursor: pointer;
+
+    span {
+      /* Centres the letters themselves, whatever room the typeface leaves around them. */
+      text-box: trim-both cap alphabetic;
+    }
+
+    input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: inherit;
+    }
+
+    &:has(:checked) {
+      box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--text);
+    }
+
+    &:has(:focus-visible) {
+      outline: 3px solid currentColor;
+      outline-offset: -7px;
+    }
+
+    /* High contrast themes take away the colours and the ring. */
+    @media (forced-colors: active) {
+      border: 1px solid;
+
+      &:has(:checked) {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+      }
+    }
+  }
+
+  .results {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.5rem;
+    min-height: 2.6rem;
+    margin-top: 1.5rem;
+  }
+
+  .unread {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-block: 0.5rem;
+    cursor: pointer;
+
+    input {
+      width: 1.15rem;
+      height: 1.15rem;
+      margin: 0;
+      accent-color: var(--text);
+    }
+  }
+
+  .found {
+    color: var(--quiet);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    font-variant-numeric: tabular-nums;
+
+    /* One row that slides sideways, like the designs. */
+    @media (width < 48rem) {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      a:focus-visible {
+        outline-offset: -3px;
+      }
+    }
+
+    a {
+      padding-block: 0.5rem;
+      text-underline-offset: 0.25em;
+
+      &:hover {
+        text-decoration-thickness: 2px;
+      }
+    }
+  }
+
+  .year {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 0.5rem 2rem;
+    margin-top: 2rem;
+
+    h2 {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      font-size: 1.5rem;
+      line-height: 3.5rem;
+    }
+
+    @media (width < 48rem) {
+      grid-template-columns: minmax(0, 1fr);
+
+      h2 {
+        position: static;
+      }
+    }
+
+    li {
+      border-top: 1px solid var(--line);
+      /* Rows off screen cost nothing, which matters with thousands of them. */
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 3.5rem;
+    }
+
+    a {
+      display: grid;
+      grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+      gap: 1rem;
+      align-items: center;
+      min-height: 3.5rem;
+      padding-block: 0.5rem;
+      text-decoration: none;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--ground);
+        color: var(--ink);
+
+        time {
+          color: inherit;
+        }
+      }
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+    }
+
+    time {
+      padding-right: 0.75rem;
+      color: var(--quiet);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* Posts read to the end say so. In the list they get a column of their own, so the dates stay in line. */
+  .read {
+    color: var(--quiet);
+
+    a:is(:hover, :focus-visible) > & {
+      color: inherit;
+    }
+  }
+
+  .some-read:not(.covers) .year a {
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto 3rem;
+  }
+
+  /* The best matches of a search, above the years. */
+  .closest {
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .row-title {
+    overflow-wrap: anywhere;
+  }
+
+  .swatch {
+    align-self: stretch;
+    min-height: 1.5rem;
+    background: linear-gradient(var(--ground) 65%, var(--mark) 65%);
+
+    .archive:not(.covers) & .drawing {
+      display: none;
+    }
+  }
+
+  /* Posts as small covers: All posts laid out as a wall, and the similar ones under a post. */
+  .covers .year,
+  .related {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+      gap: 0.75rem;
+    }
+
+    li {
+      border: 0;
+      contain-intrinsic-block-size: auto 18rem;
+    }
+
+    a {
+      display: grid;
+      grid-template: 9.5rem 1fr auto / minmax(0, 1fr);
+      gap: 0;
+      align-items: start;
+      height: 100%;
+      min-height: 18rem;
+      padding: 0;
+      text-decoration: none;
+      background: var(--ground);
+      color: var(--ink);
+      overflow: clip;
+
+      &:is(:hover, :focus-visible) {
+        .drawing {
+          scale: 1.08;
+        }
+
+        .row-title {
+          text-decoration: underline;
+          text-decoration-thickness: 0.06em;
+          text-underline-offset: 0.12em;
+        }
+      }
+
+      &:focus-visible {
+        outline-offset: -6px;
+      }
+    }
+
+    .swatch {
+      height: 9.5rem;
+      background: none;
+      overflow: clip;
+    }
+
+    .drawing {
+      height: 100%;
+      min-height: 0;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: scale 0.6s cubic-bezier(0.2, 0.7, 0.1, 1);
+      }
+    }
+
+    .row-title {
+      padding: 1.1rem 1rem 0.75rem;
+      font-family: var(--face);
+      font-weight: var(--weight);
+      font-size: calc(1.4rem * var(--size, 1));
+      line-height: 1.12;
+      text-wrap: balance;
+    }
+
+    time {
+      padding: 0 1rem 0.9rem;
+      color: inherit;
+    }
+  }
+
+  .covers .year {
+    a {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .swatch,
+    .row-title {
+      grid-column: 1 / -1;
+    }
+
+    .read {
+      padding: 0 1rem 0.9rem 0;
+      color: inherit;
+    }
+  }
+
+  .post .related {
+    padding: 0 var(--gutter) clamp(3rem, 6vw, 5rem);
+
+    h2 {
+      margin-bottom: 1.25rem;
+      font-size: 1.5rem;
+    }
+
+    ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    @media (width < 48rem) {
+      ul {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      a {
+        grid-template: 1fr auto / 7rem minmax(0, 1fr);
+        min-height: 7.5rem;
+      }
+
+      .swatch {
+        grid-row: 1 / -1;
+        height: 100%;
+      }
+    }
+  }
+}
+
+@layer post {
+  /* The page around the cover is tinted with the hue of the post's design. */
+  .post {
+    /* A grey has no hue, so the less colour there is the less is added. */
+    --paper: light-dark(oklch(from var(--ground) 0.985 min(0.008, c) h), oklch(from var(--ground) 0.18 min(0.022, c) h));
+    --line: light-dark(oklch(from var(--ground) 0.87 min(0.025, c) h), oklch(from var(--ground) 0.34 min(0.03, c) h));
+    --link: light-dark(oklch(from var(--ground) 0.44 min(0.14, c * 4) h), oklch(from var(--ground) 0.83 min(0.1, c * 4) h));
+
+    > .site-header {
+      background: var(--ground);
+      color: var(--ink);
+    }
+
+    /* The word that a search opened the post at. */
+    ::target-text {
+      background: var(--ground);
+      color: var(--ink);
+    }
+
+    /* The other way round where the page has those colours already. */
+    :is(.cover, pre, mark) ::target-text,
+    mark::target-text {
+      background: var(--ink);
+      color: var(--ground);
+    }
+  }
+
+  .cover {
+    min-height: clamp(22rem, 62svh, 42rem);
+
+    .title {
+      font-size: calc(clamp(2.5rem, 6vw, 6rem) * var(--size, 1));
+    }
+
+    .band-description {
+      font-size: 1.1875rem;
+    }
+
+    @media (width < 48rem) {
+      min-height: 0;
+
+      .drawing {
+        height: 13rem;
+      }
+    }
+  }
+
+  /* How each design lays out its cover. Citrus has the two halves from above.
+     The lists keep one layout for all, so they are easy to look through. */
+
+  /* The drawing across the whole page, above or below the words. */
+  :is([data-design="harbor"], [data-design="signal"], [data-design="lilac"], [data-design="ice"]) .cover {
+    --height: clamp(13rem, 34vw, 50svh);
+
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--height), 1fr);
+
+    .drawing {
+      height: 100%;
+      min-height: 0;
+    }
+  }
+
+  /* A shade darker, so that waves and dots end at an edge and not in mid-air. */
+  :is([data-design="harbor"], [data-design="lilac"]) .cover .drawing,
+  .home .band:first-child:is([data-design="harbor"], [data-design="lilac"]) .drawing {
+    background: oklch(from var(--ground) calc(l - 0.05) c h);
+  }
+
+  /* Open water under the words. */
+  [data-design="harbor"] .cover {
+    .drawing {
+      order: 0;
+    }
+
+    @media (width >= 48rem) {
+      .band-text {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+        grid-template-rows: auto 1fr;
+        gap: 1rem var(--gutter);
+      }
+
+      .title {
+        grid-area: 1 / 1 / 3 / 2;
+      }
+
+      .band-description {
+        margin-top: 0;
+        padding-top: 0;
+      }
+    }
+  }
+
+  /* The sky goes on behind the words: it has the colour of the page. */
+  [data-design="ice"] .cover {
+    --height: clamp(13rem, 42vw, 60svh);
+
+    .band-text {
+      padding-bottom: 0;
+    }
+
+    .drawing {
+      order: 0;
+    }
+  }
+
+  /* A poster: bars from edge to edge, and the largest title of all. */
+  [data-design="signal"] .cover {
+    grid-template-rows: minmax(var(--height), 1fr) auto;
+
+    .drawing {
+      order: -1;
+    }
+
+    .title {
+      font-size: calc(clamp(2.75rem, 7.5vw, 8.5rem) * var(--size, 1));
+      line-height: 0.95;
+    }
+  }
+
+  /* A title page, with everything on the centre line. */
+  [data-design="lilac"] {
+    .cover {
+      grid-template-rows: minmax(var(--height), 1fr) auto;
+
+      .drawing {
+        order: -1;
+      }
+
+      .band-text {
+        align-items: center;
+        text-align: center;
+      }
+    }
+
+    .prose {
+      :is(h2, h3, h4, h5, h6, blockquote) {
+        text-align: center;
+      }
+
+      hr {
+        margin-inline: auto;
+      }
+    }
+  }
+
+  /* Rings first, and more of them. */
+  [data-design="moss"] .cover {
+    @media (width >= 48rem) {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+
+      .drawing {
+        order: -1;
+      }
+    }
+  }
+
+  /* The drawing fills the cover and the words lie on top, on the plain ground. */
+  :is([data-design="rose"], [data-design="cocoa"]) .cover {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+
+    > * {
+      grid-area: 1 / 1;
+    }
+
+    .drawing {
+      height: 100%;
+    }
+
+    .band-text {
+      /* Above the drawing, which comes later in the page. */
+      position: relative;
+      z-index: 1;
+      align-self: end;
+      background: var(--ground);
+    }
+  }
+
+  /* A label on wrapping paper. */
+  [data-design="rose"] .cover .band-text {
+    justify-self: start;
+    max-width: min(44rem, 100% - 2 * var(--gutter));
+    margin: clamp(8rem, 22svh, 14rem) var(--gutter) var(--gutter);
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border: clamp(3px, 0.4vw, 6px) solid;
+
+    .title {
+      font-size: calc(clamp(2.25rem, 4.6vw, 4.5rem) * var(--size, 1));
+    }
+  }
+
+  /* A paper band around a book. */
+  [data-design="cocoa"] .cover .band-text {
+    margin-block: clamp(9rem, 28svh, 18rem) clamp(2.5rem, 8svh, 5rem);
+  }
+
+  /* The first letter of the text, over three lines, for the two bookish designs.
+     The build only marks an opening that is long enough for it. */
+  @supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+    :is([data-design="moss"], [data-design="lilac"]) .prose > .opening::first-letter {
+      -webkit-initial-letter: 3;
+      initial-letter: 3;
+      margin-right: 0.12em;
+      color: var(--link);
+      font-family: var(--face);
+      font-weight: var(--weight);
+    }
+  }
+
+  /* The sections of a longer post. On narrow screens they open from a bar that
+     stays at the top; where there is room they are beside the text. */
+  .contents-button {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.5rem var(--gutter);
+    border: 0;
+    border-top: 1px solid color-mix(in oklab, var(--ink) 35%, var(--ground));
+    background: var(--ground);
+    color: var(--ink);
+    text-align: start;
+    cursor: pointer;
+
+    &::after {
+      content: "";
+      float: inline-end;
+      width: 0.6em;
+      height: 0.6em;
+      margin-top: 0.3em;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      rotate: 45deg;
+    }
+
+    &:focus-visible {
+      outline-offset: -5px;
+    }
+  }
+
+  .contents {
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      /* The browser keeps track of the section on screen. */
+      scroll-target-group: auto;
+    }
+
+    a {
+      display: block;
+      border-inline-start: 3px solid var(--line);
+      color: var(--quiet);
+      text-decoration: none;
+      overflow-wrap: break-word;
+
+      &:hover {
+        color: var(--text);
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+      }
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+
+      &:target-current {
+        border-color: var(--link);
+        color: var(--text);
+      }
+    }
+  }
+
+  @media (width < 72rem) {
+    .contents {
+      /* Under the button, wherever that is. Without anchors: under the bar at the top. */
+      inset: 3rem 0 auto;
+      width: 100%;
+      max-width: none;
+      max-height: 70svh;
+      margin: 0;
+      padding: 1rem var(--gutter) 1.5rem;
+      border: 0;
+      border-bottom: 1px solid var(--control-line);
+      background: var(--paper);
+      color: var(--text);
+
+      @supports (position-area: bottom) {
+        inset: auto;
+        position-area: bottom span-all;
+        position-try-fallbacks: flip-block;
+      }
+
+      a {
+        padding-block: 0.65rem;
+        padding-inline-start: 1rem;
+      }
+    }
+
+    article:has(> .contents) .prose :is(h2, h3, h4, h5, h6, .mark a, .notes li) {
+      scroll-margin-top: 4.5rem;
+    }
+  }
+
+  @media (width >= 72rem) {
+    .contents-button {
+      display: none;
+    }
+
+    article:has(> .contents) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, calc(38rem + 2 * var(--gutter))) minmax(0, 1fr);
+
+      > .cover {
+        grid-column: 1 / -1;
+      }
+
+      > .prose {
+        grid-column: 2;
+        width: 100%;
+      }
+    }
+
+    .contents {
+      display: block;
+      position: sticky;
+      inset: 0 auto auto;
+      width: auto;
+      margin: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      align-self: start;
+      max-height: 100vh;
+      padding-block: clamp(2.5rem, 6vw, 5rem) 2rem;
+      padding-inline: 0 var(--gutter);
+      overflow-y: auto;
+
+      a {
+        padding-block: 0.4rem;
+        padding-inline-start: 1rem;
+      }
+    }
+  }
+
+  .prose {
+    max-width: calc(38rem + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: clamp(2.5rem, 6vw, 5rem) var(--gutter);
+    font: 1.1875rem/1.65 var(--reading);
+
+    > * + * {
+      margin-top: 1.25em;
+    }
+
+    .similar {
+      margin-top: 3rem;
+      padding: 0;
+      list-style: none;
+      font: 1.0625rem/1.5 var(--ui);
+    }
+
+    /* Which part of a series this is, with the other parts folded away. */
+    .series {
+      margin-bottom: 2.25em;
+      font: 1.0625rem/1.5 var(--ui);
+
+      ol {
+        padding-inline-start: 2em;
+      }
+
+      [aria-current] {
+        font-weight: 700;
+      }
+    }
+
+    /* The posts that link to this one. */
+    .mentions {
+      margin-top: 3rem;
+      font: 1.0625rem/1.5 var(--ui);
+
+      > p {
+        color: var(--quiet);
+      }
+
+      ul {
+        margin-top: 0.4em;
+        padding: 0;
+        list-style: none;
+      }
+
+      details {
+        margin-top: 0.4em;
+        border: 0;
+        padding: 0;
+      }
+
+      summary {
+        font: inherit;
+      }
+
+      + .similar {
+        margin-top: 2rem;
+      }
+    }
+
+    :is(p, li) {
+      text-wrap: pretty;
+      overflow-wrap: break-word;
+    }
+
+    :is(h2, h3, h4, h5, h6) {
+      margin-block: 1.8em 0;
+      font-family: var(--face);
+      font-weight: var(--weight);
+      line-height: 1.15;
+      scroll-margin-top: 1rem;
+
+      + * {
+        margin-top: 0.6em;
+      }
+    }
+
+    h2 {
+      font-size: calc(1.875rem * var(--size, 1));
+    }
+
+    h3 {
+      font-size: calc(1.4rem * var(--size, 1));
+    }
+
+    :is(h4, h5, h6) {
+      font-size: calc(1.1875rem * var(--size, 1));
+    }
+
+    a {
+      color: var(--link);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+
+      &:hover {
+        text-decoration-thickness: 2px;
+      }
+    }
+
+    :is(ul, ol) {
+      margin-bottom: 0;
+      padding-inline-start: 1.3em;
+    }
+
+    li + li {
+      margin-top: 0.4em;
+    }
+
+    .task-list-item {
+      list-style: none;
+      margin-inline-start: -1.3em;
+
+      input {
+        margin-inline-end: 0.5em;
+      }
+    }
+
+    code {
+      font: 0.86em var(--code);
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      margin: 0;
+      padding: 1.1rem 1.25rem;
+      overflow-x: auto;
+      background: var(--ground);
+      color: var(--ink);
+
+      code {
+        /* As wide as its longest line, so the space at the end of that one counts too. */
+        display: block;
+        width: max-content;
+        min-width: 100%;
+        line-height: 1.7;
+        overflow-wrap: normal;
+      }
+    }
+
+    /* The Copy button is added by copy.js. It is out of the way until the pointer
+       or the keyboard gets there, and always shown where there is no pointer. */
+    .code {
+      position: relative;
+
+      button {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        min-height: 2.25rem;
+        padding: 0.25rem 0.75rem;
+        border: 1px solid;
+        background: var(--ground);
+        color: var(--ink);
+        font: 0.9375rem/1.2 var(--ui);
+        cursor: pointer;
+
+        &:hover {
+          background: var(--ink);
+          color: var(--ground);
+        }
+
+        &:focus-visible {
+          outline-color: var(--ink);
+        }
+
+        @media (hover: hover) {
+          .code:not(:hover) > &:not(:focus-visible) {
+            opacity: 0;
+          }
+        }
+      }
+
+      /* So the end of a long line can be scrolled out from under the button. */
+      &:has(button) code {
+        padding-right: 5.5rem;
+      }
+    }
+
+    kbd {
+      padding: 0.1em 0.4em;
+      border: 1px solid var(--control-line);
+      font: 0.8em var(--code);
+      white-space: nowrap;
+    }
+
+    mark {
+      padding-inline: 0.15em;
+      background: var(--ground);
+      color: var(--ink);
+      box-decoration-break: clone;
+    }
+
+    /* Without this they push the lines apart. */
+    :is(sub, sup):not(.mark) {
+      line-height: 0;
+    }
+
+    /* Something that stands apart from the text. The strong ones are filled. */
+    .callout {
+      margin-block: 1.75em;
+      padding: 1.25rem 1.5rem 1.4rem;
+      border: 2px solid var(--link);
+
+      > * {
+        margin-bottom: 0;
+      }
+
+      > * + * {
+        margin-top: 0.6em;
+      }
+
+      &.strong {
+        background: var(--link);
+        color: var(--paper);
+
+        :is(a, .callout-label, blockquote) {
+          color: inherit;
+        }
+      }
+    }
+
+    .callout-label {
+      color: var(--link);
+      font: var(--weight) calc(1.1875rem * var(--size, 1)) / 1.2 var(--face);
+    }
+
+    /* A part that unfolds. */
+    details {
+      padding-block: 0.75rem;
+      border-block: 1px solid var(--line);
+      interpolate-size: allow-keywords;
+
+      + details {
+        margin-top: 0;
+        border-top: 0;
+      }
+
+      > * + * {
+        margin-top: 0.8em;
+      }
+
+      &::details-content {
+        block-size: 0;
+        /* Only cut off below: the numbers of a long list stick out at the side. */
+        overflow: visible clip;
+
+        @media (prefers-reduced-motion: no-preference) {
+          transition: block-size 0.3s, content-visibility 0.3s allow-discrete;
+        }
+      }
+
+      &[open]::details-content {
+        block-size: auto;
+      }
+    }
+
+    summary {
+      font: var(--weight) calc(1.1875rem * var(--size, 1)) / 1.3 var(--face);
+      cursor: pointer;
+
+      &:hover {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+      }
+    }
+
+    blockquote {
+      /* Larger than a heading and in colour, so it isn't taken for one. */
+      margin: 1.2em 0;
+      color: var(--link);
+      font: var(--weight) calc(clamp(1.75rem, 4vw, 2.25rem) * var(--size, 1)) / 1.2 var(--face);
+      text-wrap: balance;
+
+      p + p {
+        margin-top: 0.6em;
+      }
+    }
+
+    :is(img, video) {
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* A film held upright would be taller than the screen, buttons included.
+       What is left beside it has the colour of the post. */
+    video {
+      max-height: 85svh;
+      background: var(--ground);
+      object-fit: contain;
+
+      /* On another site, so the build doesn't know its size. */
+      &:not([width]) {
+        width: 100%;
+        aspect-ratio: auto 16 / 9;
+      }
+    }
+
+    audio {
+      display: block;
+      width: 100%;
+    }
+
+    iframe {
+      max-width: 100%;
+      border: 0;
+
+      /* Films keep their shape on a phone. */
+      &:is([src*="youtube"], [src*="vimeo"]) {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+    }
+
+    figure {
+      margin-inline: 0;
+
+      :is(img, video) {
+        display: block;
+      }
+    }
+
+    figcaption {
+      margin-top: 0.6rem;
+      color: var(--quiet);
+      font: 1rem/1.45 var(--ui);
+      text-wrap: pretty;
+    }
+
+    /* A picture that opens on its own: enlarge.js, further down. */
+    .enlarge {
+      display: inline-block;
+      max-width: 100%;
+      cursor: zoom-in;
+
+      img {
+        display: block;
+      }
+
+      :is(figure, p) > &:only-of-type {
+        display: block;
+        width: fit-content;
+      }
+    }
+
+    /* Two pictures or more side by side, as many as fit. */
+    .pictures {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+      gap: 1rem;
+
+      figure {
+        margin: 0;
+      }
+
+      :is(img, video, .enlarge) {
+        width: 100%;
+      }
+    }
+
+    .mark {
+      font: 0.7em/1 var(--ui);
+
+      a {
+        /* Room for a finger, without moving the text around it. */
+        margin: -0.6em -0.3em;
+        padding: 0.6em 0.3em;
+        scroll-margin-top: 30vh;
+      }
+    }
+
+    .notes {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--line);
+      font: 1rem/1.55 var(--ui);
+
+      li {
+        scroll-margin-top: 1rem;
+      }
+    }
+
+    /* A note next to its number in the text. Added by notes.js. */
+    .note-box {
+      /* Along the bottom of the screen, for browsers that can't put it there. */
+      inset: auto 0 0;
+      width: auto;
+      max-width: 26rem;
+      max-height: 50svh;
+      margin: 0.5rem;
+      padding: 1rem 1.25rem;
+      border: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font: 1rem/1.55 var(--ui);
+      overflow-y: auto;
+
+      @supports (position-area: bottom) {
+        position-anchor: --note;
+        inset: auto;
+        width: max-content;
+        max-width: min(26rem, 100vw - 2 * var(--gutter));
+        margin: 0.35rem var(--gutter);
+        position-area: bottom span-all;
+        position-try-fallbacks: flip-block;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      &:focus-visible {
+        outline: 0;
+      }
+
+      /* Themes with high contrast leave out the backgrounds. */
+      @media (forced-colors: active) {
+        border: 2px solid;
+      }
+    }
+
+    /* Leads to where the reader stopped the last time. Added by read.js. */
+    .go-on {
+      font: 1.0625rem/1.5 var(--ui);
+
+      button {
+        color: var(--link);
+      }
+    }
+
+    /* A block that was gone on from gets the keyboard, and needs no ring for that. */
+    > [tabindex="-1"]:focus {
+      outline: 0;
+    }
+
+    /* The note, or the place in the text, that a link just led to. */
+    :is(.notes li, .mark a):target {
+      background: var(--line);
+      box-shadow: 0 0 0 0.35rem var(--line);
+    }
+
+    hr {
+      width: 10rem;
+      height: 1.25rem;
+      margin: 2.75em 0;
+      border: 0;
+      /* The shape is cut out of the colour, and repeated a whole number of times. */
+      background: var(--link);
+      mask: var(--rule) 0 0 / auto 100% round;
+
+      /* Where backgrounds are left out, a line does the same. */
+      @media print, (forced-colors: active) {
+        height: 0;
+        border-top: 1px solid;
+        mask: none;
+      }
+    }
+
+    .scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font: 1rem/1.45 var(--ui);
+    }
+
+    :is(th, td) {
+      padding-block: 0.65rem;
+      padding-inline: 0 1rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+
+      /* "| ---: |" in the text asks for another side. */
+      &:not([align]) {
+        text-align: start;
+      }
+
+      &[align="right"] {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* The table scrolls when it is too wide, so short names needn't be broken up. */
+      code {
+        overflow-wrap: break-word;
+      }
+    }
+  }
+}
+
+/* Posts in other languages. The build marks their words with "lang", and with
+   "dir" where they are written from right to left. */
+@layer language {
+  /* On the lists, titles keep to the same side as the ones around them. */
+  :is(.band, .related, .archive) [dir="rtl"] {
+    text-align: left;
+  }
+
+  /* Names of files and commands read from the left, and don't mix with the words around them. */
+  :dir(rtl) > code {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  /* Letters that reach further up and down than the ones from a to z need more
+     room between the lines, and none of it cut off. One by one, because not all
+     browsers take a list of languages. */
+  :is(.title, .row-title, .prose :is(h2, h3, h4, h5, h6, blockquote, summary, .callout-label)):is(
+    :lang(ar), :lang(ckb), :lang(dv), :lang(fa), :lang(he), :lang(ks), :lang(ps), :lang(sd), :lang(ug), :lang(ur),
+    :lang(yi), :lang(bn), :lang(gu), :lang(hi), :lang(kn), :lang(km), :lang(lo), :lang(ml), :lang(mr), :lang(my),
+    :lang(ne), :lang(pa), :lang(si), :lang(ta), :lang(te), :lang(th), :lang(ja), :lang(ko), :lang(zh)
+  ) {
+    line-height: 1.3;
+    text-box: normal;
+  }
+
+  /* Titles break between phrases, where someone reading aloud would pause. */
+  :is(.title, .row-title, .prose :is(h2, h3, h4, h5, h6, blockquote)):lang(ja) {
+    word-break: auto-phrase;
+  }
+
+  /* Korean has spaces between words, and breaks there. */
+  :is(.title, .row-title, .band-description, .prose):lang(ko) {
+    word-break: keep-all;
+  }
+}
+
+/* A picture of a post on its own, on the ground of the post. Added by enlarge.js. */
+.enlarged {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 1.0625rem/1.4 var(--ui);
+
+  &[open] {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+
+  &::backdrop {
+    background: var(--ground);
+  }
+
+  img {
+    /* As large as fits, and never larger than it is. */
+    width: 100%;
+    height: 100%;
+    margin: auto;
+    object-fit: contain;
+    cursor: zoom-out;
+  }
+
+  .enlarged-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    padding: 0.75rem var(--gutter) max(0.75rem, env(safe-area-inset-bottom));
+
+    p {
+      flex: 1 1 14rem;
+      max-height: 25dvh;
+      overflow-y: auto;
+    }
+
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    span {
+      margin-right: 0.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid;
+    background: none;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ink);
+      color: var(--ground);
+    }
+
+    &:focus-visible {
+      outline-color: currentColor;
+      outline-offset: -5px;
+    }
+  }
+}
+
+/* The page stays where it is behind the picture. */
+html:has(.enlarged[open]) {
+  overflow: hidden;
+}
+
+@media print {
+  .enlarged,
+  .site-header,
+  .around,
+  .contents,
+  .contents-button,
+  .related,
+  .similar,
+  .mentions,
+  .go-on,
+  .resume,
+  .code button,
+  .drawing {
+    display: none;
+  }
+
+  .cover {
+    display: block;
+    min-height: 0;
+
+    .band-text {
+      margin: 0;
+      padding-inline: var(--gutter);
+      border: 0;
+    }
+  }
+
+  /* Printers leave out backgrounds, and pale letters would be left on white. */
+  .cover,
+  .cover .band-text,
+  .prose pre,
+  .prose mark,
+  .prose .callout.strong {
+    background: none;
+    color: #000;
+  }
+
+  .prose pre {
+    border: 1px solid;
+    white-space: pre-wrap;
+
+    code {
+      width: auto;
+      padding: 0;
+    }
+  }
+
+  .back {
+    display: none;
+  }
+
+  .prose mark {
+    font-weight: 700;
+  }
+
+  :is(figure, pre, blockquote, .callout, tr) {
+    break-inside: avoid;
+  }
+}
